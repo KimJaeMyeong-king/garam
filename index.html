@@ -168,6 +168,7 @@ canvas#bigmap{width:100%;height:auto;display:block;border-radius:6px;background:
 #log{position:absolute!important;left:8px!important;top:8px!important;bottom:auto!important;width:min(340px,calc(100% - 16px))!important;min-height:0;max-height:none;display:block;font-size:11.5px;pointer-events:none;opacity:.95}
 #rq{width:178px;box-sizing:border-box;padding:4px 7px;align-self:center;font-size:11px;line-height:1.35;display:flex;flex-direction:column;gap:3px}#rq[hidden]{display:none!important}#rq .r{cursor:pointer;border-radius:4px;padding:2px 3px}#rq .r:hover{background:#0000000f}#rq b{font-family:var(--display);font-size:11.5px;color:#7a2a12;display:flex;justify-content:space-between}#rq b em{font-style:normal;color:#b03a20}#rq span{display:block;color:#3a2a14;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rq .qb{height:5px;background:#0002;border-radius:3px;overflow:hidden;margin-top:1px}#rq .qb i{display:block;height:100%;background:linear-gradient(90deg,#d8a23a,#b03a20)}#rq small{color:#7a6040}@media (max-width:960px){#rq{width:100%;flex-direction:row}#rq .r{flex:1;min-width:0}}
 #lvBanner{position:absolute;left:0;right:0;top:26%;z-index:8;pointer-events:none;text-align:center;font-family:var(--display);opacity:0}#lvBanner.on{animation:lvb 2.6s ease-out forwards}#lvBanner b{display:block;font-size:clamp(34px,6vw,64px);letter-spacing:.12em;color:#fff6c8;text-shadow:0 0 10px #ffd76a,0 0 26px #ffb020,0 3px 0 #7a4a08,0 0 48px #ff9a20}#lvBanner span{display:block;font-size:clamp(22px,3.6vw,38px);color:#ffe27a;text-shadow:0 2px 0 #5a3406,0 0 14px #ffb020;margin-top:2px}#lvBanner small{display:block;font-size:clamp(13px,1.6vw,17px);color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;margin-top:6px}@keyframes lvb{0%{opacity:0;transform:scale(2.2)}12%{opacity:1;transform:scale(.92)}20%{transform:scale(1.05)}28%{transform:scale(1)}78%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-30px)}}#lvFlash{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,236,150,.55),rgba(255,200,60,.25) 45%,rgba(255,180,40,0) 75%)}#lvFlash.on{animation:lvf 1.1s ease-out forwards}@keyframes lvf{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+#bossBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(420px,48%);z-index:6;pointer-events:none;text-align:center;font-family:var(--display)}#bossBar[hidden]{display:none}#bossBar b{display:block;color:#ffd0c0;font-size:17px;text-shadow:0 0 8px #ff2a1a,0 2px 3px #000;letter-spacing:.08em}#bossBar b em{font-style:normal;color:#ff5a3a;margin-left:8px;font-size:14px}#bossBar .bb{height:14px;margin-top:3px;border:2px solid #3a0a06;border-radius:7px;background:#2a0806cc;overflow:hidden;box-shadow:0 0 12px #ff200080}#bossBar .bb i{display:block;height:100%;background:linear-gradient(90deg,#7a0a06,#e0281a,#ff7a3a);transition:width .2s}#bossBar small{display:block;color:#fff;font-size:12px;text-shadow:0 1px 3px #000;margin-top:2px}#bossIntro{position:absolute;inset:0;z-index:9;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.25),rgba(0,0,0,.85) 70%)}#bossIntro.on{animation:bin 3.3s ease forwards}#bossIntro .t1{font-size:clamp(16px,2.2vw,22px);letter-spacing:.6em;color:#ff5a3a;text-shadow:0 0 10px #ff2000}#bossIntro .t2{font-size:clamp(44px,8vw,86px);color:#fff0e0;text-shadow:0 0 18px #ff2a10,0 0 40px #a00000,0 4px 0 #300;letter-spacing:.12em;line-height:1.1}#bossIntro .t3{font-size:clamp(15px,2vw,20px);color:#ffd0b0;text-shadow:0 2px 4px #000;margin-top:6px}#bossIntro .ln{width:min(520px,70%);height:2px;margin:8px 0;background:linear-gradient(90deg,transparent,#ff3a20,transparent)}@keyframes bin{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}#bossIntro.on .t2{animation:bin2 3.3s ease forwards}@keyframes bin2{0%{transform:scale(1.8);filter:blur(6px)}14%{transform:scale(.95);filter:none}22%{transform:scale(1)}100%{transform:scale(1.04)}}#bossBan{position:absolute;left:0;right:0;top:20%;z-index:8;pointer-events:none;text-align:center;font-family:var(--display);opacity:0}#bossBan.on{animation:bban 1.9s ease-out forwards}#bossBan b{display:block;font-size:clamp(26px,4.4vw,46px);color:#ffe0ff;text-shadow:0 0 12px #c030ff,0 0 26px #7a10c0,0 3px 0 #300040}#bossBan small{display:block;font-size:clamp(12px,1.5vw,16px);color:#fff;text-shadow:0 1px 3px #000}@keyframes bban{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
 #log div{animation:fadeout 9s forwards}@keyframes fadeout{0%,75%{opacity:1}100%{opacity:0}}
 #target{position:absolute!important;top:8px!important;left:50%!important;transform:translateX(-50%)!important;width:170px!important}
 #party{position:absolute!important;top:8px!important;right:8px!important;left:auto!important;width:170px!important}
@@ -254,7 +255,7 @@ body.dragsk #bottom{position:relative;z-index:9999}
     <div id="mapbox" class="panel hud" hidden><div class="mh"><b id="mapName" title="눌러서 지도 열기 (N)">-</b><button id="mapFold" title="지도 접기/펴기" aria-label="지도 접기/펴기">−</button></div><canvas id="mini" width="240" height="180"></canvas></div>
     <div id="target" class="panel hud" hidden><b id="tName"></b><div class="bar hp"><i id="tHp"></i><span id="tHpT"></span></div></div>
     <div id="party" class="panel hud" hidden></div>
-    <div id="qtrack" class="panel hud" hidden></div><div id="qbig" class="panel" hidden title="눌러서 의뢰 자세히 보기"></div><div id="selHint" hidden></div><div id="lvFlash"></div><div id="lvBanner"></div>
+    <div id="qtrack" class="panel hud" hidden></div><div id="qbig" class="panel" hidden title="눌러서 의뢰 자세히 보기"></div><div id="selHint" hidden></div><div id="lvFlash"></div><div id="lvBanner"></div><div id="bossBar" hidden></div><div id="bossIntro"></div><div id="bossBan"></div>
     <div id="tut" class="panel hud" hidden></div><div id="storyBox" class="panel" hidden title="눌러서 이야기책 열기"></div>
     <div id="touch" hidden><button class="u" data-d="up" aria-label="위">▲</button><button class="l" data-d="left" aria-label="왼쪽">◀</button><button class="r" data-d="right" aria-label="오른쪽">▶</button><button class="d" data-d="down" aria-label="아래">▼</button></div>
     <button id="atk" hidden>공격</button>
@@ -974,7 +975,8 @@ for(const k in MOBS)MOBS[k].lv=lvUp(MOBS[k].lv);
 /* 너른들은 초보 사냥터: 5레벨이면 쉽게 잡도록 레벨·세기를 따로 낮춤 */MOBS.squirrel.lv=1;MOBS.rabbit.lv=2;MOBS.dog.lv=3;for(const k of['squirrel','rabbit','dog'])Object.assign(MOBS[k],{hpMul:.5,atkMul:.55});MOBS.dog.aggro=0;/* 들개는 먼저 덤비지 않음 */Object.assign(MOBS.dogking,{lv:5,hpMul:2,atkMul:.75});
 const TYPE_KEYS=Object.keys(MOBS);const TYPE_IDX={};TYPE_KEYS.forEach((k,i)=>TYPE_IDX[k]=i);
 // 깊은 굴일수록 몬스터 레벨 +1씩
-function mobStats(d,depth){const L=d.lv+((depth||1)-1);return{lv:L,maxHp:Math.round((20+15*L+.9*Math.min(L,40)**2+(L>40?72*(L-40):0))*(d.hpMul||1)*1.8),// 40레벨 넘으면 체력이 곧게 늘어 고레벨 사냥이 너무 느려지지 않게
+/* 보스 체력 배수: 레벨이 높을수록 커짐 (Lv21 2배 → Lv63 5배 → Lv100 7.7배) — 자동 사냥 시험으로 1~2분 싸움이 되게 맞춤 */const bossHpF=L=>Math.max(1.8,.5+L/18);
+function mobStats(d,depth){const L=d.lv+((depth||1)-1);return{lv:L,maxHp:Math.round((20+15*L+.9*Math.min(L,40)**2+(L>40?72*(L-40):0))*(d.hpMul||1)*1.8*(d.lvHp?bossHpF(L):1)),// 40레벨 넘으면 체력이 곧게 늘어 고레벨 사냥이 너무 느려지지 않게
     atk:(5+3.2*L)*(d.atkMul||1)*1.4,def:1+L,exp:Math.round((6+4*L+1.6*L*L)*(d.expMul||1)*.7),gold:Math.round((2+2*L)*(d.goldMul||1))};}
 
 // ================= 아이템 =================
@@ -1029,6 +1031,7 @@ const RECALL_CAST=800,RECALL_CD=10000;
 const T={GRASS:0,PATH:1,WATER:2,TREE:3,WALL:4,ROOF:5,FLOWER:6,ROCK:7,STONE:8,FENCE:9,DGRASS:10,DIRT:11,BRIDGE:12,DOOR:13,PINE:14,SWAMP:15,SNOW:16,CAVE:17,CAVEIN:18,ASH:19,GLOOM:20,CLOUD:21,SEA:22,ABYSS:23,HEAVEN:24,BLD:25};
 const SOLID=new Set([T.WATER,T.TREE,T.WALL,T.ROOF,T.ROCK,T.FENCE,T.DOOR,T.PINE,T.BLD]);
 const MAPS={};
+/* 보스 강화: 체력 1.8배·공격 1.2배 (초보 보스 들개왕은 조금만) */for(const k in MOBS){const d=MOBS[k];if(!d.boss)continue;const f=k==='dogking'?[1.3,1.05]:[1,1];d.hpMul=(d.hpMul||1)*f[0];d.atkMul=(d.atkMul||1)*f[1];if(k!=='dogking')d.lvHp=1;}/* 체력은 레벨에 따라 따로 키움(bossHpF) */
 /* 몬스터 이동을 1.5배 느리게 (쫓아오는 속도 부담 줄임) */for(const k in MOBS)MOBS[k].move=Math.round((MOBS[k].move||400)*1.5);
 const MOB_WHERE={},MOB_MAP={};
 function newMap(id,name,w,h,ground){const m={id,name,w,h,ground,t:new Uint8Array(w*h).fill(ground),portals:[],npcs:[],mobs:[],drops:[],spawns:[],cache:null,mini:null};MAPS[id]=m;return m;}
@@ -1267,14 +1270,19 @@ function propObj(m,c,x,y,t){const g=m.ground,hv=hash(x,y,77),px=x*TS,py=y*TS;let
   const tint=t===T.ROCK&&(g===T.ASH||g===T.ABYSS)?'#6a2010':t===T.ROCK&&g===T.GLOOM?'#4a3a6a':null;
   sprDraw(c,key,px+16+(hash(x,y,79)-.5)*(big?4:10),py+(big?31:t===T.FLOWER?24+hash(x,y,80)*6:30),h0*sc*(t===T.FLOWER?1:1),{fit:1,flip:hash(x,y,81)<.5,tint});return true;}
 const MOBH={squirrel:26,rabbit:28,toad:30,dog:34,fox:34,wolf:36,snake:38,boar:38,bear:44,tiger:44,turtle:40,ghost:42,goblin:40,bandit:42,skeleton:42,reaper:44,gumiho:46};
-function mobH(d){let h=MOBH[d.kind]||36;if(d.big)h*=1.15;if(d.mid)h*=1.3;if(d.boss)h=Math.max(h*1.9,76);return h;}
+function mobH(d){let h=MOBH[d.kind]||36;if(d.big)h*=1.15;if(d.mid)h*=1.3;if(d.boss)h=Math.max(h*2.55,104);/* 보스는 크게 */return h;}
+/* 보스 위압감: 발밑의 검붉은 기운과 솟는 불티 */function bossAura(o,cx,by){const t=NOW/1000,en=o.enraged?1:0;ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let r=0;r<2;r++){const ph=(t*.8+r*.5)%1;ctx.globalAlpha=(1-ph)*(.35+.25*en);ctx.strokeStyle=en?'#ff3a20':'#c02020';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(cx,by,30+ph*36,10+ph*12,0,0,7);ctx.stroke();}
+  const g=ctx.createRadialGradient(cx,by-30,6,cx,by-30,70);g.addColorStop(0,`rgba(${en?'255,40,20':'150,10,10'},${.22+.08*Math.sin(t*4)})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=1;ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,by-30,70,80,0,0,7);ctx.fill();
+  for(let i=0;i<10;i++){const q=(t*.6+i*.137)%1,xx=cx+Math.sin(i*2.3+t)*28,yy=by-q*90;ctx.globalAlpha=(1-q)*.8;ctx.fillStyle=i%2?'#ff6a30':'#ffb040';ctx.beginPath();ctx.arc(xx,yy,1.5+(i%3)*.6,0,7);ctx.fill();}
+  ctx.restore();ctx.save();ctx.globalAlpha=.45;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(cx,by,34,11,0,0,7);ctx.fill();ctx.restore();}
 function drawMobSpr(o,cx,by,alpha){const base=o.d.spr||o.type;if(!hasSpr(base))return false;if(o.facing==='right')o.hf=1;else if(o.facing==='left')o.hf=0;
   /* 방향별 그림(<키>_0 정면·_1 뒤·_2 왼쪽·_3 오른쪽)이 있으면 그것을, 없으면 옆모습을 뒤집어 씀 */const dcol=HERO_COL[o.facing],dk=dcol!=null?base+'_'+dcol:null,dir=dk&&hasSpr(dk);const key=dir?dk:base;
   const walk=o.mv?clamp((NOW-o.mv.t0)/o.mv.dur,0,1):0,bob=-Math.abs(Math.sin(walk*Math.PI))*3;const lk=o.lunge&&NOW-o.lunge<260?Math.sin((NOW-o.lunge)/260*Math.PI):0;const[dx,dy]=DIRS[o.facing]||[0,0];
   const dead=o.dead?clamp((NOW-o.deadT)/450,0,1):0;const sy=(1+.03*Math.sin(NOW/330+o.x*1.7))*(1-dead*.35);const hurt=NOW-o.hitT<110;
-  const glow=o.enraged?'#ff3020':o.rcol?o.rcol:o.d.boss?shade(o.d.color,30):o.d.mid?o.d.tint||'#ffd060':null;
+  const glow=o.enraged?'#ff2010':o.d.boss?'#a01010':o.rcol?o.rcol:o.d.mid?o.d.tint||'#ffd060':null;if(o.d.boss&&!o.dead)bossAura(o,cx,by);
   const wr=0;
-  const mo={rot:wr,flip:dir?false:o.hf===1,tint:hurt?'#ffffff':o.rcol?'~'+o.rcol:o.d.tint,alpha,sy,glow,blur:o.d.boss?14:8};
+  const mo={rot:wr,flip:dir?false:o.hf===1,tint:hurt?'#ffffff':o.rcol?'~'+o.rcol:o.d.tint,alpha,sy,glow,blur:o.d.boss?20:8};
   if(walk>0&&walk<1&&!NOLEG.has(o.d.kind)&&!o.dead){ctx.save();ctx.translate(cx+dx*lk*7,by+bob+dy*lk*5);const ok=drawSprWalk(ctx,key,mobH(o.d),mo,Math.sin(walk*Math.PI)*(((o.x+o.y)&1)?1:-1),!dir||dcol>=2,.3);ctx.restore();return ok;}
   return sprDraw(ctx,key,cx+dx*lk*7,by+bob+dy*lk*5,mobH(o.d),mo);}
 // 걷기: 그림 아랫부분(다리)을 두 쪽으로 나눠 번갈아 들어 올리거나(앞·뒤 모습) 앞뒤로 엇갈려 내딛게(옆모습)
@@ -1559,7 +1567,7 @@ function freeTile(m,x,y,ignore){if(SOLID.has(gt(m,x,y)))return false;if(m.npcs.s
 function randomSpot(m){for(let i=0;i<400;i++){const x=ri(2,m.w-3),y=ri(2,m.h-3);if(!m.reach||!m.reach[y*m.w+x])continue;if(gt(m,x,y)===T.PATH&&Math.random()<.7)continue;
   let near=false;for(const s of Object.values(ARR))if(Math.abs(x-s[0])+Math.abs(y-s[1])<6)near=true;if(near)continue;if(freeTile(m,x,y))return[x,y];}return null;}
 const BOSS_COLS=['#ff4a3a','#3a8aff','#ffd23a','#b45aff','#3ae0a0','#ff7ad8','#40e8ff','#ffffff','#7a3aff','#ff9a2a'];
-function makeMob(type,x,y,fixed,depth){const d=MOBS[type],s=mobStats(d,depth==null?((MAP&&MAP.depth)||1):depth);const rc=(d.boss||d.mid)?pick(BOSS_COLS):null;return{type,d,...s,rcol:rc,hp:s.maxHp,x,y,hx:x,hy:y,facing:pick(['left','right']),mv:null,nextMove:NOW+rand(0,2000),nextAtk:0,aggro:false,slowUntil:0,stunUntil:0,poison:null,dead:false,deadT:0,hitT:0,kb:null,fixed:fixed||null,lunge:0,bornT:NOW,myHitT:-1e9,respawnAt:null};}
+function makeMob(type,x,y,fixed,depth){const d=MOBS[type],s=mobStats(d,depth==null?((MAP&&MAP.depth)||1):depth);const rc=d.mid?pick(BOSS_COLS):null;/* 보스는 본래 색 그대로 */return{type,d,...s,rcol:rc,hp:s.maxHp,x,y,hx:x,hy:y,facing:pick(['left','right']),mv:null,nextMove:NOW+rand(0,2000),nextAtk:0,aggro:false,slowUntil:0,stunUntil:0,poison:null,dead:false,deadT:0,hitT:0,kb:null,fixed:fixed||null,lunge:0,bornT:NOW,myHitT:-1e9,respawnAt:null};}
 function spawnMob(m,type,at){let pos=at?(freeTile(m,at[0],at[1])?at:null):randomSpot(m);
   if(!at&&MOBS[type].mid&&m.spawn){for(let i=0;i<60;i++){const c=randomSpot(m);if(c&&Math.abs(c[0]-m.spawn[0])+Math.abs(c[1]-m.spawn[1])>=16){pos=c;break;}}}if(!pos)return null;return makeMob(type,pos[0],pos[1],at,m.depth||1);}
 const MID_RESPAWN=1800000;
@@ -1572,7 +1580,7 @@ function enterMap(id,x,y,quiet){if(MAP&&MAP.id!==id)MAP.cache=null;MAP=MAPS[id];
   if(!quiet){log(`${MAP.name}에 들어섰습니다.`,'c-sys');sfx('portal');}
   {const mb=MAP.mobs.find(o=>!o.dead&&o.d.mid);if(mb)log(`⚔ 이 굴에는 중간보스 ${mb.d.name}(Lv${mb.lv})이(가) 있습니다. 지도(N)에 분홍색으로 표시됩니다.`,'c-warn');}
   if(MAP.lv&&P.lv<MAP.lv[0]-2)log(`이곳은 권장 레벨 ${MAP.lv[0]} 이상인 위험한 곳입니다.`,'c-warn');
-  const boss=MAP.mobs.find(o=>o.d.boss&&!o.dead);if(boss){log(`보스방! ${boss.d.name}이(가) 기다리고 있습니다. 바닥에 붉은 표시가 뜨면 피하세요.`,'c-warn');if(BOSS_SIG_TXT[boss.type])log(`⚠ ${boss.d.name}의 고유 기술: ${BOSS_SIG_TXT[boss.type]}`,'c-warn');}if(MAP.gate)log('이 굴 안쪽 돌문 너머가 던전 보스방입니다.','c-warn');const mid=MAP.mobs.find(o=>o.d.mid&&!o.dead);if(mid)log(`중간보스 ${mid.d.name}이(가) 이 굴을 지키고 있습니다.`,'c-warn');
+  const boss=MAP.mobs.find(o=>o.d.boss&&!o.dead);if(boss){bossIntro(boss);log(`보스방! ${boss.d.name}이(가) 기다리고 있습니다. 바닥에 붉은 표시가 뜨면 피하세요.`,'c-warn');if(BOSS_SIG_TXT[boss.type])log(`⚠ ${boss.d.name}의 고유 기술: ${BOSS_SIG_TXT[boss.type]}`,'c-warn');}if(MAP.gate)log('이 굴 안쪽 돌문 너머가 던전 보스방입니다.','c-warn');const mid=MAP.mobs.find(o=>o.d.mid&&!o.dead);if(mid)log(`중간보스 ${mid.d.name}이(가) 이 굴을 지키고 있습니다.`,'c-warn');
   bossQOnEnter(P);
   save();}
 // 던전 보스 토벌: 4굴에 오면 안내, 5굴에 오면 바로 맡음(촌장에게 갈 필요 없음), 보스를 잡으면 그 자리에서 장신구 보상
@@ -1603,9 +1611,9 @@ function lootAt(type,x,y){LOOTBUF={gold:0,items:[]};try{lootAt0(type,x,y);}final
 function lootAt0(type,x,y){const depth=(MAP&&MAP.depth)||1;const d=MOBS[type],s=mobStats(d,depth),boss=!!d.boss,lv=s.lv;const low=clamp(1-(lv-1)/30,0,1);
   // 옥: 던전 보스 2개 확정(+35% 확률로 한 등급 위), 중간보스 45%(+8% 한 등급 위), 일반 몬스터 0.6~1.4%(Lv40+ 던전은 1.6배)
   const tier=lv<11?0:lv<21?1:lv<31?2:lv<45?3:lv<60?4:lv<75?5:6;const gem=(up)=>dropItem(x,y,gemKey(pick(Object.keys(GEMS)),Math.min(GEMQ.length-1,tier+(up?1:0))),1);
-  if(boss){gem();gem();if(Math.random()<.35)gem(true);}else if(d.mid){if(Math.random()<.45)gem();if(Math.random()<.08)gem(true);}else if(Math.random()<(.004+.002*depth)*(lv>=40?1.6:1))gem();
+  if(boss){gem();gem();gem(true);if(Math.random()<.5)gem(true);dropItem(x,y,d.r,2);}/* 보스: 옥 3개(한 등급 위 1개 확정, 50% 하나 더)·희귀 재료 2개 */else if(d.mid){if(Math.random()<.45)gem();if(Math.random()<.08)gem(true);}else if(Math.random()<(.004+.002*depth)*(lv>=40?1.6:1))gem();
   if(d.mid){dropItem(x,y,d.r,1);if(lv>=5&&Math.random()<.5)dropItem(x,y,'무쇠덩이',1);if(lv>=15&&Math.random()<.3)dropItem(x,y,'정기석',1);}
-  dropItem(x,y,'gold',Math.max(1,Math.round(s.gold*rand(.7,1.3))));
+  dropItem(x,y,'gold',Math.max(1,Math.round(s.gold*rand(.7,1.3)*(boss?3:1))));
   if(boss||Math.random()<.55+.43*low)dropItem(x,y,d.c,boss?ri(2,3):1);
   if(boss||Math.random()<.12+.13*low)dropItem(x,y,d.r,1);
   if(lv>=5&&(boss||Math.random()<.05))dropItem(x,y,'무쇠덩이',boss?3:1);
@@ -1690,7 +1698,7 @@ function mobDie(m){m.dead=true;m.deadT=NOW;m.hp=0;m.respawnAt=NOW+(m.d.boss?1200
 function grantKill(type,x,y){const p=P;if(!p||p.dead)return;tutEvent('kill');const d=MOBS[type],s=mobStats(d,(MAP&&MAP.depth)||1);
   if(d.boss&&false){const G=GROUNDS.find(g=>g.boss===type);p.bq=p.bq||{};if(G&&(p.bq[G.id]===1||!p.bq[G.id])){p.bq[G.id]=3;sfx('grade');fx('lvup',p.x,p.y,{});log(`보스 토벌 완료! ${d.name}을(를) 쓰러뜨려 장신구 보상을 받았습니다.`,'c-ore');equipAcc(p,ACC_REWARD[G.id]);if(p.nav&&p.nav.npc==='chief')p.nav=null;save();}}
   /* 레벨 차이: 위아래 5레벨까지는 그대로, 그보다 벌어지면 1레벨마다 −15% (최소 10%), 20레벨 넘게 낮은 몬스터는 거의 없음. 보스는 예외: 차이와 상관없이 다 받고 2배 */
-  const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const mul=d.boss?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=2;bossTag=' (보스 경험치 2배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';
+  const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const mul=d.boss?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=4;bossTag=' (보스 경험치 4배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';
   log(`${d.name}을(를) 쓰러뜨렸습니다. 경험치 +${p.lv<JOB_LV?Math.round(ex*3)+' (초보 3배)':ex}${capped?` (레벨 차이 ${gap}: 경험치 ${Math.round(mul*100)}%)`:''}${bossTag}${far?` (레벨 차이 ${diff}: 경험치 거의 없음, 전리품 없음)`:''}`,'c-exp');
   if(!far){if(d.boss)log(`${d.name}이(가) 귀한 전리품을 떨궜습니다!`,'c-ore');lootAt(type,x,y);}
   checkOrder(p);
@@ -1714,6 +1722,7 @@ function mobHitMe(raw,m){const p=P;if(!p||p.dead)return;if(uiOpen()||NOW<(p.uiGr
   const sb=p.buffs.find(b=>b.shield>0&&b.until>NOW);if(sb){const ab=Math.min(sb.shield,d);sb.shield-=ab;d-=ab;if(ab)floatText(p.x,p.y,'흡수 '+ab,'#ffe9a0',12);if(sb.shield<=0)sb.until=0;}
   // 나보다 7레벨 이상 높은 던전: 맞을 때마다 즉사 확률 (7레벨 3%, 1레벨마다 +1%, 최대 15%)
   const dgap=MAP&&!MAP.safe?mapMinLv(MAP.id)-p.lv:0;if(d>0&&dgap>=7&&Math.random()<Math.min(.15,.03+.01*(dgap-7))){d=Math.ceil(p.hp);floatText(p.x,p.y-1,'즉사!','#ff3a3a',18);shake(8,300);log(`${m?m.d.name+'의 ':''}치명적인 일격! 이 던전은 나보다 ${dgap}레벨 높아 한 방에 쓰러질 수 있습니다.`,'c-warn');}
+  if(m&&m.d.boss)d=Math.min(d,Math.round(p.maxHp*.6));/* 보스 한 방은 최대 체력의 60%까지 (한 방에 죽지 않게) */
   if(d<=0)return;p.hp-=d;p.lastCombat=NOW;p.hitT=NOW;if(m)p.kb={dx:Math.sign(p.x-m.x),dy:Math.sign(p.y-m.y),t0:NOW,amp:3};floatText(p.x,p.y,String(d),'#ff6b5b');sfx('hurt');sparks(p.x,p.y,'#ff8070',4);
   if(p.recallAt){p.recallAt=0;log('공격받아 귀환이 끊겼습니다.','c-warn');}
   if(p.hp>0&&p.awkLast&&p.hp<p.maxHp*.3&&NOW>=(p.awkLastCd||0)){p.awkLastCd=NOW+60000;addBuff(p,'불굴',5000,{defMul:1.6});floatText(p.x,p.y-1,'불굴!','#ffd23a',16);fx('burst',p.x,p.y,{r:1,color:'#ffd23a'});}
@@ -2144,8 +2153,8 @@ const MID_EFF={dog:{poison:.12},wolf:{poison:.12},snake:{poison:.18},toad:{poiso
 const ringT=(add,cx,cy,r1,r2)=>{for(let y=-r2;y<=r2;y++)for(let x=-r2;x<=r2;x++){const d2=x*x+y*y;if(d2>=r1*r1&&d2<=r2*r2+1)add(cx+x,cy+y);}};
 const discT=(add,cx,cy,r)=>ringT(add,cx,cy,0,r);
 const lineT=(add,m,T,len,w)=>{const dx=Math.sign(T.x-m.x),dy=Math.sign(T.y-m.y),hz=Math.abs(T.x-m.x)>=Math.abs(T.y-m.y);for(let i=1;i<=len;i++)for(let k=-w;k<=w;k++)hz?add(m.x+(dx||1)*i,m.y+k):add(m.x+k,m.y+(dy||1)*i);};
-function sigCast(m,name,tiles,dur,mul,eff,col){m.cast={k:'sig',tiles,t0:NOW,at:NOW+dur,mul,col:col||m.d.color,eff};floatText(m.x,m.y-1,'「'+name+'」','#ffb0ff',16);log(`${m.d.name}의 고유 기술 「${name}」!`,'c-warn');sfx('boss');return true;}
-function sumN(m,type,n){if(!(NET.isHost||!NET.room)||!MOBS[type]||MAP.mobs.filter(o=>!o.dead).length>10)return;for(let i=0;i<n;i++){const x=m.x+ri(-2,2),y=m.y+ri(-2,2);if(freeTile(MAP,x,y)){const o=makeMob(type,x,y,null,MAP.depth);o.aggro=true;o.summoned=1;o.summoner=m;MAP.mobs.push(o);fx('smoke',x,y,{});}}}
+function sigCast(m,name,tiles,dur,mul,eff,col){dur=Math.round(dur*1.15);m.cast={k:'sig',tiles,t0:NOW,at:NOW+dur,mul,col:col||m.d.color,eff};floatText(m.x,m.y-1,'「'+name+'」','#ffb0ff',16);bossBanner('「'+name+'」',(BOSS_SIG_TXT[m.type]||'').replace(/^[^(]*/,'').replace(/[()]/g,''));log(`${m.d.name}의 고유 기술 「${name}」!`,'c-warn');sfx('boss');return true;}
+function sumN(m,type,n){if(!(NET.isHost||!NET.room)||!MOBS[type]||MAP.mobs.filter(o=>!o.dead).length>10||MAP.mobs.filter(o=>o.summoned&&!o.dead).length>=4)return;/* 소환은 한 번에 4마리까지 */for(let i=0;i<n;i++){const x=m.x+ri(-2,2),y=m.y+ri(-2,2);if(freeTile(MAP,x,y)){const o=makeMob(type,x,y,null,MAP.depth);o.aggro=true;o.summoned=1;o.summoner=m;MAP.mobs.push(o);fx('smoke',x,y,{});}}}
 function blinkTo(m,T){for(let i=0;i<24;i++){const x=T.x+ri(-1,1),y=T.y+ri(-1,1);if((x!==T.x||y!==T.y)&&freeTile(MAP,x,y)){fx('smoke',m.x,m.y,{});m.x=x;m.y=y;m.mv=null;fx('smoke',x,y,{});return true;}}return false;}
 const healM=(m,f)=>{m.hp=Math.min(m.maxHp,m.hp+m.maxHp*f);floatText(m.x,m.y,'회복','#7aff9a',14);};
 const BOSS_SIG={
@@ -2156,24 +2165,24 @@ const BOSS_SIG={
   tiger:(m,T,add,tl)=>{blinkTo(m,T);discT(add,m.x,m.y,2);return sigCast(m,'범의 도약',tl,650,2.4,{push:3});},
   imugi:(m,T,add,tl)=>{ringT(add,T.x,T.y,1,3);return sigCast(m,'휘감는 물기둥',tl,1100,1.8,{root:2500,poison:.25},'#3b8b8b');},
   wtiger:(m,T,add,tl)=>{lineT(add,m,T,6,1);return sigCast(m,'서리 발톱',tl,800,2.2,{slow:4000},'#bfefff');},
-  gumiho:(m,T,add,tl)=>{sumN(m,'fox',3);healM(m,.06);for(let n=0;n<4;n++)discT(add,T.x+ri(-2,2),T.y+ri(-2,2),1);return sigCast(m,'구미 환영',tl,1000,1.8,{curse:6000},'#ff90c0');},
+  gumiho:(m,T,add,tl)=>{sumN(m,'fox',2);healM(m,.025);for(let n=0;n<4;n++)discT(add,T.x+ri(-2,2),T.y+ri(-2,2),1);return sigCast(m,'구미 환영',tl,1000,1.8,{curse:3500},'#ff90c0');},
   firedragon:(m,T,add,tl)=>{lineT(add,m,T,8,1);return sigCast(m,'화룡의 숨결',tl,900,2.0,{burn:.45},'#ff5020');},
-  yeomra:(m,T,add,tl)=>{discT(add,T.x,T.y,2);return sigCast(m,'저승 명부',tl,1600,3.0,{drain:.05,curse:5000},'#6a3a8a');},
+  yeomra:(m,T,add,tl)=>{discT(add,T.x,T.y,2);return sigCast(m,'저승 명부',tl,1600,2.2,{drain:.01,curse:3000},'#6a3a8a');},
   noegong:(m,T,add,tl)=>{for(let n=0;n<8;n++)discT(add,T.x+ri(-4,4),T.y+ri(-4,4),1);return sigCast(m,'천둥북',tl,1000,1.9,{stun:800},'#fff070');},
   bluedragon:(m,T,add,tl)=>{lineT(add,m,T,9,2);return sigCast(m,'해일',tl,1000,1.9,{push:4,slow:3000},'#3a8adf');},
   demonking:(m,T,add,tl)=>{sumN(m,'magwi',3);ringT(add,m.x,m.y,2,5);return sigCast(m,'마계의 문',tl,1300,2.0,{curse:7000},'#8a2a3a');},
-  guardian:(m,T,add,tl)=>{for(let i=-8;i<=8;i++){add(m.x+i,m.y);add(m.x,m.y+i);add(m.x+i,m.y+i);add(m.x+i,m.y-i);}healM(m,.05);return sigCast(m,'천벌 심판',tl,1300,2.6,{stun:1000},'#ffe9a0');}};
+  guardian:(m,T,add,tl)=>{for(let i=-8;i<=8;i++){add(m.x+i,m.y);add(m.x,m.y+i);add(m.x+i,m.y+i);add(m.x+i,m.y-i);}healM(m,.02);return sigCast(m,'천벌 심판',tl,1300,2.0,{stun:700},'#ffe9a0');}};
 const BOSS_SIG_TXT={dogking:'무리의 울부짖음(들개 소환·둔화)',toadking:'독침 혀(일직선·중독)',blackfox:'여우불 홀림(순간이동·화상·둔화)',bearchief:'땅울림 포효(주변·기절)',tiger:'범의 도약(뛰어들기·밀치기)',imugi:'휘감는 물기둥(속박·중독)',wtiger:'서리 발톱(넓은 일직선·둔화)',gumiho:'구미 환영(여우 소환·회복·저주)',firedragon:'화룡의 숨결(넓은 불길·화상)',yeomra:'저승 명부(내 자리 큰 피해·흡수·저주)',noegong:'천둥북(벼락 여러 곳·기절)',bluedragon:'해일(아주 넓은 물결·밀치기·둔화)',demonking:'마계의 문(마귀 소환·고리·저주)',guardian:'천벌 심판(여덟 방향·회복·기절)'};
 // 보스 특수 기술: 바닥에 붉은 표시(예고) → 잠시 뒤 그 칸에 큰 피해. 중간보스는 내려찍기·돌진만.
 const BSK={slam:'대지 강타',nova:'파멸의 고리',line:'일직선 돌격',rain:'하늘의 벌',summon:'부하 소환'};
 function bossSkill(m,T){
   if(m.cast){if(NOW>=m.cast.at)bossBlast(m);return true;}
-  if(m.d.boss&&!m.enraged&&m.hp<m.maxHp*.35){m.enraged=true;floatText(m.x,m.y-1,'격노!','#ff4040',18);log(`${m.d.name}이(가) 격노했습니다! 공격이 빨라집니다.`,'c-warn');shake(6,400);}
-  if(!m.nextSk){m.nextSk=NOW+2200;return false;}if(NOW<m.nextSk)return false;
+  if(m.d.boss&&!m.enraged&&m.hp<m.maxHp*.5){m.enraged=true;bossBanner(m.d.name+' 격노!','공격이 빨라지고 고유 기술을 더 자주 씁니다');floatText(m.x,m.y-1,'격노!','#ff4040',18);log(`${m.d.name}이(가) 격노했습니다! 공격이 빨라집니다.`,'c-warn');shake(6,400);}
+  if(!m.nextSk){m.nextSk=NOW+(m.d.boss?1800:2200);return false;}if(NOW<m.nextSk)return false;
   const kinds=m.d.boss?['slam','nova','line','rain','summon']:['slam','line'];let k=pick(kinds);
   if(k==='summon'&&(!(NET.isHost||!NET.room)||MAP.mobs.filter(o=>!o.dead).length>8))k='slam';
-  m.nextSk=NOW+(m.d.boss?5200:8500)*(m.enraged?.65:1);faceTo(m,T);const tiles=[];const add=(x,y)=>{if(x>=0&&y>=0&&x<MAP.w&&y<MAP.h&&!SOLID.has(gt(MAP,x,y)))tiles.push([x,y]);};
-  if(m.d.boss&&BOSS_SIG[m.type]&&Math.random()<.45)return BOSS_SIG[m.type](m,T,add,tiles);
+  m.nextSk=NOW+(m.d.boss?4300:8500)*(m.enraged?.65:1);faceTo(m,T);const tiles=[];const add=(x,y)=>{if(x>=0&&y>=0&&x<MAP.w&&y<MAP.h&&!SOLID.has(gt(MAP,x,y)))tiles.push([x,y]);};
+  if(m.d.boss&&BOSS_SIG[m.type]){m.sigN=(m.sigN||0)+1;if(m.sigN%2===1||(m.enraged&&Math.random()<.5))return BOSS_SIG[m.type](m,T,add,tiles);}/* 보스: 기술 두 번에 한 번은 고유 기술(격노하면 더 자주) */
   let dur=900,mul=2.2;
   if(k==='slam'){for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)if(x*x+y*y<=5)add(m.x+x,m.y+y);}
   else if(k==='nova'){dur=1300;mul=1.7;for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const d2=x*x+y*y;if(d2>=5&&d2<=26)add(m.x+x,m.y+y);}}
@@ -2188,7 +2197,7 @@ function bossBlast(m){const c=m.cast;m.cast=null;const set=new Set(c.tiles.map((
   for(const t of CANDS){if(!set.has(t.x+','+t.y)||skipCand(m,t))continue;const dmg=m.atk*c.mul*rand(.9,1.1);if(t.me){mobHitMe(dmg,m);if(c.eff&&!P.dead)applyEff(P,c.eff,m);}else{NET.atkEv.push([++NET.seq,t.peer,Math.round(dmg),MAP.mobs.indexOf(m)]);if(NET.atkEv.length>16)NET.atkEv.shift();}}}
 function drawCasts(m){for(const o of m.mobs){if(!o.cast||o.dead)continue;const c=o.cast,k=clamp((NOW-c.t0)/(c.at-c.t0),0,1);
   if(!c.path){c.path=new Path2D();for(const[x,y]of c.tiles)c.path.rect(x*TS+1,y*TS+1,TS-2,TS-2);}
-  ctx.save();ctx.globalAlpha=.16+.08*Math.sin(NOW/60);ctx.fillStyle='#ff2a1e';ctx.fill(c.path);ctx.globalAlpha=.5*k;ctx.fillStyle='#ff4628';ctx.fill(c.path);
+  const SG=c.k==='sig';ctx.save();ctx.globalAlpha=.16+.08*Math.sin(NOW/60);ctx.fillStyle=SG?'#a020ff':'#ff2a1e';ctx.fill(c.path);ctx.globalAlpha=.5*k;ctx.fillStyle=SG?'#c040ff':'#ff4628';ctx.fill(c.path);if(SG){ctx.globalAlpha=.9;ctx.strokeStyle='#ffd0ff';ctx.lineWidth=2;ctx.stroke(c.path);}
   ctx.globalAlpha=.9;ctx.strokeStyle='#ffb0a0';ctx.lineWidth=1;ctx.stroke(c.path);ctx.restore();}}
 // 나보다 20레벨 이상 낮은 몬스터는 공격하지 않고, 잡아도 경험치는 아주 적고 전리품이 없음
 const GAP_IGNORE=20;
@@ -2202,6 +2211,7 @@ const GAP_SEE=5;const seesHidden=(m,c)=>m.lv-(c.lv||1)>=GAP_SEE;const skipCand=(
 let CANDS=[];
 function buildCands(){CANDS=[];if(!P.dead)CANDS.push({x:P.x,y:P.y,me:1,st:hasBuff(P,'stealth'),lv:P.lv});if(NET.room)for(const r of NET.remote.values())if(r.mp===MAP.id&&!r.dd)CANDS.push({x:r.x,y:r.y,peer:r.peer,st:!!r.st,lv:r.lv||1});}
 function updateMob(m){
+  if(m.introUntil&&NOW<m.introUntil&&!m.dead){m.nextSk=Math.max(m.nextSk||0,m.introUntil+1200);return;}/* 보스 등장 연출 중엔 가만히 */
   if(m.dead){if(m.summoned){if(NOW-m.deadT>600)m.gone=true;return;}if(m.respawnAt==null)m.respawnAt=NOW+6000;if(m.d.mid&&midWait(MAP.id)>0)m.respawnAt=Math.max(m.respawnAt,NOW+midWait(MAP.id));if(NOW>=m.respawnAt){const n=spawnMob(MAP,m.d.mid&&MAP.midPool&&MAP.midPool.length?pick(MAP.midPool):m.type,m.fixed);if(n){Object.assign(m,n);m.cast=null;m.nextSk=0;m.enraged=false;}else m.respawnAt=NOW+3000;}return;}
   if(m.poison&&NOW>=m.poison.next){if(NOW>m.poison.until)m.poison=null;else{m.poison.next+=1000;const d=Math.max(1,Math.round(m.poison.dps));m.hp-=d;m.hitT=NOW;floatText(m.x,m.y,String(d),'#8be06b',12);m.aggro=true;if(m.hp<=0){killMob(m);return;}}}
   if(m.mv&&NOW-m.mv.t0>=m.mv.dur)m.mv=null;
@@ -2615,7 +2625,11 @@ function updateBuffs(p){const L=p.buffs.filter(b=>b.until>NOW&&b.name).map(b=>[b
   $('buffs').innerHTML=L.map(([n,t])=>`<span class="${t<=3?'low':''}">${esc(n)}<em>${t}초</em></span>`).join('');}
 // 다른 창이 열려 있어 못 띄운 전서구는 창을 닫으면 차례로 띄움
 const LETTERQ=[];const letterOrQueue=f=>{if(!uiOpen()&&!LETTERQ.length)f();else LETTERQ.push(f);};
-function hud(){updQBig();if(NOW-hudT<80)return;hudT=NOW;const p=P,c=CLASSES[p.cls];if(LETTERQ.length&&running&&!uiOpen()&&!p.dead)LETTERQ.shift()();updateQTrack();updateTut();updateBuffs(p);
+const BOSS_EPI={"dogking": "너른들 들개 무리의 왕", "toadking": "개울을 더럽힌 독의 왕", "blackfox": "솔숲을 홀리는 검은 여우", "bearchief": "깊은솔숲 곰 족장", "tiger": "범바위골의 주인", "imugi": "용이 되려는 천 년 이무기", "wtiger": "얼음골 문지기 하얀 범", "gumiho": "아홉 꼬리의 어미", "firedragon": "화염산에 잠든 불의 용", "yeomra": "황천길 끝의 사자", "noegong": "천상의 천둥 신", "bluedragon": "용궁의 수호룡", "demonking": "마계의 대마왕", "guardian": "하늘 사다리의 마지막 시험"};
+function bossIntro(m){const el=$('bossIntro');if(!el)return;m.introUntil=NOW+3300;el.innerHTML=`<div class="t1">BOSS</div><div class="ln"></div><div class="t2">${m.d.name}</div><div class="ln"></div><div class="t3">${BOSS_EPI[m.type]||''}</div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');shake(9,900);try{sfx('boss');setTimeout(()=>{try{sfx('quake');}catch(e){}},350);setTimeout(()=>{try{sfx('ult');}catch(e){}},900);}catch(e){}}
+function bossBanner(t,sub){const el=$('bossBan');if(!el)return;el.innerHTML=`<b>${t}</b>${sub?`<small>${sub}</small>`:''}`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
+function updBossBar(){const el=$('bossBar');if(!el)return;const b=running&&MAP&&MAP.mobs.find(o=>o.d.boss&&!o.dead&&(o.aggro||/-boss$/.test(MAP.id)));if(!b){if(!el.hidden)el.hidden=true;return;}el.hidden=false;const pc=Math.max(0,b.hp/b.maxHp*100);const h=`<b>${b.d.name}${b.enraged?'<em>격노</em>':''}</b><div class="bb"><i style="width:${pc.toFixed(1)}%"></i></div><small>Lv${b.lv} · ${Math.ceil(b.hp).toLocaleString()} / ${b.maxHp.toLocaleString()}</small>`;if(el.__h!==h){el.innerHTML=h;el.__h=h;}}
+function hud(){updQBig();try{updBossBar();}catch(e){}if(NOW-hudT<80)return;hudT=NOW;const p=P,c=CLASSES[p.cls];if(LETTERQ.length&&running&&!uiOpen()&&!p.dead)LETTERQ.shift()();updateQTrack();updateTut();updateBuffs(p);
   $('sName').textContent=p.name;$('sCls').textContent=`${clsName(p)} · Lv.${p.lv}`;
   $('hpI').style.width=(p.hp/p.maxHp*100)+'%';$('hpT').textContent=`${Math.ceil(p.hp)} / ${p.maxHp}`;
   $('mpI').style.width=(p.mp/p.maxMp*100)+'%';$('mpT').textContent=`${Math.floor(p.mp)} / ${p.maxMp}`;
