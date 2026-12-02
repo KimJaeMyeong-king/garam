@@ -324,7 +324,7 @@ const DANG={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2};
 const ARTIFACT_URL='https://claude.ai/artifact/KJmwG7yNsvfCD334EBsyhg';
 let NOW=0;
 // 테스트용 빠른 회복 (정식 서비스 때는 hp:.012, mp:.02, tick:1500 정도로 낮추세요)
-const REGEN={hp:.003,mp:.004,idleMul:2,tick:1000};/* 초당 기본 재생(쉬는 중 2배): 체력 0.6%·마력 0.8% */
+const REGEN={hp:.005,mp:.006,idleMul:2,tick:1000};/* 초당 기본 재생(쉬는 중 2배): 체력 0.6%·마력 0.8% */
 // 재생: 1초마다 최대치의 일정 비율 회복. 체력 1점마다 체력 재생 +0.05%p, 마력 1점마다 마력 재생 +0.05%p.
 // 스탯 효율: 한 스탯에 몰아 찍지 않도록 80점까지 100%, 81~160점 60%, 161점부터 30%만 효과
 const effStat=v=>v<=80?v:v<=160?80+(v-80)*.6:128+(v-160)*.3;
@@ -712,17 +712,17 @@ const SKILLS0={
     {name:'강타',lv:1,mp:L=>4+.4*L,cd:2500,desc:'앞의 적을 200% 위력으로 내려칩니다.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p);fx('slash',t.x,t.y,{dir:p.facing,color:'#ffe0a8',big:1});sfx('swing');hitPhys(p,t,2.0);shake(3,120);return true;}},
     {name:'회오리베기',lv:3,mp:L=>8+.6*L,cd:5000,desc:'주변 8칸의 모든 적을 130% 위력으로 벱니다.',run:p=>{p.spinT=NOW;fx('spin',p.x,p.y,{color:'#ffe2b0'});sfx('swing');mobsNear(p.x,p.y,1).forEach(m=>hitPhysA(p,m,1.3));return true;}},
     {name:'철갑기',lv:8,mp:L=>15+.5*L,cd:40000,desc:'20초간 방어 +60%, 공격 +20%.',run:p=>{addBuff(p,'철갑기',20000,{defMul:1.6,atkMul:1.2});fx('burst',p.x,p.y,{r:1,color:'#e8b04a'});sfx('buff');return true;}},
-    {name:'돌진베기',lv:12,mp:L=>12+.6*L,cd:7000,desc:'앞쪽 4칸 안의 적에게 돌진해 180% 피해와 1초 기절.',run:p=>{const[dx,dy]=DIRS[p.facing];let t=null;for(let k=1;k<=4;k++){const x=p.x+dx*k,y=p.y+dy*k;if(SOLID.has(gt(MAP,x,y)))break;t=mobAt(x,y);if(t)break;}if(!t)return noTarget();
+    {name:'돌진베기',lv:12,mp:L=>12+.6*L,cd:7000,desc:'앞쪽 4칸 안의 적에게 돌진해 180% 피해와 1초 기절.',run:p=>{const[dx,dy]=DIRS[p.facing];let t=null;for(let k=1;k<=4+trLine();k++){const x=p.x+dx*k,y=p.y+dy*k;if(SOLID.has(gt(MAP,x,y)))break;t=mobAt(x,y);if(t)break;}if(!t)return noTarget();
       const nx=t.x-dx,ny=t.y-dy;if((nx!==p.x||ny!==p.y)&&freeTile(MAP,nx,ny,p)){fx('dash',p.x,p.y,{tx:nx,ty:ny});p.mv={fx:p.x,fy:p.y,t0:NOW,dur:110};p.x=nx;p.y=ny;}sfx('dash');later(110,()=>{attackAnim(p);fx('slash',t.x,t.y,{dir:p.facing,color:'#fff0c0',big:1});hitPhys(p,t,1.8);if(!t.dead)t.stunUntil=NOW+1000;shake(4,140);autoPickup();});return true;}},
-    {name:'대지가르기',lv:15,mp:L=>25+.8*L,cd:12000,desc:'앞쪽 4칸을 갈라 260% 피해와 1.5초 기절.',run:p=>{const[dx,dy]=DIRS[p.facing];attackAnim(p);sfx('quake');shake(5,250);for(let i=1;i<=4;i++){const x=p.x+dx*i,y=p.y+dy*i;fx('crack',x,y,{delay:i*60});const m=mobAt(x,y);if(m){later(i*60,()=>{if(!m.dead){m.stunUntil=NOW+1500;hitPhysA(p,m,2.6);}});}}return true;}},
+    {name:'대지가르기',lv:15,mp:L=>25+.8*L,cd:12000,desc:'앞쪽 4칸을 갈라 260% 피해와 1.5초 기절.',run:p=>{const[dx,dy]=DIRS[p.facing];attackAnim(p);sfx('quake');shake(5,250);for(let i=1;i<=4+trLine();i++){const x=p.x+dx*i,y=p.y+dy*i;fx('crack',x,y,{delay:i*60});const m=mobAt(x,y);if(m){later(i*60,()=>{if(!m.dead){m.stunUntil=NOW+1500;hitPhysA(p,m,2.6);}});}}return true;}},
     {name:'광분',lv:20,mp:L=>20+.5*L,cd:45000,desc:'15초간 공격 속도 +50%, 치명타 +15%, 기본 공격 번짐이 주변 2칸까지 넓어집니다.',run:p=>{addBuff(p,'광분',15000,{aspdMul:.66,critAdd:.15});fx('burst',p.x,p.y,{r:1,color:'#ff5a3a'});sfx('buff');return true;}},
-    {name:'천지진동',lv:28,ult:1,mp:L=>40+1.2*L,cd:30000,desc:`【전체 화면】 화면 안의 모든 적에게 300% 피해와 2초 기절. 체력·힘이 높을수록 강해집니다.`,run:p=>{fx('flash',p.x,p.y,{color:'#ffcf6a'});sfx('quake');sfx('ult');shake(9,600);fx('quake',p.x,p.y,{});allMobs(p).forEach((m,i)=>later(80+i*25,()=>{if(!m.dead){m.stunUntil=NOW+2000;hitPhysA(p,m,3.0,{extra:ultStat(p)});}}));return true;}},
+    {name:'천지진동',lv:28,ult:1,mp:L=>40+1.2*L,cd:30000,desc:`【전체 화면】 화면 안의 모든 적에게 300% 피해. 체력·힘이 높을수록 강해집니다.`,run:p=>{fx('flash',p.x,p.y,{color:'#ffcf6a'});sfx('quake');sfx('ult');shake(9,600);fx('quake',p.x,p.y,{});allMobs(p).forEach((m,i)=>later(80+i*25,()=>{if(!m.dead){hitPhysA(p,m,3.0,{extra:ultStat(p)});}}));return true;}},
     {name:'기혈전환',lv:1,conv:3,mp:L=>0,cd:6000,desc:'마력을 최대치의 60%까지 써서, 쓴 마력의 3배(단계마다 +10%)만큼 체력을 회복합니다.',run:p=>convertMp(p)},
     {name:'혈풍참',lv:30,pre:6,dump:'hp',pct:.5,ult:1,mp:L=>0,cd:40000,desc:`【필살기】 현재 체력의 절반을 깎아 주변 3칸을 베어 냅니다. 깎은 체력×1.6 + (기술 공격+체력·힘)×2.5 피해, 1.5초 기절. 체력 30% 이상일 때.`,run:p=>{const spent=Math.floor(p.hp*.5);p.hp-=spent;floatText(p.x,p.y,'-'+spent,'#ff6b5b',16);
       const base=(spent*1.6+(pAtk(p)+skillBonus(p)+ultStat(p))*2.5)*rankMul(p,SKILLS.warrior[8]);attackAnim(p);p.spinT=NOW;sfx('ult');sfx('quake');shake(11,700);fx('quake',p.x,p.y,{});fx('spin',p.x,p.y,{color:'#ff5040'});fx('burst',p.x,p.y,{r:3,color:'#ff3a2a',fill:1});
       mobsNear(p.x,p.y,3).forEach((m,i)=>later(60+i*30,()=>{if(!m.dead){m.stunUntil=NOW+1500;rawHit(p,m,base*rand(.95,1.05),'#ff6a5a',true);}}));return true;}},
     {name:'천근추',lv:40,preName:'천지진동',mp:L=>30+.8*L,cd:9000,desc:'몸을 무겁게 내리꽂아 주변 3칸에 250% 피해와 1초 기절.',run:p=>{attackAnim(p);sfx('quake');shake(6,300);fx('burst',p.x,p.y,{r:3,color:'#d9a441',fill:1});mobsNear(p.x,p.y,3).forEach(m=>{m.stunUntil=Math.max(m.stunUntil,NOW+1000);hitPhysA(p,m,2.5);});return true;}},
-    {name:'파진검',lv:55,preName:'천근추',mp:L=>35+.9*L,cd:10000,desc:'앞쪽 6칸을 꿰뚫는 검기, 300% 피해.',run:p=>{const[dx,dy]=DIRS[p.facing];attackAnim(p);sfx('dash');for(let i=1;i<=6;i++){const x=p.x+dx*i,y=p.y+dy*i;fx('slash',x,y,{dir:p.facing,color:'#bfe8ff',big:1,delay:i*40});const m=mobAt(x,y);if(m)later(i*40,()=>{if(!m.dead)hitPhysA(p,m,3.0);});}return true;}},
+    {name:'파진검',lv:55,preName:'천근추',mp:L=>35+.9*L,cd:10000,desc:'앞쪽 6칸을 꿰뚫는 검기, 300% 피해.',run:p=>{const[dx,dy]=DIRS[p.facing];attackAnim(p);sfx('dash');for(let i=1;i<=6+trLine();i++){const x=p.x+dx*i,y=p.y+dy*i;fx('slash',x,y,{dir:p.facing,color:'#bfe8ff',big:1,delay:i*40});const m=mobAt(x,y);if(m)later(i*40,()=>{if(!m.dead)hitPhysA(p,m,3.0);});}return true;}},
     {name:'금강불괴',lv:70,preName:'파진검',mp:L=>40+L,cd:50000,desc:'10초간 방어 2배, 즉시 체력 20% 회복, 주변 3칸에 200% 충격파.',run:p=>{addBuff(p,'금강불괴',10000,{defMul:2});healP(p,p.maxHp*.2);fx('burst',p.x,p.y,{r:3,color:'#ffd23a',fill:1});shake(5,250);mobsNear(p.x,p.y,3).forEach(m=>hitPhysA(p,m,2));sfx('buff');return true;}},
     {name:'패왕참',lv:85,ult:1,preName:'금강불괴',mp:L=>70+1.5*L,cd:40000,desc:'【전체 화면】 화면 안의 모든 적에게 400% 피해. 체력·힘이 높을수록 강해집니다.',run:p=>{fx('flash',p.x,p.y,{color:'#ff5a3a'});attackAnim(p);sfx('ult');sfx('quake');shake(12,700);allMobs(p).forEach((m,i)=>later(60+i*20,()=>{if(!m.dead){fx('slash',m.x,m.y,{dir:pick(FACES),color:'#ffcf6a',big:1});hitPhys(p,m,4.0,{area:1,extra:ultStat(p)});}}));return true;}},
     {name:'투지',lv:10,mp:L=>14+.4*L,cd:60000,desc:'25초간 전사 기술 위력 +25%. (강화할수록 기술 위력 +1%씩 더)',run:p=>{addBuff(p,'투지',25000,{skMul:1.25+.01*((SKCTX&&SKCTX.r)||1)});fx('burst',p.x,p.y,{r:1,color:'#ffb040'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
@@ -784,7 +784,7 @@ const SKILLS0={
 };
 /* 스킬을 늦게 배우고 쿨타임을 길게: 낮은 레벨에 기술이 몰려 너무 쉽게 크던 것을 고침 */
 const SK_LVMAP={1:1,3:5,8:12,10:16,12:18,15:24,20:32,28:38,30:42,40:50,55:62,70:75,85:88};
-for(const c in SKILLS0)for(const s of SKILLS0[c]){if(s.conv)continue;s.lv=SK_LVMAP[s.lv]||s.lv;s.cd=Math.round(s.cd*1.4/100)*100;}
+for(const c in SKILLS0)for(const s of SKILLS0[c]){if(s.conv)continue;s.lv=SK_LVMAP[s.lv]||s.lv;}/* 쿨타임은 원래대로, 대신 소모가 큼 */
 const SKILLS=SKILLS0;
 /* 도사 30레벨 「봉혈부」: 강화 없이 배우기만 하는 기술. 결투장에서 상대 회복을 막음 */
 SKILLS.priest.push({name:'봉혈부',lv:30,fixed:1,mp:L=>18+.5*L,cd:12000,desc:'【강화 없음 · 배우기만 하면 됨】 7칸 안의 대상에게 마력 120% 부적을 붙여 8초간 피를 묶습니다. 몬스터는 그동안 받는 피해 +15%. 결투장에서는 상대의 체력·마력 회복을 막아, 오래 버틸수록 도사가 이깁니다.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('charm');proj(p,t,'#c060ff',()=>{hitMag(p,t,1.2,'#e0b0ff');t.sealUntil=NOW+8000;floatText(t.x,t.y-1,'봉혈','#c080ff',14);});return true;}});
@@ -794,8 +794,8 @@ for(const c in SKILLS)SKILLS[c].forEach(s=>{if(s.preName)s.pre=SKILLS[c].findInd
 // 스킬 트리: PRE[i] = 먼저 배워야 하는 기술 번호
 const PRE=[null,0,0,1,2,3,5,null,6];
 const MAXRANK=20;
-// 강화: 단계마다 위력 +5%, 10단계 「각성」 +25%·특수 효과, 20단계 「극의」 +40%·더 강한 특수 효과
-const skPower=r=>{r=Math.max(1,r||1);return 1+.05*(r-1)+(r>=10?.25:0)+(r>=20?.4:0);};
+// 강화: 단계마다 위력 +5%, 10단계 「각성」 +12%, 20단계 「극의」 +20% — 특수 효과는 기술 성격마다 다름(SK_TRAIT)
+const skPower=r=>{r=Math.max(1,r||1);return 1+.05*(r-1)+(r>=10?.12:0)+(r>=20?.2:0);};
 const SUPPORT=new Set(['정기전환','투지','살기','주력증폭','신력부','금강불괴','분신술','회생부','팔괘진','철갑기','광분','은신','마력순환','치유','수호부','금강부','기혈전환','내공순환']);
 // 버프 시간이 1.5배로 늘었으니 설명의 'N초간'도 맞춰 고침
 for(const c in SKILLS)for(const sk of SKILLS[c])if(sk.desc&&/addBuff/.test(String(sk.run)))sk.desc=sk.desc.replace(/(\d+)초간/,(m,n)=>Math.round(n*1.5)+'초간');
@@ -807,34 +807,38 @@ const EL_SPECIAL={fire:['「화상」 3초간 매초 피해의 15%','「폭염�
 const specFor=(cls,name)=>EL_SPECIAL[SKILL_EL[name]]||SPECIAL[cls];
 function dot(m,dps,ms,col){if(!m.dead&&(!m.poison||m.poison.until<NOW+1500))m.poison={dps:Math.max(1,dps),until:NOW+ms,next:NOW+1000,col};}
 function freeze(m,ms){if(m.dead)return;m.stunUntil=Math.max(m.stunUntil||0,NOW+ms);m.frozenUntil=NOW+ms;m.slowUntil=Math.max(m.slowUntil||0,NOW+3000);}
-function skSpecial(p,m,d){if(!SKCTX||!d||SKCTX.sup||SKCTX.r<10||p!==P)return d;const r=SKCTX.r,el=SKCTX.el;
-  if(Math.random()>=(r>=20?.5:.1))return d;// 각성 10%, 극의 50% 확률로 발동
-  if(el==='fire'){dot(m,d*.15,3000,'#ff8a3a');if(r>=20&&!SKCTX.chain){SKCTX.chain=1;fx('burst',m.x,m.y,{r:1,color:'#ff7a2a',fill:1});mobsNear(m.x,m.y,1).forEach(o=>{if(o!==m)damageMob(p,o,Math.max(1,Math.round(d*.4)),'#ffb36b',false);});SKCTX.chain=0;}}
-  else if(el==='ice'){freeze(m,1000);if(r>=20){fx('burst',m.x,m.y,{r:1,color:'#bfefff'});mobsNear(m.x,m.y,1).forEach(o=>{if(o!==m)freeze(o,1000);});}}
-  else if(el==='thunder'){m.stunUntil=Math.max(m.stunUntil||0,NOW+600);
-    if(r>=20&&!SKCTX.chain){const o=MAP.mobs.filter(x=>!x.dead&&x!==m&&Math.max(Math.abs(x.x-m.x),Math.abs(x.y-m.y))<=3).sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0];
-      if(o){SKCTX.chain=1;fx('bolt',o.x,o.y,{color:'#e6ecff'});damageMob(p,o,Math.max(1,Math.round(d*.5)),'#e6ecff',false);SKCTX.chain=0;}}}
-  else if(el==='poison')dot(m,d*.2,4000,'#8be06b');
-  else if(SKCTX.cls==='warrior'){m.stunUntil=Math.max(m.stunUntil||0,NOW+600);if(r>=20)healP(p,Math.round(d*.1));}
-  else if(SKCTX.cls==='rogue')dot(m,d*.15,3000,'#e04848');
-  else if(SKCTX.cls==='mage')dot(m,d*.15,3000,'#ff8a3a');
-  else if(SKCTX.cls==='priest')healP(p,Math.round(d*.1));
+/* 기술 성격: 한 대상(single) · 범위(aoe) · 일직선(line) · 전체 화면(screen) · 버프(buff) · 회복(heal) */
+const SK_TRAIT={강타:'single',회오리베기:'aoe',철갑기:'buff',돌진베기:'line',대지가르기:'line',광분:'buff',천지진동:'screen',기혈전환:'heal',혈풍참:'aoe',천근추:'aoe',파진검:'line',금강불괴:'buff',패왕참:'screen',투지:'buff',
+  급소찌르기:'single',독칼:'single',그림자걸음:'single',표창던지기:'single',난도질:'single',은신:'buff',천살무:'screen',내공순환:'heal',혈영섬:'single',연환비수:'single',암습:'single',분신술:'buff',만검귀종:'screen',살기:'buff',
+  화염구:'single',빙결창:'single',뇌전:'aoe',화룡진:'aoe',유성우:'aoe',천벌화염:'screen',멸천화:'aoe',화염폭풍:'aoe',빙하시대:'aoe',뇌신강림:'screen',천지개벽:'screen',주력증폭:'buff',
+  치유:'heal',부적술:'single',수호부:'buff',흡혼부:'single',천뢰부:'aoe',금강부:'buff',천신강림:'screen',태을신뢰:'aoe',회생부:'heal',파사부:'aoe',팔괘진:'buff',만신강림:'screen',신력부:'buff'};
+const TR_SINGLE20={warrior:'「쪼개기」 맞은 적 옆 1칸의 적에게 피해 50% 번짐',rogue:'「처형」 체력 40% 아래인 적에게 피해 +30%',mage:'「연쇄」 3칸 안 다른 적 1명에게 피해 50% 튕김',priest:'「축복」 준 피해의 8%만큼 체력 회복'};
+const trTxt=(cls,name)=>{const t=SK_TRAIT[name];if(!t)return null;return{single:['「집중」 대상 하나에 주는 피해 +15%',TR_SINGLE20[cls]],aoe:['「확산」 범위 +1칸','「대확산」 범위 +1칸 더 (모두 +2칸)'],line:['「장검기」 사거리 +2칸','「관통」 사거리 +2칸 더 · 피해 +15%'],
+  screen:['「광역」 화면보다 3칸 더 먼 적까지','「천지」 화면 밖 6칸까지 · 먼 적도 거리 감소 없이 같은 피해'],buff:['지속 시간 +20%','지속 시간 +40%'],heal:['회복량 +20%','회복량 +40%']}[t];};
+const trOn=(t,r)=>SKCTX&&SKCTX.tr===t&&SKCTX.r>=r&&SKCTX.p===P;
+const trRad=()=>SKCTX&&SKCTX.tr==='aoe'&&SKCTX.p===P?(SKCTX.r>=20?2:SKCTX.r>=10?1:0):0;
+const trLine=()=>SKCTX&&SKCTX.tr==='line'&&SKCTX.p===P?(SKCTX.r>=20?4:SKCTX.r>=10?2:0):0;
+/* 맞히기 전에 곱하는 배율 */function trMul(p,m){if(!SKCTX||p!==P)return 1;let k=1;if(trOn('single',10))k*=1.15;if(trOn('line',20))k*=1.15;if(trOn('single',20)&&p.cls==='rogue'&&m.hp<m.maxHp*.4)k*=1.3;return k;}
+/* 맞힌 뒤 효과 */function skSpecial(p,m,d){if(!SKCTX||!d||p!==P||SKCTX.chain)return d;
+  if(trOn('single',20)){if(p.cls==='warrior'){SKCTX.chain=1;mobsNear(m.x,m.y,1).forEach(o=>{if(o!==m)damageMob(p,o,Math.max(1,Math.round(d*.5)),'#ffe0a8',false);});SKCTX.chain=0;}
+    else if(p.cls==='mage'){const o=MAP.mobs.filter(x=>!x.dead&&x!==m&&Math.max(Math.abs(x.x-m.x),Math.abs(x.y-m.y))<=3).sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0];if(o){SKCTX.chain=1;fx('bolt',o.x,o.y,{color:'#ffd0a0'});damageMob(p,o,Math.max(1,Math.round(d*.5)),'#ffb36b',false);SKCTX.chain=0;}}
+    else if(p.cls==='priest')healP(p,Math.round(d*.08));}
   return d;}
-function milestoneTxt(p,i,r){const s=SKILLS[p.cls][i];const sup=SUPPORT.has(s.name);const t=sup?['재사용 −15% 더','재사용 −15% 더']:specFor(p.cls,s.name);
-  return`<br>${r>=10?'<b>':''}10단계 각성: 위력 +25% · 재사용 −10% · ${sup?'':'특수 효과 발동 10%: '}${t[0]}${r>=10?'</b>':''}<br>${r>=20?'<b>':''}20단계 극의: 위력 +40% · 재사용 −25% · ${sup?'':'발동 50%(각성 효과도 50%): '}${t[1]}${r>=20?'</b>':''}`;}
+function milestoneTxt(p,i,r){const s=SKILLS[p.cls][i];const t=trTxt(p.cls,s.name);if(!t||s.fixed)return'';
+  return`<br>${r>=10?'<b>':''}10단계 각성: 위력 +12% · ${t[0]}${r>=10?'</b>':''}<br>${r>=20?'<b>':''}20단계 극의: 위력 +20% · ${t[1]}${r>=20?'</b>':''}`;}
 /* 선행 기술 없음: 레벨만 되면 어떤 기술이든 배울 수 있음 (어떻게 찍느냐로 강함·조작이 달라짐) */const preOf=(p,i)=>null;
 const skRank=(p,i)=>(p.skills&&p.skills[i])||0;
 const skMp=(p,i,r)=>{const s=SKILLS[p.cls][i];r=Math.max(1,r==null?skRank(p,i):r);return Math.round(s.mp(p.lv)*Math.max(.4,1-.03*(r-1))*(1-(p.awkMp||0))*(1-(p.intMp||0))*buffMul(p,'mpMul'));};
 const usesHp=p=>!!CLASSES[p.cls].phys;
-// 기술 소모: 전사·도적은 체력(최대 체력의 5%, 필살기 10%)과 아주 적은 마력, 주술사·도사는 마력을 많이 씀(최대 마력의 6% 이상)
+// 기술 소모: 전사·도적은 체력(최대 체력의 7%, 전체기 12%)과 적은 마력, 주술사·도사는 마력을 많이 씀(최대 마력의 8% 이상)
 function skCost(p,i,r){const s=SKILLS[p.cls][i];if(s.dump)return{t:s.dump,n:0,label:s.dump==='hp'?`현재 체력 ${s.pct*100}%`:'마력 전부'};if(s.conv)return{t:'mp',n:0};if(s.hpCost){const n=Math.max(1,Math.round(p.maxHp*Math.max(.2,s.hpCost-.005*((r==null?skRank(p,i):r)-1))));return{t:'hp',n,mp:0,label:`체력 ${n}`};}
   const sup=SUPPORT.has(s.name),base=skMp(p,i,r);
-  if(CLASSES[p.cls].phys&&!sup){const n=Math.max(1,Math.round(p.maxHp*(s.ult?.1:.05))),mp=Math.max(0,Math.round(base*.15));return{t:'hp',n,mp,label:`체력 ${n}${mp?` · 마력 ${mp}`:''}`};}
-  if(!CLASSES[p.cls].phys&&!sup)return{t:'mp',n:Math.max(base,Math.round(p.maxMp*.06))};return{t:'mp',n:base};}
+  if(CLASSES[p.cls].phys&&!sup){const n=Math.max(1,Math.round(p.maxHp*(s.ult?.12:.07))),mp=Math.max(0,Math.round(base*.2));return{t:'hp',n,mp,label:`체력 ${n}${mp?` · 마력 ${mp}`:''}`};}
+  if(!CLASSES[p.cls].phys&&!sup)return{t:'mp',n:Math.max(Math.round(base*1.25),Math.round(p.maxMp*.08))};return{t:"mp",n:Math.round(base*1.25)};}
 const costTxt=c=>c.label||(c.n?`마력 ${c.n}`:'소모 없음');
 const dumpReady=(p,s)=>s.dump==='hp'?p.hp>=p.maxHp*.3:p.mp>=p.maxMp*.5;
 function rankMul(p,s){const i=SKILLS[p.cls].indexOf(s);return skPower(skRank(p,i));}
-function rawHit(p,m,d,color,crit){if(m.dead)return 0;d=Math.max(1,Math.round(d*SK_DMG*buffMul(p,'skMul')-m.def*.3));sfx(crit?'crit':'hit');sparks(m.x,m.y,color,10,true);m.kb=null;return skSpecial(p,m,damageMob(p,m,d,color,crit));}
+function rawHit(p,m,d,color,crit){if(m.dead)return 0;d=Math.max(1,Math.round(d*trMul(p,m)*SK_DMG*buffMul(p,'skMul')-m.def*.3));sfx(crit?'crit':'hit');sparks(m.x,m.y,color,10,true);m.kb=null;return skSpecial(p,m,damageMob(p,m,d,color,crit));}
 function convertMp(p){const i=SKILLS[p.cls].findIndex(s=>s.conv);const s=SKILLS[p.cls][i];const r=Math.max(1,skRank(p,i));const use=Math.min(Math.floor(p.mp),Math.round(p.maxMp*.6));
   if(use<5){log('바꿀 마력이 부족합니다.','c-warn');return false;}if(p.hp>=p.maxHp){log('체력이 가득합니다.','c-sys');return false;}
   p.mp-=use;healP(p,Math.round(use*s.conv*skPower(r)));floatText(p.x,p.y-1,'-'+use+' 마력','#8fb8ff',11);fx('heal',p.x,p.y,{});sfx('heal');return true;}
@@ -868,7 +872,7 @@ const CD_STAT={warrior:['str','vit'],rogue:['dex','vit'],mage:['int','mana'],pri
 const statCdr=p=>Math.min(.3,CD_STAT[p.cls].reduce((a,k)=>a+ES(p,k),0)*.0015);
 const skCd=(p,i,r)=>{const s=SKILLS[p.cls][i];r=Math.max(1,r==null?skRank(p,i):r);const sup=SUPPORT.has(s.name);return Math.round(s.cd*Math.max(.3,(1-.03*(r-1))*(r>=10?.9:1)*(r>=20?.75:1)*(sup&&r>=10?.85:1)*(sup&&r>=20?.85:1)*(1-statCdr(p))));};
 function learnBlock(p,i){if(p.commoner)return`직업을 고른 뒤 (Lv${JOB_LV} · 무예관 사범)`;const s=SKILLS[p.cls][i];const r=skRank(p,i);if(r>=MAXRANK||(s.fixed&&r>=1))return s.fixed?'강화 없음 (배우기만)':'최고 단계';if(p.lv<s.lv)return`레벨 ${s.lv} 필요`;const pre=preOf(p,i);if(pre!=null&&skRank(p,pre)<1)return`[${SKILLS[p.cls][pre].name}] 먼저`;if((p.skillPts||0)<1)return'포인트 부족';return null;}
-const STATS=[['str','힘','물리 공격 +0.6 · 최대 체력 +2 · 갑옷 방어 +0.5%'],['dex','민첩','물리 공격 +0.2 · 공격 속도 +0.07%(최대 10%) · 회피 +0.15% · 명중 +0.1% · 이동 속도 +0.03%(최대 3%)'],['int','지혜','마법 공격 +0.6 · 기술 마력 소모 −0.12%(최대 20%)'],['luk','운','치명타 +0.3% · 20점마다 치명타 피해 +5% · 엽전 +0.2%(최대 30%)'],['vit','체력','최대 체력 +5 · 방어 +0.3 · 체력 재생 +0.05%p'],['mana','마력','최대 마력 +5 · 마력 재생 +0.05%p']];
+const STATS=[['str','힘','물리 공격 +0.6 · 최대 체력 +2 · 갑옷 방어 +0.5%'],['dex','민첩','물리 공격 +0.2 · 공격 속도 +0.07%(최대 10%) · 회피 +0.15% · 명중 +0.1% · 이동 속도 +0.03%(최대 3%)'],['int','지혜','마법 공격 +0.6 · 기술 마력 소모 −0.12%(최대 20%)'],['luk','운','치명타 +0.3% · 20점마다 치명타 피해 +5% · 엽전 +0.2%(최대 30%)'],['vit','체력','최대 체력 +8 · 방어 +0.3 · 체력 재생 +0.05%p'],['mana','마력','최대 마력 +5 · 마력 재생 +0.05%p']];
 const STAT_PER_LV=5;
 const STAT_ROLE={warrior:'<b>전사의 장점</b> — 힘·체력이 전사 기술 위력과 재사용 시간을 가장 크게 올리고, 민첩·지혜도 기술 위력을 조금씩 올립니다. 범위 기술과 번지는 베기로 여러 마리를 한꺼번에 잡는 다수 사냥이 가장 빠릅니다. 핵심 스탯: <b>힘 · 체력</b>',rogue:'<b>도적의 장점</b> — 민첩·체력이 도적 기술 위력과 재사용 시간을 가장 크게 올리고, 힘·지혜도 기술 위력을 조금씩 올립니다. 한 대상을 몰아치는 1:1 파괴력이 가장 강합니다. 핵심 스탯: <b>민첩 · 체력</b>',mage:'<b>주술사의 장점</b> — 지혜·마력이 주술 위력과 재사용 시간을 가장 크게 올리고, 민첩·힘도 주술 위력을 조금씩 올립니다. 멀리서 혼자 사냥하는 솔로 사냥이 가장 강하고 공격이 만능입니다. 핵심 스탯: <b>지혜 · 마력</b>',priest:'<b>도사의 장점</b> — 지혜·마력이 도술 위력과 재사용 시간을 가장 크게 올리고, 힘·민첩도 도술 위력을 조금씩 올립니다. 버티면서 싸우고 동료를 지키는 파티 플레이에 특화되어 있습니다. 핵심 스탯: <b>지혜 · 마력</b>'};
 /* 기술 종류 안내 */{const T={warrior:['체력','힘'],rogue:['체력','민첩'],mage:['마력','지혜'],priest:['마력','지혜']};for(const c in T){const[a,b]=T[c];STAT_ROLE[c]+=`<br>· 기술은 <b>${a}형</b>(최대 ${a}이 클수록 강함 — 범위기·전체기)과 <b>스탯형</b>(${b}이 클수록 강함 — 한 대상 기술)으로 나뉩니다. ${a}·${b}을 반반 올리면 고르게, 한쪽으로 몰면 그쪽 기술이 15~20% 더 강해집니다.`;}}
@@ -883,12 +887,12 @@ function clampPts(p){if(!p||p.commoner)return;const pk=Math.max(p.lv,p.peakLv||0
   const stSpent=Object.values(p.stats||{}).reduce((a,v)=>a+(v||0),0)-(p.autoSt||0),skSpent=Object.values(p.skills||{}).reduce((a,v)=>a+(v||0),0);
   p.statPts=Math.max(0,Math.min(p.statPts||0,STAT_PER_LV*(pk-1)+(b.st||0)-stSpent));p.skillPts=Math.max(0,Math.min(p.skillPts||0,skTotal(pk)+(b.sk||0)-skSpent));}
 // 스탯 각성: 한 스탯을 100·200·300점 찍을 때마다 추가 효과
-const AWK={vit:['최대 체력 +10%','받는 피해 −5%','「불굴」 체력이 30% 아래로 떨어지면 5초간 방어 +60% (60초마다)'],
-  str:['공격력 +8%','갑옷 방어 +10%','공격력 +12% 추가'],
-  dex:['회피 +2%','공격 속도 +4%','공격 속도 +4% · 회피 +2% 추가'],
-  int:['마법 공격 +8%','기술 마력 소모 −10%','마법 공격 +12% 추가'],
-  luk:['치명타 +5%','치명타 피해 +20%','엽전 획득 +30%'],
-  mana:['최대 마력 +10%','마력 재생 +30%','기술 마력 소모 −10% 추가']};
+const AWK={vit:['최대 체력 +6%','받는 피해 −3%','「불굴」 체력이 30% 아래로 떨어지면 5초간 방어 +60% (60초마다)'],
+  str:['공격력 +5%','갑옷 방어 +6%','공격력 +7% 추가'],
+  dex:['회피 +1%','공격 속도 +2%','공격 속도 +2% · 회피 +1% 추가'],
+  int:['마법 공격 +5%','기술 마력 소모 −6%','마법 공격 +7% 추가'],
+  luk:['치명타 +3%','치명타 피해 +12%','엽전 획득 +30%'],
+  mana:['최대 마력 +6%','마력 재생 +30%','기술 마력 소모 −6% 추가']};
 const awkLv=(p,k)=>Math.min(3,Math.floor((((p.stats||{})[k])||0)/100));
 const awkRow=(p,k)=>{const v=((p.stats||{})[k])||0;return'<br>'+AWK[k].map((t,i)=>{const on=v>=(i+1)*100;return`<span class="awk${on?' on':''}">${on?'★':'☆'}${(i+1)*100} ${t}</span>`;}).join(' ')+(v<300?` <span class="awk">(다음 각성까지 ${100-v%100}점)</span>`:'');};
 
@@ -1442,7 +1446,7 @@ function drawHeroSpr(cls,facing,cx,by,o){const col=HERO_COL[facing]||0;let gtier
   ctx.save();ctx.translate(px,py);if(rot)ctx.rotate(rot);ctx.scale(sx,1);
   {const sk=o.sex&&hasSpr(key+'@'+o.sex)?key+'@'+o.sex:key;/* 남녀 그림 */const wo={wg:o.wg,plus:o.plus,atk:o.atk,cast:ck,alpha:al,sk:gtier>2?(o.sex&&hasSpr(wkey+'@'+o.sex)?wkey+'@'+o.sex:wkey):sk};const behind=!melee&&col===1;const scw=H0/SPR_H;
    if(behind)drawHeldWeapon(cls,wkey,scw,wo,sy);
-   const so={alpha:al,sy,tint:o.hurt?'#ffffff':null,glow:ck>0&&ck<1?(cls==='mage'?'#d0a0ff':'#fff0a0'):o.glow||null,blur:ck>0&&ck<1?14:6};const body=()=>{if(wk>0)drawSprWalk(ctx,sk,H0,so,Math.sin(o.walk*Math.PI)*(o.ss||1),!!side,.24);else sprDraw(ctx,sk,0,0,H0,so);drawGearOv(cls,col,sk,o.helm|0,o.shoes|0,scw,al);};body();wo.redraw=()=>{const g0=so.glow;so.glow=null;body();so.glow=g0;};
+   const so={alpha:al,sy,tint:o.hurt?'#ffffff':null,glow:ck>0&&ck<1?(cls==='mage'?'#d0a0ff':'#fff0a0'):o.glow||null,blur:ck>0&&ck<1?14:6};const body=()=>{if(wk>0)drawSprWalk(ctx,sk,H0,so,Math.sin(o.walk*Math.PI)*(o.ss||1),!!side,.24);else sprDraw(ctx,sk,0,0,H0,so);drawGearOv(cls,col,sk,cls==="rogue"?0:o.helm|0,o.shoes|0,scw,al);};body();wo.redraw=()=>{const g0=so.glow;so.glow=null;body();so.glow=g0;};
    drawHeldShield(cls,col,o.ac,scw,al);
    if(!behind)drawHeldWeapon(cls,wkey,scw,wo,sy);};ctx.restore();
   return true;}
@@ -1553,7 +1557,7 @@ function newPlayer(name,cls){return{v:3,name,cls,lv:1,exp:0,gold:30,hp:1,mp:1,we
   skills:{},slots:Array(SLOTN).fill(null),skillPts:1,statPts:0,stats:emptyStats(),grow:1,bought:{st:0,sk:0},acc:{},bq:{},tut:0,tutN:0,peakLv:1};}
 function recalc(p){
   const c=CLASSES[p.cls],L=p.lv-1,v=a=>a[0]+a[1]*L;const wp=Math.max(wPow(p.wep),arW(p));const g=k=>ES(p,k);
-  p.maxHp=Math.round(v(c.hp)+Math.max(aHp(p.arm),arHp(p))+g('vit')*5+g('str')*2);p.maxMp=Math.round(v(c.mp)+g('mana')*5);
+  p.maxHp=Math.round(v(c.hp)+Math.max(aHp(p.arm),arHp(p))+g('vit')*8+g('str')*2);p.maxMp=Math.round(v(c.mp)+g('mana')*5);
   p.baseAtk=v(c.atk)+(c.phys?wp:wp/3)+g('str')*.6+g('dex')*.2;p.baseMag=v(c.mag)+(c.phys?0:wp)+g('int')*.6;p.baseDef=v(c.def)+Math.max(aDef(p.arm),arDef(p))*(1+g('str')*.005)+g('vit')*.3;
   // 민첩이 이동 속도 한계(100)를 넘은 만큼은 1점당 공격력 +0.5 (주술사·도사는 마법 공격)
   const dexOver=Math.max(0,g('dex')-100);if(c.phys)p.baseAtk+=dexOver*.2;else p.baseMag+=dexOver*.2;p.dexOver=dexOver;// 힘 1점당 갑옷 방어 +0.5%
@@ -1561,12 +1565,12 @@ function recalc(p){
   const ab=accBonus(p);p.baseAtk+=ab.atk;p.baseMag+=ab.mag;p.baseDef+=ab.def;p.maxHp+=ab.hp;p.maxMp+=ab.mp;p.accMove=ab.move;p.accHpReg=ab.hpReg;p.accMpReg=ab.mpReg;
   p.crit=Math.min(.65,c.crit+WPOW.crit[arLookW(p)]+g('luk')*.003+gb.crit+ab.crit);p.critMul=c.critMul+Math.floor(g('luk')/20)*.05+ab.critMul;p.evade=Math.min(.35,c.evade+g('dex')*.0015+ab.evade);
   {const A=k=>awkLv(p,k);
-   if(A('vit')>=1)p.maxHp=Math.round(p.maxHp*1.1);p.awkDmgRed=A('vit')>=2?.05:0;p.awkLast=A('vit')>=3;
-   if(A('str')>=1)p.baseAtk*=1.08;if(A('str')>=2)p.baseDef*=1.1;if(A('str')>=3)p.baseAtk*=1.12;
-   if(A('dex')>=1)p.evade+=.02;if(A('dex')>=3)p.evade+=.02;p.evade=Math.min(.4,p.evade);p.awkAspd=A('dex')>=3?.08:A('dex')>=2?.04:0;
-   if(A('int')>=1)p.baseMag*=1.08;if(A('int')>=3)p.baseMag*=1.12;p.awkMp=(A('int')>=2?.1:0)+(A('mana')>=3?.1:0);
-   if(A('luk')>=1)p.crit=Math.min(.7,p.crit+.05);if(A('luk')>=2)p.critMul+=.2;p.awkGold=A('luk')>=3?.3:0;
-   if(A('mana')>=1)p.maxMp=Math.round(p.maxMp*1.1);p.awkMpReg=A('mana')>=2?.3:0;}
+   if(A('vit')>=1)p.maxHp=Math.round(p.maxHp*1.06);p.awkDmgRed=A('vit')>=2?.03:0;p.awkLast=A('vit')>=3;
+   if(A('str')>=1)p.baseAtk*=1.05;if(A('str')>=2)p.baseDef*=1.06;if(A('str')>=3)p.baseAtk*=1.07;
+   if(A('dex')>=1)p.evade+=.01;if(A('dex')>=3)p.evade+=.01;p.evade=Math.min(.4,p.evade);p.awkAspd=A('dex')>=3?.04:A('dex')>=2?.02:0;
+   if(A('int')>=1)p.baseMag*=1.05;if(A('int')>=3)p.baseMag*=1.07;p.awkMp=(A('int')>=2?.06:0)+(A('mana')>=3?.06:0);
+   if(A('luk')>=1)p.crit=Math.min(.7,p.crit+.03);if(A('luk')>=2)p.critMul+=.12;p.awkGold=A('luk')>=3?.3:0;
+   if(A('mana')>=1)p.maxMp=Math.round(p.maxMp*1.06);p.awkMpReg=A('mana')>=2?.3:0;}
   // 어느 직업이든 쓸모: 민첩 → 공격 속도, 지혜 → 기술 마력 소모 감소, 운 → 엽전, 마력 → 마력 재생
   p.dexAspd=Math.min(.1,g('dex')*.0007);p.intMp=Math.min(.2,g('int')*.0012);p.lukGold=Math.min(.3,g('luk')*.002);
   p.hp=Math.min(p.hp,p.maxHp);p.mp=Math.min(p.mp,p.maxMp);
@@ -1576,7 +1580,7 @@ function buffSum(p,k){let s=0;for(const b of p.buffs)if(b.until>NOW&&b[k])s+=b[k
 const hasBuff=(p,k)=>p.buffs.some(b=>b.until>NOW&&b[k]);
 const pAtk=p=>p.baseAtk*buffMul(p,'atkMul'),pDef=p=>p.baseDef*buffMul(p,'defMul');
 const BUFF_MUL=1.5;
-function addBuff(p,name,ms,o){ms=Math.round(ms*BUFF_MUL);p.buffs=p.buffs.filter(b=>b.name!==name);p.buffs.push({name,until:NOW+ms,...o});log(`${name} 효과가 걸렸습니다. (${Math.round(ms/1000)}초)`,'c-sys');}
+function addBuff(p,name,ms,o){ms=Math.round(ms*BUFF_MUL*(trOn('buff',20)?1.4:trOn('buff',10)?1.2:1));p.buffs=p.buffs.filter(b=>b.name!==name);p.buffs.push({name,until:NOW+ms,...o});log(`${name} 효과가 걸렸습니다. (${Math.round(ms/1000)}초)`,'c-sys');}
 function breakStealth(p){if(hasBuff(p,'stealth'))p.buffs=p.buffs.filter(b=>!b.stealth);}
 
 // ================= 맵 진입 & 몬스터 =================
@@ -1645,7 +1649,7 @@ function lootAt0(type,x,y){const depth=(MAP&&MAP.depth)||1;const d=MOBS[type],s=
 // ================= 전투 =================
 function log(text,cls){const el=document.createElement('div');el.className=cls||'';el.textContent=text;const L=$('log');L.appendChild(el);while(L.children.length>5)L.firstChild.remove();}
 function floatText(x,y,text,color,size){floats.push({x:x*TS+16+rand(-5,5),y:y*TS-2,text,color,size:size||14,t0:NOW,dur:950,vx:rand(-10,10)});if(floats.length>120)floats.shift();}
-function fx(type,x,y,o){if(fxList.length>60)fxList.splice(0,fxList.length-60);fxList.push({type,x,y,t0:NOW+(o.delay||0),dur:o.dur||({spin:380,slash:260,burst:450,bolt:380,heal:750,crack:450,smoke:420,lvup:2200,recall:800,dash:250,quake:900,inferno:1000,pillar:500,meteor:330})[type]||400,...o});}
+function fx(type,x,y,o){if(o&&o.r&&type==='burst'&&trRad())o={...o,r:o.r+trRad()};if(fxList.length>60)fxList.splice(0,fxList.length-60);fxList.push({type,x,y,t0:NOW+(o.delay||0),dur:o.dur||({spin:380,slash:260,burst:450,bolt:380,heal:750,crack:450,smoke:420,lvup:2200,recall:800,dash:250,quake:900,inferno:1000,pillar:500,meteor:330})[type]||400,...o});}
 function sparks(x,y,color,n,big){if(parts.length>240)parts.splice(0,parts.length-240);const cx=x*TS+16,cy=y*TS+12;for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),sp=rand(40,big?190:130);parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,t0:NOW,dur:rand(250,450),color,size:rand(1.2,big?3:2.2),gr:260});}if(parts.length>400)parts.splice(0,parts.length-400);}
 function shake(amp,ms){if(amp>=shakeAmp*((shakeUntil-NOW)/shakeDur||0)){shakeAmp=amp;shakeUntil=NOW+ms;shakeDur=ms;}}
 function attackAnim(p){p.atkT=NOW;p.akSeq=(p.akSeq||0)+1;p.akKind=0;}
@@ -1659,8 +1663,8 @@ function noTarget(){const p=P;if(!SKCTX||!p){log('바라보는 방향에 대상�
     fxList.push({type:'proj',x:p.x,y:p.y,tx:{x:tx,y:ty},t0:NOW,dur:Math.max(150,Math.hypot(tx-p.x,ty-p.y)*55),color:col});later(Math.max(150,Math.hypot(tx-p.x,ty-p.y)*55),()=>sparks(tx,ty,col,6));}
   return true;}
 function mobAt(x,y){return MAP.mobs.find(m=>!m.dead&&m.x===x&&m.y===y);}
-function mobsNear(x,y,r){return MAP.mobs.filter(m=>!m.dead&&Math.max(Math.abs(m.x-x),Math.abs(m.y-y))<=r);}
-function allMobs(p){const x0=camX/TS-1,x1=(camX+W/ZOOM)/TS,y0=camY/TS-1,y1=(camY+H/ZOOM)/TS;return MAP.mobs.filter(m=>!m.dead&&m.x>=x0&&m.x<=x1&&m.y>=y0&&m.y<=y1).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));}
+function mobsNear(x,y,r){r+=trRad();return MAP.mobs.filter(m=>!m.dead&&Math.max(Math.abs(m.x-x),Math.abs(m.y-y))<=r);}
+function allMobs(p){const e=SKCTX&&SKCTX.tr==='screen'&&SKCTX.p===P?(SKCTX.r>=20?6:SKCTX.r>=10?3:0):0;const x0=camX/TS-1-e,x1=(camX+W/ZOOM)/TS+e,y0=camY/TS-1-e,y1=(camY+H/ZOOM)/TS+e;return MAP.mobs.filter(m=>!m.dead&&m.x>=x0&&m.x<=x1&&m.y>=y0&&m.y<=y1).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));}
 function inCone(p,m){const[dx,dy]=DIRS[p.facing];const rx=m.x-p.x,ry=m.y-p.y,along=rx*dx+ry*dy;return along>0&&Math.abs(rx*dy-ry*dx)<=along;}
 const byDist=p=>(a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y);
 function lockedOk(p,r){const m=p.target;return p.targetLocked&&m&&!m.dead&&MAP.mobs.includes(m)&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=r;}
@@ -1678,18 +1682,18 @@ function behindSpot(p,t){const dx=Math.sign(t.x-p.x),dy=Math.sign(t.y-p.y);const
 // 범위·전체 공격은 빗나가지 않고 피해만 거리에 따라 줄어듦.
 const ACC_STAT={warrior:'str',rogue:'dex',mage:'int',priest:'int'};
 function accuracy(p){return .95+ES(p,ACC_STAT[p.cls])*.003+ES(p,'dex')*.001+(p.gemAcc||0);}
-function distFx(p,m){const far=Math.max(0,Math.hypot(m.x-p.x,m.y-p.y)-2);return{hit:clamp(accuracy(p)-far*.06,.3,1),mul:Math.max(.7,1-far*.06)};}
+function distFx(p,m){if(trOn('screen',20))return{hit:1,mul:1};const far=Math.max(0,Math.hypot(m.x-p.x,m.y-p.y)-2);return{hit:clamp(accuracy(p)-far*.06,.3,1),mul:Math.max(.7,1-far*.06)};}
 function missMob(p,m){m.aggro=true;p.lastCombat=NOW;floatText(m.x,m.y,'빗나감','#c8c8c8',12);sfx('evade');return 0;}
 const hitPhysA=(p,m,mult,o)=>hitPhys(p,m,mult,{...(o||{}),area:1});
 const hitMagA=(p,m,mult,color,extra)=>hitMag(p,m,mult,color,extra,{area:1});
-function hitPhys(p,m,mult,o){o=o||{};if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX&&!o.basic)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const c=CLASSES[p.cls];const df=distFx(p,m);const sure=o.area||p.shadowStrike||(p.stealthStrike&&hasBuff(p,'stealth'));
+function hitPhys(p,m,mult,o){o=o||{};if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX&&!o.basic)mult*=trMul(p,m);if(SKCTX&&!o.basic)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const c=CLASSES[p.cls];const df=distFx(p,m);const sure=o.area||p.shadowStrike||(p.stealthStrike&&hasBuff(p,'stealth'));
   if(!sure&&Math.random()>df.hit){breakStealth(p);return missMob(p,m);}
   let crit=o.forceCrit||Math.random()<p.crit+buffSum(p,'critAdd');
   if(p.stealthStrike&&hasBuff(p,'stealth')){crit=true;mult*=3;p.stealthStrike=false;}breakStealth(p);
   if(p.shadowStrike){crit=true;mult*=2;p.shadowStrike=false;}
   let d=(o.basic?pAtk(p):skBasePhys(p))*(o.basic?1:SK_DMG)*mult*df.mul*rand(.9,1.1)+(o.extra||0)*mult*df.mul;if(crit)d*=p.critMul||c.critMul;d=Math.max(1,Math.round(d-m.def*.5));sfx(crit?'crit':'hit');
   sparks(m.x,m.y,crit?'#ffe46a':'#fff4d8',crit?12:6,crit);if(crit)shake(4,130);return skSpecial(p,m,damageMob(p,m,d,crit?'#ffe04a':'#ffffff',crit));}
-function hitMag(p,m,mult,color,extra,o){breakStealth(p);if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const df=distFx(p,m);if(!(o&&o.area)&&Math.random()>df.hit)return missMob(p,m);const sk=!!SKCTX;const d=Math.max(1,Math.round(((sk?skBaseMag(p):p.baseMag*buffMul(p,'atkMul'))*(sk?SK_DMG:1)+(extra||0))*mult*df.mul*rand(.92,1.08)-m.def*.3));sfx('magic');return skSpecial(p,m,damageMob(p,m,d,color||'#cfe0ff',false));}
+function hitMag(p,m,mult,color,extra,o){breakStealth(p);if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX)mult*=trMul(p,m);if(SKCTX)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const df=distFx(p,m);if(!(o&&o.area)&&Math.random()>df.hit)return missMob(p,m);const sk=!!SKCTX;const d=Math.max(1,Math.round(((sk?skBaseMag(p):p.baseMag*buffMul(p,'atkMul'))*(sk?SK_DMG:1)+(extra||0))*mult*df.mul*rand(.92,1.08)-m.def*.3));sfx('magic');return skSpecial(p,m,damageMob(p,m,d,color||'#cfe0ff',false));}
 // 나보다 레벨이 높은 몬스터: 6레벨부터 주는 피해가 줄고, 10레벨 이상 높으면 피해 25%만 들어가고 몬스터가 더 아프게 때림 (광렙 방지)
 const upGap=(p,m)=>(m.lv||1)-(p.lv||1);const upDmgMul=g=>g>=10?.25:g>5?1-.1*(g-5):1;
 /* 직업 밸런스(자동 사냥 시험으로 맞춤): 주는 피해 배수 *//* 초반 주술사·도사 보정: 낮은 레벨일수록 피해가 커지고 40레벨에서 없어짐 */let CASTER_EARLY=.9;const casterEarly=p=>(p.cls==='mage'||p.cls==='priest')?1+CASTER_EARLY*Math.max(0,Math.min(1,(40-p.lv)/25)):1;
@@ -1729,7 +1733,7 @@ function gainExp(p,ex){if(p.lv>=MAXLV){p.exp=Math.min(1e13,p.exp+ex);return;}/* 
     if(p.commoner){if(p.lv===JOB_LV)log(`레벨 ${JOB_LV}! 마을 광장의 무예관 사범에게 가서 직업을 고르세요.`,'c-exp');else if(p.lv<JOB_LV)log(`💡 ${JOB_LV}레벨까지 ${JOB_LV-p.lv}레벨 남았습니다. 촌장 의뢰를 이어서 하면 가장 빠릅니다 (경험치 3배·처치 수 절반).`,'c-npc');}else SKILLS[p.cls].forEach(s=>{if(s.lv===p.lv)log(`이제 [${s.name}]을(를) 배울 수 있습니다.`,'c-exp');});}
   if(p.commoner&&p.lv>=JOB_LV&&p.exp>expNeed(p.lv)-1)p.exp=expNeed(p.lv)-1;/* 평민 5레벨: 넘친 경험치는 버림 */
   if(up){sfx('lvup');if(p===P)showLvUp(p,p.commoner?(p.lv>=JOB_LV?'무예관 사범에게 가서 직업을 고르세요':'모든 스탯 +1'):`스킬 포인트 +${SK_PER_LV} · 스탯 포인트 +${STAT_PER_LV}`);save();pushRecord(true);if(p.lv>=MAXLV)log('만렙 99! 이제 모은 경험치로 성장 창(K) 스탯 탭에서 능력치를 살 수 있습니다.','c-exp');}}
-function healP(p,v){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+v);const got=Math.round(p.hp-before);if(got>0)floatText(p.x,p.y,'+'+got,'#7dff9a');}
+function healP(p,v){if(trOn('heal',20))v*=1.4;else if(trOn('heal',10))v*=1.2;const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+v);const got=Math.round(p.hp-before);if(got>0)floatText(p.x,p.y,'+'+got,'#7dff9a');}
 function mobShoot(m,T){faceTo(m,T);m.lunge=NOW;const R=m.d.ranged,ax=T.x,ay=T.y;const dur=Math.max(160,Math.hypot(ax-m.x,ay-m.y)*85);
   fxList.push({type:'proj',x:m.x,y:m.y,tx:{x:ax,y:ay},t0:NOW,dur,color:R.col,kind:R.kind==='arrow'?'arrow':null});const mapAt=MAP;
   if(T.me)later(dur,()=>{if(MAP!==mapAt||!P||P.dead||m.dead)return;if(P.x===ax&&P.y===ay)mobHitMe(m.atk*rand(.75,1)*.85,m);else{floatText(ax,ay,'빗나감','#c8c8c8',11);}sparks(ax,ay,R.col,5);});
@@ -1756,7 +1760,7 @@ function die(p){p.hp=0;p.dead=true;p.mv=null;p.peakLv=Math.max(p.peakLv||0,p.lv)
 // ================= 행동 =================
 function useSkill(i){const p=P;if(!p||p.dead||uiOpen())return;if(buffSum(p,'stun')){floatText(p.x,p.y-1,'기절 중','#ffe066',12);return;}const s=SKILLS[p.cls][i];if(!s)return;if(skRank(p,i)<1){log(`[${s.name}]은(는) 아직 배우지 않았습니다. 성장 창(K)에서 배우세요.`,'c-warn');return;}
   if(NOW<p.cds[i])return;const cost=skCost(p,i);if(s.dump){if(!dumpReady(p,s)){log(s.dump==='hp'?'체력이 최대치의 30% 이상일 때 쓸 수 있습니다.':'마력이 최대치의 50% 이상일 때 쓸 수 있습니다.','c-warn');return;}}else if(cost.t==='hp'){if(p.hp<=cost.n+1){log('체력이 부족합니다.','c-warn');return;}if(p.mp<(cost.mp||0)){log('마력이 부족합니다.','c-warn');return;}}else if(p.mp<cost.n){log('마력이 부족합니다.','c-warn');return;}
-  const rk=skRank(p,i);SKCTX={i,r:rk,pw:skPower(rk),cls:p.cls,el:SKILL_EL[s.name]||null,sup:SUPPORT.has(s.name),fin:!!s.dump};let ok=false,whiff=false;SFX_MUTE=!!SKILL_SND[s.name];try{ok=s.run(p);whiff=!!(SKCTX&&SKCTX.whiff);}finally{SKCTX=null;SFX_MUTE=false;}if(ok)skillSound(s.name);
+  const rk=skRank(p,i);SKCTX={i,r:rk,pw:skPower(rk),cls:p.cls,el:SKILL_EL[s.name]||null,sup:SUPPORT.has(s.name),fin:!!s.dump,tr:SK_TRAIT[s.name]||null,p};let ok=false,whiff=false;SFX_MUTE=!!SKILL_SND[s.name];try{ok=s.run(p);whiff=!!(SKCTX&&SKCTX.whiff);}finally{SKCTX=null;SFX_MUTE=false;}if(ok)skillSound(s.name);
   /* 헛방(대상 없음)이면 체력·마력을 쓰지 않고 재사용 시간만 돎 */
   if(ok){if(!whiff){if(cost.t==='hp'){p.hp=Math.max(1,p.hp-cost.n);p.mp-=(cost.mp||0);floatText(p.x,p.y-.6,'-'+cost.n,'#ff8a7a',11);}else p.mp-=cost.n;}p.cds[i]=NOW+skCd(p,i);if(rk>=20&&!SUPPORT.has(s.name)&&(p.cls==='rogue'||p.cls==='priest')&&Math.random()<.5){p.cds[i]=NOW+300;floatText(p.x,p.y-1,p.cls==='rogue'?'연환!':'신통!','#ffe28a',15);if(p.cls==='priest')p.mp=Math.min(p.maxMp,p.mp+p.maxMp*.05);}p.lastCombat=NOW;cancelRecall();if(s.ult)floatText(p.x,p.y-1,s.name,'#ffd23a',18);}}
 function useSlot(k){if(!P||P.dead||uiOpen())return;selEnd();const i=P.slots[k];if(i==null){log(`${k>=10?'쉬프트+':''}${(k%10+1)%10}번 칸이 비어 있습니다. 성장 창(K)에서 기술을 놓으세요.`,'c-sys');return;}useSkill(i);}
@@ -1996,7 +2000,7 @@ function growHtml(){const p=P;const sk=SKILLS[p.cls];
   const tabs=`<div class="tabs"><button class="b ${growTab==='skill'?'on':'alt'}" data-gtab="skill">기술 (${p.skillPts||0}점)</button><button class="b ${growTab==='stat'?'on':'alt'}" data-gtab="stat">스탯 (${p.statPts||0}점)</button></div>`;
   let body='';
   if(growTab==='skill'&&p.commoner){body=`<div class="shoprow" style="display:block;text-align:center;padding:18px 10px"><b>평민은 아직 직업이 없어 기술을 배울 수 없습니다.</b><p class="sub" style="margin-top:8px">${JOB_LV}레벨이 되면 마을 광장 무예관 사범에게서 직업(전사·도적·주술사·도사)을 고를 수 있고, 그때부터 그 직업의 기술을 배웁니다.<br>그동안 모은 기술 포인트(지금 ${p.skillPts||0}점)는 그대로 남아 직업을 고른 뒤 쓸 수 있습니다.</p><p class="sub" style="color:#ffd77a">💡 촌장 의뢰를 이어서 하면 가장 빨리 ${JOB_LV}레벨이 됩니다 (경험치 3배·처치 수 절반).</p></div>`;}
-  else if(growTab==='skill'){body=`<p class="sub">레벨은 배울 수 있는 조건입니다. 1점으로 배우거나 한 단계 올립니다(최대 20단계). 단계마다 위력 +5%, 마력 소모·재사용 시간 −3%. 10단계 「각성」과 20단계 「극의」에서 위력이 크게 오르고 특수 효과가 붙습니다(각성 10%, 극의 50% 확률로 발동)(10단계에서 재사용 시간 −10%, 20단계 극의에서 −25% 추가 · 보조 기술은 −15%씩 더). 직업 스탯으로도 재사용 시간이 줄어듭니다(지금 −${Math.round(statCdr(p)*1000)/10}%). 배운 기술은 아래 번호를 눌러 1~9·0번 칸에 직접 놓으세요.</p>`+
+  else if(growTab==='skill'){body=`<p class="sub">레벨은 배울 수 있는 조건입니다. 1점으로 배우거나 한 단계 올립니다(최대 20단계). 단계마다 위력 +5%, 마력 소모·재사용 시간 −3%. 10단계 「각성」과 20단계 「극의」에서 위력이 오르고, 기술 성격에 맞는 특수기가 붙습니다(한 대상 기술은 더 세게, 범위 기술은 더 넓게, 일직선 기술은 더 멀리, 전체 공격은 더 먼 적까지, 버프는 더 오래, 회복은 더 많이)(10단계에서 재사용 시간 −10%, 20단계 극의에서 −25% 추가 · 보조 기술은 −15%씩 더). 직업 스탯으로도 재사용 시간이 줄어듭니다(지금 −${Math.round(statCdr(p)*1000)/10}%). 배운 기술은 아래 번호를 눌러 1~9·0번 칸에 직접 놓으세요.</p>`+
     sk.map((s,i)=>[s,i]).sort((x,y)=>x[0].lv-y[0].lv||x[1]-y[1])/* 레벨 순으로 보여 줌 (번호는 그대로라 배운 기술·단축키 칸 유지) */.map(([s,i])=>{const r=skRank(p,i),blk=learnBlock(p,i);const pi=preOf(p,i);const pre=pi!=null?` · 선행: ${sk[pi].name}`:'';
       const now=r?`${costTxt(skCost(p,i))} · 재사용 ${(skCd(p,i)/1000).toFixed(1)}초`:`${costTxt(skCost(p,i,1))} · 재사용 ${(skCd(p,i,1)/1000).toFixed(1)}초`;
       const next=r&&r<MAXRANK?` → 다음 단계 ${costTxt(skCost(p,i,r+1))} · ${(skCd(p,i,r+1)/1000).toFixed(1)}초`:'';
@@ -2625,8 +2629,8 @@ function drawMobEnt(o,x,y){const cx=x*TS+16,by=y*TS+28;const sz=o.d.boss?1.75:o.
     if(!o.midSeen&&P&&Math.max(Math.abs(o.x-P.x),Math.abs(o.y-P.y))<=8){o.midSeen=1;floatText(o.x,o.y-1.6,'중간보스 출현!','#ff6ad8',18);log(`⚔ 중간보스 ${o.d.name}(Lv${o.lv})이(가) 가까이 있습니다!`,'c-warn');}}}
 
 // 평민 초심자 작대기: 손에 쥔 채 기울여 들고, 공격하면 뒤로 젖혔다가 앞으로 내려친다 (각도는 도, 0=오른쪽, -90=위)
-const STICK_HAND={down:[-7,-14],up:[8,-14],left:[3,-13],right:[-3,-13]};
-const STICK_POSE={right:{rest:-118,wind:-170,hit:15},left:{rest:-62,wind:-10,hit:-195},down:{rest:-118,wind:-165,hit:60},up:{rest:-62,wind:-15,hit:-110}};
+const STICK_HAND={down:[-5.3,-13.8],up:[7.5,-13.8],left:[-.5,-13.4],right:[.8,-13.4]};/* 그림에서 잰 주먹 자리 */
+const STICK_POSE={right:{rest:-104,wind:-150,hit:15},left:{rest:-76,wind:-30,hit:-195},down:{rest:-104,wind:-165,hit:60},up:{rest:-78,wind:-15,hit:-110}};/* 쉴 때는 주먹에 쥐고 거의 곧게 세움 */
 function drawStick(f,A,P0){const[hx,hy]=STICK_HAND[f],Pz=STICK_POSE[f];let a=Pz.rest;
   if(A>0&&A<1){const e=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;if(A<.3)a=Pz.rest+(Pz.wind-Pz.rest)*e(A/.3);else if(A<.5)a=Pz.wind+(Pz.hit-Pz.wind)*e((A-.3)/.2);else a=Pz.hit+(Pz.rest-Pz.hit)*e((A-.5)/.5);}
   const r=a*Math.PI/180,L=24;ctx.save();ctx.translate(hx,hy);ctx.rotate(r);
@@ -2646,7 +2650,7 @@ function drawCommoner(f,cx,by,walk,ak,hurt,alpha,o2){const col=HERO_COL[f]||0,k=
   const stick=hasSpr('h_commoner_nb_0');/* 작대기 없는 그림이 있으면 작대기를 따로 그려 휘두름 */
   if(stick&&f==='up')drawStick(f,A,P0);
   const ck2=(()=>{const b=stick?k.replace('h_commoner_','h_commoner_nb_'):k;const sx=(o2&&o2.sex)||(P&&P.sex)||'m';return sx==='f'&&hasSpr(b+'@f')?b+'@f':b;})();if(wk>0)drawSprWalk(ctx,ck2,50,so,Math.sin(walk*Math.PI)*(((P.x+P.y)&1)?1:-1),!!side,.24);else sprDraw(ctx,ck2,0,0,50,so);
-  if(stick&&f!=='up')drawStick(f,A,P0);
+  if(stick&&f!=='up'){drawStick(f,A,P0);if(!wk){const[hx,hy]=STICK_HAND[f];ctx.save();ctx.beginPath();ctx.arc(hx,hy,3.3,0,7);ctx.clip();sprDraw(ctx,ck2,0,0,50,so);ctx.restore();}}/* 주먹을 작대기 위에 다시 그려 쥔 것처럼 */
   ctx.restore();
   if(A)drawSwoosh('commoner',f,cx,by,A,null);
   return true;}
