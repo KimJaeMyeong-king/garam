@@ -3217,14 +3217,14 @@ $('bkFile').addEventListener('change',async e=>{const file=e.target.files[0];e.t
   const mode=CAPS.cloud?'cloud':'guest';const n=firstEmpty(mode);if(n<0){renderAcct();$('acctNote').textContent='빈 자리가 없습니다. 캐릭터를 하나 지운 뒤 다시 불러오세요.';return;}begin(data,mode,n);});
 function showTitle(){if(NET.room)netLeave(true);running=false;['status','mapbox','bar','menu','target','touch','atk','party'].forEach(i=>$(i).hidden=true);$('title').hidden=false;pendingAction=null;renderAcct();classCards();try{titleSec('menu');}catch(e){}}
 // ---- 인트로: 켤 때 한 번. 제미나이 인트로 영상(INTRO_SRC)이 있으면 영상, 없으면 서장 이야기를 글로 보여 줌 ----
-const INTRO_SRC=['intro/intro1.mp4','intro/intro1b.mp4','intro/intro2.mp4','intro/intro3.mp4','intro/intro4.mp4?v=2'];/* 구글 Flow로 만든 서장 영상 5장면 (1b: 구미호의 속삭임·흰 옷 제관) */
+const INTRO_SRC=['intro/intro1.mp4','intro/intro1b.mp4?v=2','intro/intro2.mp4','intro/intro3.mp4','intro/intro4.mp4?v=2'];/* 구글 Flow로 만든 서장 영상 5장면 (1b: 구미호의 속삭임·흰 옷 제관) */
 let introDone=false;
 function endIntro(){if(introDone)return;introDone=true;try{const bg=$('introBgm');const f=setInterval(()=>{bg.volume=Math.max(0,bg.volume-.03);if(bg.volume<=0){clearInterval(f);bg.pause();}},80);}catch(e){}const el=$('intro');el.classList.add('out');['introVid','introVid2'].forEach(id=>{const v=$(id);try{introFade(v,0,600,()=>{try{v.pause();}catch(e){}});}catch(e){}});setTimeout(()=>{el.hidden=true;},700);try{titleSec('menu');}catch(e){}}
 function textIntro(){const lines=[STORY_PRO.t,...STORY_PRO.d.split(/(?<=[.?!])\s+/)];const box=$('introText');box.hidden=false;box.innerHTML='';
   lines.forEach((t,i)=>{const d=document.createElement('p');d.textContent=t;if(i===0)d.className='ih';d.style.animationDelay=(0.8+i*2.3)+'s';box.appendChild(d);});
   setTimeout(endIntro,2300*lines.length+3500);}
 // 서장 자막: 장면마다 한 줄씩
-const INTRO_SUB=["백 년 전, 사다리지기 묵현이 하늘 매듭을 끊자 하늘과 땅을 잇던 사다리가 꺾였다.", "그날 밤 묵현의 귀에 무언가를 속삭인 것은 흰 여우였다. 그리고 구름 위 제단에서, 누군가 그 모습을 내려다보고 있었다.", "흩어진 사다리 나무로 깎은 솟대가 마을을 지켜 왔지만, 요즘 솔뫼마을의 솟대는 밤마다 울고 있다.", "매듭 조각을 삼킨 짐승과 요괴들이 깊은 숲과 동굴 속에서 눈을 떴다.", "그리고 오늘, 금 간 솟대 방울을 지닌 나그네가 솔뫼마을에 닿았다. 꺾인 사다리의 이야기는 이제 그대의 몫이다."];
+const INTRO_SUB=["백 년 전, 사다리지기 묵현이 하늘 매듭을 끊자 하늘과 땅을 잇던 사다리가 꺾였다.", "그날 밤 묵현의 귀에 무언가를 속삭인 것은 아홉 꼬리를 드리운 흰 머리의 여인이었다. 그리고 구름 위 제단에서, 누군가 그 모습을 내려다보고 있었다.", "흩어진 사다리 나무로 깎은 솟대가 마을을 지켜 왔지만, 요즘 솔뫼마을의 솟대는 밤마다 울고 있다.", "매듭 조각을 삼킨 짐승과 요괴들이 깊은 숲과 동굴 속에서 눈을 떴다.", "그리고 오늘, 금 간 솟대 방울을 지닌 나그네가 솔뫼마을에 닿았다. 꺾인 사다리의 이야기는 이제 그대의 몫이다."];
 const INTRO_BGM='snd/intro_bgm.mp4';
 const INTRO_ZOOM=[0,0,0,0,0];
 const INTRO_SIGN=null;/* 4번 장면 현판 위치(가로%,세로%,너비%,높이%) — 영상 속 영어 글자 가림 */
