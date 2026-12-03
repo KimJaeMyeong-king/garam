@@ -728,22 +728,27 @@ const SKILLS0={
     {name:'투지',lv:10,mp:L=>14+.4*L,cd:60000,desc:'25초간 전사 기술 위력 +25%. (강화할수록 기술 위력 +1%씩 더)',run:p=>{addBuff(p,'투지',25000,{skMul:1.25+.01*((SKCTX&&SKCTX.r)||1)});fx('burst',p.x,p.y,{r:1,color:'#ffb040'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
   ],
   rogue:[
-    {name:'급소찌르기',lv:1,mp:L=>4+.4*L,cd:2500,desc:'반드시 치명타가 나는 150% 찌르기.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p);fx('slash',t.x,t.y,{dir:p.facing,color:'#ffffff',big:1});sfx('swing');hitPhys(p,t,1.5,{forceCrit:true});return true;}},
-    {name:'독칼',lv:3,mp:L=>7+.5*L,cd:6000,desc:'100% 피해와 함께 6초간 매초 공격력 45%의 독.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p);fx('slash',t.x,t.y,{dir:p.facing,color:'#8be06b'});sfx('swing');t.poison={dps:(pAtk(p)+skillBonus(p))*.45,until:NOW+6000,next:NOW+1000};hitPhys(p,t,1.0);return true;}},
-    {name:'그림자걸음',lv:8,mp:L=>12+.5*L,cd:10000,desc:'6칸 안의 적 뒤로 순간이동, 다음 공격 2배 치명타.',run:p=>{const t=rangedTarget(p,6);if(!t)return noTarget();const spot=behindSpot(p,t);if(!spot){log('파고들 자리가 없습니다.','c-warn');return false;}fx('smoke',p.x,p.y,{});p.x=spot[0];p.y=spot[1];p.mv=null;faceTo(p,t);fx('smoke',p.x,p.y,{});sfx('shadow');p.shadowStrike=true;autoPickup();return true;}},
+    {name:'급소찌르기',lv:1,mp:L=>4+.4*L,cd:2500,desc:'왼손으로 견제해 찌르고(30%) 곧바로 오른손으로 급소를 깊게 꿰뚫습니다(130%). 둘 다 반드시 치명타.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p,'stab');p.akSeq|=1;fx('stab',t.x,t.y,{dir:p.facing,color:'#ffffff'});sfx('swing');hitPhys(p,t,.3,{forceCrit:true,light:true});
+      later(150,()=>{if(t.dead)return;attackAnim(p,'stab');p.akSeq&=~1;fx('stab',t.x,t.y,{dir:p.facing,color:'#ff6070',big:1});sfx('swing');hitPhys(p,t,1.3,{forceCrit:true});shake(3,90);});return true;}},
+    {name:'독칼',lv:3,mp:L=>7+.5*L,cd:6000,desc:'독 묻은 두 칼로 X자로 베어 55%씩 두 번, 6초간 매초 공격력 45%의 독.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p,'x');fx('xslash',t.x,t.y,{color:'#8be06b'});sfx('swing');hitPhys(p,t,.55,{light:true});
+      later(110,()=>{if(t.dead)return;sfx('swing');t.poison={dps:(pAtk(p)+skillBonus(p))*.45,until:NOW+6000,next:NOW+1000};sparks(t.x,t.y,'#8be06b',8);hitPhys(p,t,.55);});return true;}},
+    {name:'그림자걸음',lv:8,mp:L=>12+.5*L,cd:10000,desc:'6칸 안의 적 뒤로 순간이동하며 50%로 기습하고, 다음 공격은 2배 치명타.',run:p=>{const t=rangedTarget(p,6);if(!t)return noTarget();const spot=behindSpot(p,t);if(!spot){log('파고들 자리가 없습니다.','c-warn');return false;}fx('smoke',p.x,p.y,{});fx('shadash',p.x,p.y,{tx:spot[0],ty:spot[1]});p.x=spot[0];p.y=spot[1];p.mv=null;faceTo(p,t);fx('smoke',p.x,p.y,{});sfx('shadow');
+      attackAnim(p,'stab');fx('stab',t.x,t.y,{dir:p.facing,color:'#b9a2ff'});hitPhys(p,t,.5,{light:true});p.shadowStrike=true;autoPickup();return true;}},
     {name:'표창던지기',lv:12,mp:L=>9+.5*L,cd:4000,desc:'6칸 안의 적 하나에게 표창 세 개를 몰아 던져 각 100%.',run:p=>{const t0=(p.target&&!p.target.dead&&Math.max(Math.abs(p.target.x-p.x),Math.abs(p.target.y-p.y))<=6)?p.target:nearest(p,6,1)[0];if(!t0)return noTarget();faceTo(p,t0);attackAnim(p);sfx('charm');[0,1,2].forEach(i=>later(i*90,()=>{if(!t0.dead)proj(p,t0,'#cfd6de',()=>hitPhys(p,t0,1.0),'star');}));return true;}},
-    {name:'난도질',lv:15,mp:L=>22+.8*L,cd:12000,desc:'앞의 적을 75% 위력으로 다섯 번 연속 벱니다.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();for(let i=0;i<5;i++)later(i*110,()=>{if(t.hp>0&&!t.dead){attackAnim(p);fx('slash',t.x,t.y,{dir:i%2?'left':'right',color:'#ffffff'});sfx('swing');hitPhys(p,t,.75);}});return true;}},
+    {name:'난도질',lv:15,mp:L=>22+.8*L,cd:12000,desc:'두 칼로 다섯 번 번갈아 찌르고(각 65%) 마지막에 X자로 크게 벱니다(90%).',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();for(let i=0;i<6;i++)later(i*100,()=>{if(t.hp>0&&!t.dead){const fin=i===5;attackAnim(p,fin?'x':'stab');
+      if(fin){fx('xslash',t.x,t.y,{color:'#ffffff',big:1});sfx('swing');sfx('swing');hitPhys(p,t,.9);shake(4,140);}else{fx('stab',t.x,t.y,{dir:p.facing,color:'#ffffff'});sfx('swing');hitPhys(p,t,.65,{light:true});}}});return true;}},
     {name:'은신',lv:20,mp:L=>16+.4*L,cd:25000,desc:'6초간 몸을 숨겨 적이 쫓지 않습니다(나보다 5레벨 이상 높은 몬스터는 꿰뚫어 보고 계속 공격). 은신 중 첫 공격은 3배 치명타.',run:p=>{addBuff(p,'은신',6000,{stealth:1});MAP.mobs.forEach(m=>{if(!seesHidden(m,p))m.aggro=false;});p.stealthStrike=true;fx('smoke',p.x,p.y,{});sfx('shadow');return true;}},
-    {name:'천살무',lv:28,ult:1,mp:L=>38+1.1*L,cd:30000,desc:`【전체 화면】 화면 안의 모든 적을 순식간에 베어 220% 치명타. 체력·민첩이 높을수록 강해집니다.`,run:p=>{fx('flash',p.x,p.y,{color:'#c8b8ff'});sfx('ult');sfx('shadow');const ms=allMobs(p);p.ghostUntil=NOW+ms.length*60+300;ms.forEach((m,i)=>later(i*60,()=>{if(!m.dead){fx('slash',m.x,m.y,{dir:pick(FACES),color:'#e8e0ff',big:1});sfx('swing');hitPhysA(p,m,2.2,{forceCrit:true,extra:ultStat(p)});}}));shake(5,400);return true;}},
+    {name:'천살무',lv:28,ult:1,mp:L=>38+1.1*L,cd:30000,desc:`【전체 화면】 화면 안의 모든 적 사이를 그림자로 누비며 X자로 두 번 베어 110%씩 치명타. 체력·민첩이 높을수록 강해집니다.`,run:p=>{fx('flash',p.x,p.y,{color:'#c8b8ff'});sfx('ult');sfx('shadow');const ms=allMobs(p);p.ghostUntil=NOW+ms.length*60+400;let lx=p.x,ly=p.y;ms.forEach((m,i)=>{const fx0=lx,fy0=ly;lx=m.x;ly=m.y;later(i*60,()=>{if(!m.dead){fx('shadash',fx0,fy0,{tx:m.x,ty:m.y});fx('xslash',m.x,m.y,{color:'#e8e0ff',big:1});sfx('swing');hitPhysA(p,m,1.1,{forceCrit:true,extra:ultStat(p)});later(90,()=>{if(!m.dead)hitPhysA(p,m,1.1,{forceCrit:true,extra:ultStat(p)});});}});});shake(5,400);return true;}},
     {name:'내공순환',lv:1,conv:2.5,mp:L=>0,cd:6000,desc:'마력을 최대치의 60%까지 써서, 쓴 마력의 2.5배(단계마다 +10%)만큼 체력을 회복합니다.',run:p=>convertMp(p)},
     {name:'혈영섬',lv:30,pre:6,dump:'hp',pct:.4,ult:1,mp:L=>0,cd:40000,desc:`【필살기】 현재 체력의 40%를 깎아 6칸 안의 적 뒤로 파고들어 찌릅니다. 깎은 체력×2.2 + (기술 공격+체력·민첩)×3.5의 치명타. 체력 30% 이상일 때.`,run:p=>{const t=rangedTarget(p,6);if(!t)return noTarget();const spot=behindSpot(p,t);
-      const spent=Math.floor(p.hp*.4);p.hp-=spent;floatText(p.x,p.y,'-'+spent,'#ff6b5b',16);if(spot){fx('smoke',p.x,p.y,{});p.x=spot[0];p.y=spot[1];p.mv=null;}faceTo(p,t);fx('smoke',p.x,p.y,{});sfx('ult');sfx('shadow');
-      const base=(spent*2.2+(pAtk(p)+skillBonus(p)+ultStat(p))*3.5)*(p.critMul||CLASSES.rogue.critMul)*rankMul(p,SKILLS.rogue[8]);for(let i=0;i<3;i++)later(i*90,()=>{if(!t.dead){attackAnim(p);fx('slash',t.x,t.y,{dir:FACES[i%4],color:'#ff4060',big:1});}});
+      const spent=Math.floor(p.hp*.4);p.hp-=spent;floatText(p.x,p.y,'-'+spent,'#ff6b5b',16);if(spot){fx('smoke',p.x,p.y,{});fx('shadash',p.x,p.y,{tx:spot[0],ty:spot[1]});p.x=spot[0];p.y=spot[1];p.mv=null;}faceTo(p,t);fx('smoke',p.x,p.y,{});sfx('ult');sfx('shadow');
+      const base=(spent*2.2+(pAtk(p)+skillBonus(p)+ultStat(p))*3.5)*(p.critMul||CLASSES.rogue.critMul)*rankMul(p,SKILLS.rogue[8]);for(let i=0;i<3;i++)later(i*90,()=>{if(!t.dead){attackAnim(p,i===2?'x':'stab');fx(i===2?'xslash':'stab',t.x,t.y,{dir:p.facing,color:'#ff4060',big:1});}});
       later(300,()=>{if(!t.dead){shake(10,450);rawHit(p,t,base,'#ff4060',true);}});return true;}},
     {name:'연환비수',lv:40,preName:'천살무',mp:L=>25+.7*L,cd:6000,desc:'6칸 안의 적 하나에게 비수 다섯 개를 연달아 꽂아 각 120%.',run:p=>{const t0=(p.target&&!p.target.dead&&Math.max(Math.abs(p.target.x-p.x),Math.abs(p.target.y-p.y))<=6)?p.target:nearest(p,6,1)[0];if(!t0)return noTarget();faceTo(p,t0);attackAnim(p);sfx('charm');[0,1,2,3,4].forEach(i=>later(i*70,()=>{if(!t0.dead)proj(p,t0,'#e0e6ee',()=>hitPhys(p,t0,1.2),'star');}));return true;}},
-    {name:'암습',lv:55,preName:'연환비수',mp:L=>30+.8*L,cd:9000,desc:'앞의 적 급소를 찔러 반드시 치명타가 나는 400% 일격.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p);fx('slash',t.x,t.y,{dir:p.facing,color:'#ff4060',big:1});hitPhys(p,t,4.0,{forceCrit:true});shake(5,200);return true;}},
+    {name:'암습',lv:55,preName:'연환비수',mp:L=>30+.8*L,cd:9000,desc:'두 칼로 급소를 연달아 찌르고(90%씩 두 번) X자로 끊어 냅니다(240%). 모두 반드시 치명타.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();[0,1,2].forEach(i=>later(i*130,()=>{if(t.dead)return;const fin=i===2;attackAnim(p,fin?'x':'stab');p.akSeq=(p.akSeq&~1)|(i&1);
+      if(fin){fx('xslash',t.x,t.y,{color:'#ff4060',big:1});sfx('swing');hitPhys(p,t,2.4,{forceCrit:true});shake(6,220);}else{fx('stab',t.x,t.y,{dir:p.facing,color:'#ff8090',big:1});sfx('swing');hitPhys(p,t,.9,{forceCrit:true,light:true});}}));return true;}},
     {name:'분신술',lv:70,preName:'암습',mp:L=>35+.8*L,cd:45000,desc:'12초간 회피 +25%, 공격 속도 +30%.',run:p=>{addBuff(p,'분신술',12000,{aspdMul:.7,evadeAdd:.25});fx('smoke',p.x,p.y,{});sfx('shadow');return true;}},
-    {name:'만검귀종',lv:85,ult:1,preName:'분신술',mp:L=>65+1.4*L,cd:40000,desc:'【전체 화면】 화면 안의 모든 적을 세 번씩 베어 각 120%. 체력·민첩이 높을수록 강해집니다.',run:p=>{fx('flash',p.x,p.y,{color:'#c8b8ff'});sfx('ult');const ms=allMobs(p);p.ghostUntil=NOW+800;for(let k=0;k<3;k++)ms.forEach((m,i)=>later(k*180+i*15,()=>{if(!m.dead){fx('slash',m.x,m.y,{dir:FACES[(i+k)%4],color:'#e8e0ff'});hitPhys(p,m,1.2,{area:1,extra:ultStat(p)});}}));shake(8,600);return true;}},
+    {name:'만검귀종',lv:85,ult:1,preName:'분신술',mp:L=>65+1.4*L,cd:40000,desc:'【전체 화면】 화면 안의 모든 적을 세 번씩 베어 각 120%. 체력·민첩이 높을수록 강해집니다.',run:p=>{fx('flash',p.x,p.y,{color:'#c8b8ff'});sfx('ult');const ms=allMobs(p);p.ghostUntil=NOW+800;for(let k=0;k<3;k++)ms.forEach((m,i)=>later(k*180+i*15,()=>{if(!m.dead){if(k===2)fx('xslash',m.x,m.y,{color:'#e8e0ff'});else fx('stab',m.x,m.y,{dir:FACES[(i+k)%4],color:'#e8e0ff'});hitPhys(p,m,1.2,{area:1,extra:ultStat(p)});}}));shake(8,600);return true;}},
     {name:'살기',lv:10,mp:L=>14+.4*L,cd:60000,desc:'25초간 도적 기술 위력 +25%, 치명타 +10%. (강화할수록 기술 위력 +1%씩 더)',run:p=>{addBuff(p,'살기',25000,{skMul:1.25+.01*((SKCTX&&SKCTX.r)||1),critAdd:.1});fx('burst',p.x,p.y,{r:1,color:'#c84060'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
   ],
   mage:[
@@ -843,7 +848,7 @@ function convertMp(p){const i=SKILLS[p.cls].findIndex(s=>s.conv);const s=SKILLS[
   if(use<5){log('바꿀 마력이 부족합니다.','c-warn');return false;}if(p.hp>=p.maxHp){log('체력이 가득합니다.','c-sys');return false;}
   p.mp-=use;healP(p,Math.round(use*s.conv*skPower(r)));floatText(p.x,p.y-1,'-'+use+' 마력','#8fb8ff',11);fx('heal',p.x,p.y,{});sfx('heal');return true;}
 // 기술 위력 = 공격력(마법은 마법 공격)×0.7 + 직업 스탯 몫. 전사 힘·체력, 도적 민첩·체력, 주술사·도사 지혜·마력 (기본 공격에는 붙지 않음)
-/* 힘·민첩·지혜는 모든 직업 기술에 들어가고, 직업 핵심 스탯이 가장 크게 들어감 */const SK_STAT={warrior:[['str',.4],['vit',.25],['dex',.12],['int',.06]],rogue:[['dex',.4],['vit',.2],['str',.15],['int',.06]],mage:[['int',.4],['mana',.25],['dex',.1],['str',.06]],priest:[['int',.33],['mana',.25],['str',.12],['dex',.12]]};
+/* 힘·민첩·지혜는 모든 직업 기술에 들어가고, 직업 핵심 스탯이 가장 크게 들어감 */const SK_STAT={warrior:[['vit',.4],['str',.1],['dex',.05],['int',.03]],rogue:[['vit',.3],['mana',.15],['dex',.1],['str',.06]],mage:[['mana',.4],['int',.1],['dex',.04],['str',.02]],priest:[['mana',.3],['vit',.15],['int',.1],['str',.06]]};/* 기술 위력에 스탯이 주는 몫: 전사 체력, 도적 체력>마력, 주술사 마력, 도사 마력>체력 */
 const SK_ATK=.7,SK_DMG=.8;
 // 기술 위력의 바탕: 전사·도적은 최대 체력이 가장 크게, 주술사·도사는 최대 마력이 가장 크게 반영 (공격력·직업 스탯도 함께)
 /* 기술마다 위력 바탕이 다름 (바람의 나라처럼 체력·마력이 계속 힘이 되면서, 직업 스탯도 의미 있게)
@@ -855,27 +860,29 @@ const SK_PF={강타:'st',돌진베기:'st',파진검:'st',회오리베기:'hp',�
   급소찌르기:'st',독칼:'st',표창던지기:'st',난도질:'st',연환비수:'st',암습:'st',천살무:'hp',만검귀종:'hp',
   화염구:'st',빙결창:'st',뇌신강림:'st',화룡진:'hp',천벌화염:'hp',화염폭풍:'hp',빙하시대:'hp',천지개벽:'hp',
   부적술:'st',흡혼부:'st',천뢰부:'hp',천신강림:'hp',만신강림:'hp'};
-const SK_PFW={warrior:[6.5,1.2],rogue:[5.2,1.21],mage:[4.53,1.33],priest:[4.55,1.3]};/* [스탯형 스탯 몫, 체력·마력형 체력·마력 몫] — 직업마다 맞춘 값 */
+const SK_PFW={warrior:[6.5,1.2],rogue:[6.7,1.21],mage:[4.53,1.33],priest:[5.55,1.3]};/* [스탯형 스탯 몫, 체력·마력형 체력·마력 몫] — 직업마다 맞춘 값 */
 const skStatG=v=>v<=150?v:150+(v-150)*.8;/* 스탯형 기술은 스탯이 높아도 덜 줄어듦 */
 const skPfOf=p=>{if(!SKCTX)return null;const s=(SKILLS[SKCTX.cls||p.cls]||[])[SKCTX.i];return s?SK_PF[s.name]||null:null;};
 function skMix(p,A,V){const pf=skPfOf(p),am=buffMul(p,'atkMul');if(!pf)return A+skillBonus(p)*.6+V*am;const S=SK_STAT[p.cls].reduce((a,[k,w])=>a+skStatG(((p.stats||{})[k])||0)*w,0)*.6*am;const W=SK_PFW[p.cls]||[5,1.25];
   return pf==='st'?.9*A+W[0]*S+.3*V*am:.6*A+.3*S+W[1]*V*am;}
-const skBasePhys=p=>skMix(p,pAtk(p)*.4,p.maxHp*.15+p.maxMp*.03);
-const skBaseMag=p=>skMix(p,p.baseMag*.4*buffMul(p,'atkMul'),p.maxMp*.15+p.maxHp*.02);// 기술의 공격력 몫, 기술 전체 위력(예전보다 낮춤)
+/* 직업 주 스탯(체력·마력)이 평타 공격력에도 붙는 몫: [체력, 마력] */const ATK_HM={warrior:[.5,0],rogue:[.16,.14],mage:[0,.5],priest:[.3,.35]};
+const HPMP={warrior:[.12,0],rogue:[.1,.092],mage:[0,.117],priest:[.041,.107]};/* [최대 체력 몫, 최대 마력 몫] */const skPool=p=>{const w=HPMP[p.cls]||[.15,.03];return p.maxHp*w[0]+p.maxMp*w[1];};
+const skBasePhys=p=>skMix(p,pAtk(p)*.4,skPool(p));
+const skBaseMag=p=>skMix(p,p.baseMag*.4*buffMul(p,'atkMul'),skPool(p));// 기술의 공격력 몫, 기술 전체 위력(예전보다 낮춤)
 function skillBonus(p){return SK_STAT[p.cls].reduce((a,[k,w])=>a+ES(p,k)*w,0)*buffMul(p,'atkMul');}
 // 전체 화면 공격·필살기 추가 위력: 전사 체력+힘, 도적 체력+민첩, 주술사 마력+지혜, 도사 마력+지혜·힘·민첩·운
-const ULT_STAT={warrior:[['str',.55],['vit',.4],['dex',.15],['int',.08]],rogue:[['dex',.55],['vit',.35],['str',.2],['int',.08]],mage:[['int',.55],['mana',.4],['dex',.14],['str',.08]],priest:[['int',.45],['mana',.4],['str',.16],['dex',.16]]};
+const ULT_STAT={warrior:[['vit',.65],['str',.17],['dex',.09],['int',.03]],rogue:[['vit',.58],['mana',.29],['dex',.14],['str',.1]],mage:[['mana',.65],['int',.17],['dex',.07],['str',.03]],priest:[['mana',.55],['vit',.28],['int',.16],['str',.1]]};
 function ultStat(p){return ULT_STAT[p.cls].reduce((a,[k,w])=>a+ES(p,k)*w,0)*buffMul(p,'atkMul');}
-/* 스탯 창 설명: 직업마다 각 스탯이 기술에 주는 몫 (SK_STAT·ULT_STAT에서 자동으로 만듦) */const STAT_SK=(()=>{const o={},NM={warrior:'전사 기술',rogue:'도적 기술',mage:'주술',priest:'도술'},HIT={warrior:'str',rogue:'dex',mage:'int',priest:'int'};for(const c in SK_STAT){o[c]={};SK_STAT[c].forEach(([k,w])=>{const u=(ULT_STAT[c].find(x=>x[0]===k)||[0,0])[1];o[c][k]=`${NM[c]} +${w} · 전체기·필살기 +${u}${HIT[c]===k?' · 명중 +0.3%':''}`;});}return o;})();
+/* 스탯 창 설명: 직업마다 각 스탯이 기술에 주는 몫 (SK_STAT·ULT_STAT에서 자동으로 만듦) */const STAT_SK=(()=>{const o={},NM={warrior:'전사 기술',rogue:'도적 기술',mage:'주술',priest:'도술'},HIT={warrior:'str',rogue:'dex',mage:'int',priest:'int'};for(const c in SK_STAT){o[c]={};SK_STAT[c].forEach(([k,w])=>{const u=(ULT_STAT[c].find(x=>x[0]===k)||[0,0])[1];const hm=ATK_HM[c]||[0,0],ha=k==='vit'?hm[0]:k==='mana'?hm[1]:0;o[c][k]=`${NM[c]} +${w} · 전체기·필살기 +${u}${ha?` · ${c==='warrior'||c==='rogue'?'물리':'마법'} 공격 +${ha}`:''}${HIT[c]===k?' · 명중 +0.3%':''}`;});}return o;})();
 // 재사용 시간: 기술 단계마다 −8%, 직업 스탯 1점마다 −0.15%(스탯 몫 최대 −30%). 최종 재사용은 원래의 40% 아래로 내려가지 않음.
-const CD_STAT={warrior:['str','vit'],rogue:['dex','vit'],mage:['int','mana'],priest:['int','mana']};
+const CD_STAT={warrior:['vit','vit'],rogue:['vit','mana'],mage:['mana','mana'],priest:['mana','vit']};
 const statCdr=p=>Math.min(.3,CD_STAT[p.cls].reduce((a,k)=>a+ES(p,k),0)*.0015);
 const skCd=(p,i,r)=>{const s=SKILLS[p.cls][i];r=Math.max(1,r==null?skRank(p,i):r);const sup=SUPPORT.has(s.name);return Math.round(s.cd*Math.max(.3,(1-.03*(r-1))*(r>=10?.9:1)*(r>=20?.75:1)*(sup&&r>=10?.85:1)*(sup&&r>=20?.85:1)*(1-statCdr(p))));};
 function learnBlock(p,i){if(p.commoner)return`직업을 고른 뒤 (Lv${JOB_LV} · 무예관 사범)`;const s=SKILLS[p.cls][i];const r=skRank(p,i);if(r>=MAXRANK||(s.fixed&&r>=1))return s.fixed?'강화 없음 (배우기만)':'최고 단계';if(p.lv<s.lv)return`레벨 ${s.lv} 필요`;const pre=preOf(p,i);if(pre!=null&&skRank(p,pre)<1)return`[${SKILLS[p.cls][pre].name}] 먼저`;if((p.skillPts||0)<1)return'포인트 부족';return null;}
 const STATS=[['str','힘','물리 공격 +0.6 · 최대 체력 +2 · 갑옷 방어 +0.5%'],['dex','민첩','물리 공격 +0.2 · 공격 속도 +0.07%(최대 10%) · 회피 +0.15% · 명중 +0.1% · 이동 속도 +0.03%(최대 3%)'],['int','지혜','마법 공격 +0.6 · 기술 마력 소모 −0.12%(최대 20%)'],['luk','운','치명타 +0.3% · 20점마다 치명타 피해 +5% · 엽전 +0.2%(최대 30%)'],['vit','체력','최대 체력 +8 · 방어 +0.3 · 체력 재생 +0.05%p'],['mana','마력','최대 마력 +5 · 마력 재생 +0.05%p']];
 const STAT_PER_LV=5;
-const STAT_ROLE={warrior:'<b>전사의 장점</b> — 힘·체력이 전사 기술 위력과 재사용 시간을 가장 크게 올리고, 민첩·지혜도 기술 위력을 조금씩 올립니다. 범위 기술과 번지는 베기로 여러 마리를 한꺼번에 잡는 다수 사냥이 가장 빠릅니다. 핵심 스탯: <b>힘 · 체력</b>',rogue:'<b>도적의 장점</b> — 민첩·체력이 도적 기술 위력과 재사용 시간을 가장 크게 올리고, 힘·지혜도 기술 위력을 조금씩 올립니다. 한 대상을 몰아치는 1:1 파괴력이 가장 강합니다. 핵심 스탯: <b>민첩 · 체력</b>',mage:'<b>주술사의 장점</b> — 지혜·마력이 주술 위력과 재사용 시간을 가장 크게 올리고, 민첩·힘도 주술 위력을 조금씩 올립니다. 멀리서 혼자 사냥하는 솔로 사냥이 가장 강하고 공격이 만능입니다. 핵심 스탯: <b>지혜 · 마력</b>',priest:'<b>도사의 장점</b> — 지혜·마력이 도술 위력과 재사용 시간을 가장 크게 올리고, 힘·민첩도 도술 위력을 조금씩 올립니다. 버티면서 싸우고 동료를 지키는 파티 플레이에 특화되어 있습니다. 핵심 스탯: <b>지혜 · 마력</b>'};
-/* 기술 종류 안내 */{const T={warrior:['체력','힘'],rogue:['체력','민첩'],mage:['마력','지혜'],priest:['마력','지혜']};for(const c in T){const[a,b]=T[c];STAT_ROLE[c]+=`<br>· 기술은 <b>${a}형</b>(최대 ${a}이 클수록 강함 — 범위기·전체기)과 <b>스탯형</b>(${b}이 클수록 강함 — 한 대상 기술)으로 나뉩니다. ${a}·${b}을 반반 올리면 고르게, 한쪽으로 몰면 그쪽 기술이 15~20% 더 강해집니다.`;}}
+const STAT_ROLE={warrior:'<b>전사의 장점</b> — <b>체력</b>이 전사 기술 위력·재사용 시간을 거의 다 정합니다(힘·민첩도 조금). 범위 기술과 번지는 베기로 여러 마리를 한꺼번에 잡는 다수 사냥이 가장 빠릅니다. 핵심 스탯: <b>체력</b>',rogue:'<b>도적의 장점</b> — <b>체력</b>이 가장 크게, <b>마력</b>이 그다음으로 도적 기술 위력·재사용 시간을 올립니다(체력 7 : 마력 3 정도). 한 대상을 몰아치는 1:1 파괴력이 가장 강합니다. 핵심 스탯: <b>체력 · 마력</b>',mage:'<b>주술사의 장점</b> — <b>마력</b>이 주술 위력·재사용 시간을 거의 다 정합니다(지혜·민첩도 조금). 멀리서 혼자 사냥하는 솔로 사냥이 가장 강합니다. 핵심 스탯: <b>마력</b>',priest:'<b>도사의 장점</b> — <b>마력</b>이 가장 크게, <b>체력</b>이 그다음으로 도술 위력·재사용 시간을 올립니다(마력 7 : 체력 3 정도). 버티면서 싸우고 동료를 지키는 파티 플레이에 특화되어 있습니다. 핵심 스탯: <b>마력 · 체력</b>'};
+/* 기술 종류 안내 */{for(const c in STAT_ROLE)STAT_ROLE[c]+='<br>· 운은 찍을 수 없습니다. 중간보스가 아주 드물게 떨구는 <b>복주머니</b>를 주우면 운이 2씩 영구히 오릅니다.';}
 function statGuide(p){return`<details class="gemguide"><summary><b>스탯 안내</b> <span class="sub">— 무엇을 찍을까?</span></summary><div class="sub" style="line-height:1.6">
   · <b>몰아 찍으면 효율이 떨어집니다.</b> 한 스탯은 80점까지 100%, 81~160점은 60%, 161점부터는 30%만 효과가 납니다. 여러 스탯을 고루 올리는 편이 셉니다. (100·200·300점 각성 보너스는 찍은 점수 그대로 셉니다)<br>
   · ${p.commoner?`<b>평민</b>: ${JOB_LV}레벨까지는 모든 스탯이 레벨마다 1씩 자동으로 오릅니다. 직업을 고르면 그 직업만의 장점과 핵심 스탯이 여기에 표시됩니다.`:STAT_ROLE[p.cls]}<br>
@@ -884,7 +891,7 @@ function statGuide(p){return`<details class="gemguide"><summary><b>스탯 안내
 const SK_PER_LV=1;const skTotal=lv=>1+SK_PER_LV*(lv-1);
 // 포인트 안전장치: 찍은 것+남은 것이 '최고 레벨까지 받을 수 있는 양'을 넘지 않게 (죽었다 다시 올라도 또 받지 않음)
 function clampPts(p){if(!p||p.commoner)return;const pk=Math.max(p.lv,p.peakLv||0);p.peakLv=pk;const b=p.bought||{st:0,sk:0};
-  const stSpent=Object.values(p.stats||{}).reduce((a,v)=>a+(v||0),0)-(p.autoSt||0),skSpent=Object.values(p.skills||{}).reduce((a,v)=>a+(v||0),0);
+  const stSpent=Object.values(p.stats||{}).reduce((a,v)=>a+(v||0),0)-(p.autoSt||0)-(p.lukItem||0),skSpent=Object.values(p.skills||{}).reduce((a,v)=>a+(v||0),0);
   p.statPts=Math.max(0,Math.min(p.statPts||0,STAT_PER_LV*(pk-1)+(b.st||0)-stSpent));p.skillPts=Math.max(0,Math.min(p.skillPts||0,skTotal(pk)+(b.sk||0)-skSpent));}
 // 스탯 각성: 한 스탯을 100·200·300점 찍을 때마다 추가 효과
 const AWK={vit:['최대 체력 +6%','받는 피해 −3%','「불굴」 체력이 30% 아래로 떨어지면 5초간 방어 +60% (60초마다)'],
@@ -1000,6 +1007,7 @@ const ITEMS={
   '용린':{name:'용린',type:'ore',sell:2500,icon:'scale',desc:'영웅 승급 재료'},
   '화정석':{name:'화정석',type:'ore',sell:9000,icon:'gem',desc:'에픽 승급 재료'},
   '천룡린':{name:'천룡린',type:'ore',sell:30000,icon:'scale',desc:'레전드 승급 재료'},
+  '복주머니':{name:'복주머니',type:'luck',rare:1,icon:'bag',desc:'중간보스가 아주 드물게 떨구는 행운의 주머니. 얻는 즉시 운이 영구히 2 오릅니다.'},
 };
 function iconFor(n){if(/고기/.test(n))return'meat';if(/가죽|털|호피|자락|껍질|두건|꼬리|머리카락/.test(n))return'hide';if(/뼈|이빨|송곳니|발톱|엄니|뿔|창날|갓끈/.test(n))return'bone';if(/기름|독|웅담|주머니|알/.test(n))return'bottle';if(/넋|구슬|정수|결정|여의주|비늘/.test(n))return'orb';return'bag';}
 const matPrice=L=>Math.round(3+L*1.5+L*L*.15);
@@ -1336,6 +1344,7 @@ function atkPose(ak){if(!(ak>0&&ak<1))return{f:0,rot:0,sx:1,sy:1};
   if(ak<.3){const t=ease(ak/.3);return{f:-1.5*t,rot:-.05*t,sx:1,sy:1};}
   if(ak<.5){const t=ease((ak-.3)/.2);return{f:-1.5+6*t,rot:-.05+.12*t,sx:1,sy:1};}
   const t=ease((ak-.5)/.5);return{f:4.5*(1-t),rot:.07*(1-t),sx:1,sy:1};}
+function rogPose(ak){if(!(ak>0&&ak<1))return{f:0,rot:0,sx:1,sy:1};if(ak<.2){const t=ease(ak/.2);return{f:-2.2*t,rot:-.07*t,sx:1,sy:1-.05*t};}if(ak<.4){const t=1-Math.pow(1-(ak-.2)/.2,3);return{f:-2.2+9.5*t,rot:-.07+.2*t,sx:1,sy:.95+.05*t};}const t=ease((ak-.4)/.6);return{f:7.3*(1-t),rot:.13*(1-t),sx:1,sy:1};}
 const SWOOSH={commoner:{r:17,w:5,sweep:1.2,col:'#f3e8d2'},warrior:{r:25,w:10,sweep:2.4,col:'#fff1c8'},rogue:{r:20,w:7,sweep:1.7,col:'#e8f0ff',twin:1}};
 function drawSwoosh(cls,facing,cx,by,ak,glow){const S=SWOOSH[cls];if(!S||!(ak>.22&&ak<.85))return;const k=(ak-.22)/.63;const[dx,dy]=DIRS[facing];
   const ox=cx+dx*12,oy=by-22+dy*10;const base=DANG[facing],a0=base-S.sweep/2,head=a0+S.sweep*Math.min(1,ease(Math.min(1,k*1.5)));const fade=1-Math.max(0,(k-.45)/.55);
@@ -1408,6 +1417,30 @@ function drawHeldWeapon(cls,key,sc,o,sy){if(cls==='mage'||cls==='priest'){drawCa
         ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.globalAlpha=.25*fade;ctx.strokeStyle=col2;ctx.lineWidth=Lp*.22;ctx.beginPath();ctx.arc(ax,ay,Lp*.85,lo,hi);ctx.stroke();
         ctx.globalAlpha=.75*fade;ctx.lineWidth=Math.max(1.2,Lp*.06);ctx.beginPath();ctx.arc(ax,ay,Lp*.98,lo,hi);ctx.stroke();swingFx(ax,ay,Lp*.95,lo,hi,col2,fade,Lp*.08);ctx.restore();}
       ctx.save();ctx.translate(ax,ay);if(col===2||col===0){ctx.rotate(ang2);ctx.scale(1,-1);ctx.rotate(-phi2);}else ctx.rotate(ang2-phi2);/* 왼쪽을 볼 땐 날이 앞을 향하게 뒤집음 */sprDraw(ctx,ik,-PH[0]*s2,PH[1]*s2,100*s2,{fit:1,alpha:o.alpha,glow,blur:4,tint:g>=4?GRADES[g].glow:null});ctx.restore();return;}
+    if(cls==='rogue'&&ak>0&&ak<1){/* 도적: 오른손 찌르기 → 왼손 찌르기 → 두 칼 X자 베기. 찌를 땐 칼끝이 바라보는 쪽으로 곧게 뻗고 빛줄기가 앞으로 꽂힘 */
+      const col=+key.slice(-1),seq=o.seq|0,kind=o.rk||(seq%3===2?'x':'stab'),main=seq&1;const FD=[[0,1],[0,-1],[-1,0],[1,0]][col]||[1,0];const fwd=Math.atan2(FD[1],FD[0]);
+      const nrm=a=>{while(a-th>Math.PI)a-=2*Math.PI;while(a-th<-Math.PI)a+=2*Math.PI;return a;};const fs=col<2?.78:1.22;/* 앞·뒤를 볼 땐 칼이 화면 안쪽으로 뻗으니 짧아 보이게 */
+      let ang=th,lf=1,ox=0,oy=0,tr=0,arc=null;const c2=glow||'#e8f0ff';
+      if(kind==='stab'){if(i===main){const tg=nrm(fwd);
+          if(ak<.2){const e=ease(ak/.2);ang=th+(th-tg)*.22*e;ox=-FD[0]*2*e;oy=-FD[1]*1.4*e;}
+          else if(ak<.4){const u=1-Math.pow(1-(ak-.2)/.2,3);ang=th+(tg-th)*u;ox=FD[0]*(-2+7*u);oy=FD[1]*(-1.4+4.4*u);lf=1+(fs-1)*u;tr=u;}
+          else if(ak<.56){ang=tg;ox=FD[0]*5;oy=FD[1]*3;lf=fs;tr=1;}
+          else{const u=ease((ak-.56)/.44);ang=tg+(th-tg)*u;ox=FD[0]*5*(1-u);oy=FD[1]*3*(1-u);lf=fs+(1-fs)*u;}}
+        else{const e=Math.sin(Math.min(1,ak/.4)*Math.PI/2)*(ak<.6?1:1-(ak-.6)/.4);ang=th+sg*.4*e;ox=-FD[0]*2*e;oy=-FD[1]*1.5*e;}}
+      else{const st=i*.07,a=clamp((ak-st)/(1-st),0,.999);const a0=th+sg*1.25;
+        if(a<.25){ang=th+sg*1.25*ease(a/.25);}
+        else if(a<.45){const u=1-Math.pow(1-(a-.25)/.2,3);ang=th+sg*(1.25-2.75*u);ox=FD[0]*4*u;oy=FD[1]*2.5*u;arc=[u,1];}
+        else{const u=ease((a-.45)/.55);ang=th-sg*1.5*(1-u);ox=FD[0]*4*(1-u);oy=FD[1]*2.5*(1-u);if(a<.75)arc=[1,1-(a-.45)/.3];}}
+      const X=ax+ox,Y=ay+oy;
+      if(tr>.05&&ak<.66){const fade=ak<.42?1:1-(ak-.42)/.24;const cs=Math.cos(ang),sn=Math.sin(ang),Lf=Ls*lf;const x0=X+cs*Lf*.25,y0=Y+sn*Lf*.25,x1=X+cs*Lf*(1.05+.75*tr),y1=Y+sn*Lf*(1.05+.75*tr);
+        ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.strokeStyle=c2;ctx.globalAlpha=.3*fade;ctx.lineWidth=Ls*.3;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+        ctx.globalAlpha=.9*fade;ctx.lineWidth=Math.max(1.1,Ls*.07);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+        if(ak>.34&&ak<.52){const q=1-(ak-.34)/.18,R=Ls*.32*(1.2-q*.6);ctx.globalAlpha=q;ctx.lineWidth=1.3;ctx.strokeStyle='#ffffff';ctx.beginPath();ctx.moveTo(x1-R,y1);ctx.lineTo(x1+R,y1);ctx.moveTo(x1,y1-R);ctx.lineTo(x1,y1+R);ctx.stroke();}ctx.restore();}
+      if(arc){/* X자: 두 칼이 몸 앞에서 엇갈리는 곧은 빛줄기 두 개 */const[u,fade]=arc;const R=Ls*1.05,dg=i?1:-1;const Cx=FD[0]*Ls*.7,Cy=ay-Ls*.18+FD[1]*Ls*.3;const ux=dg*.75,uy=.66;
+        const x0=Cx-ux*R,y0=Cy-uy*R,x1=x0+ux*2*R*u,y1=y0+uy*2*R*u;ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.strokeStyle=c2;
+        ctx.globalAlpha=.3*fade;ctx.lineWidth=Ls*.32;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.globalAlpha=.95*fade;ctx.lineWidth=Math.max(1.3,Ls*.09);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+        ctx.strokeStyle='#ffffff';ctx.globalAlpha=.8*fade;ctx.lineWidth=Math.max(.8,Ls*.035);ctx.beginPath();ctx.moveTo(x0+ux*R*.2,y0+uy*R*.2);ctx.lineTo(x1,y1);ctx.stroke();ctx.restore();}
+      ctx.save();ctx.translate(X,Y);ctx.rotate(ang);if(lf!==1)ctx.scale(lf,1);ctx.rotate(-phi);sprDraw(ctx,ik,-ihx*s,ihy*s,100*s,{fit:1,alpha:o.alpha,glow,blur:4,tint:g>=4?GRADES[g].glow:null});ctx.restore();return;}
     if(cls==='warrior')d=swingAng(ak,2.1,1.0)*sg;
     else if(cls==='rogue')d=swingAng(clamp((ak-i*.18)/.82,0,.999),1.3,.8)*sg;
     else{const c=ck>0&&ck<1?Math.sin(Math.min(1,ck/.6)*Math.PI):0;const a=ak>0&&ak<1?Math.sin(ak*Math.PI):0;d=(cls==='priest'?(c*.9*Math.sin(ck*18)+a*.7):(c*.55+a*.45))*sg;}
@@ -1437,7 +1470,7 @@ function drawGearOv(cls,col,sk,helm,shoes,sc,al,eyes){const b=(helm||shoes)?sprB
     if(eyes&&col!==1){const E=ROGUE_EYE,ex=(col===2?f.cx-ff.w*.12:col===3?f.cx+ff.w*.12:f.cx)*sc,ew=ff.w*E[2]*sc,y0=-(ff.top-ff.h*E[0])*sc,y1=-(ff.top-ff.h*E[1])*sc;ctx.save();ctx.beginPath();ctx.ellipse(ex,(y0+y1)/2,ew/2,(y1-y0)/2,0,0,7);ctx.clip();eyes();ctx.restore();}return;}const w=f.w*F[0],h=w*R[3]/R[2];const bottom=f.top-f.h*(helm===2&&F[2]!=null?F[2]:F[1]);sprDraw(ctx,k,f.cx*sc,-bottom*sc,h*sc,{fit:1,alpha:al});}}}
 function drawHeroSpr(cls,facing,cx,by,o){const col=HERO_COL[facing]||0;let gtier=o.ag!=null?Math.max(0,Math.min(5,o.ag|0)):Math.min(2,Math.max(0,parseInt(o.ac,10)||0));/* 옷(갑옷 등급)에 따라 6단계 차림 */const sx0=o.sex||'m',hasK=k=>hasSpr(k+'@'+sx0)||hasSpr(k);let key=`hg_${cls}_${gtier}_${col}`;while(gtier>0&&!hasK(key)){gtier--;key=`hg_${cls}_${gtier}_${col}`;}if(!gtier||!hasK(key))key=`h_${cls}_${col}`;if(!hasK(key))return false;const wkey=gtier>2?`hg_${cls}_2_${col}`:key;/* 무기 쥐는 자리는 3단계 그림 기준 */let hoodOn=0;if(cls==='rogue'&&o.helm){const hk=`hr${o.helm}_rogue_${gtier}_${col}`;if(hasK(hk)){key=hk;hoodOn=1;}}/* 도적 투구: 두건 쓴 통짜 그림으로 */
   const H0=gtier?52:50,al=o.alpha==null?1:o.alpha;const bob=0;const melee=cls==='warrior'||cls==='rogue';
-  const ak=melee?(o.atk||0):0,ck=o.cast||0;const P0=atkPose(ak);const[dx,dy]=DIRS[facing];
+  const ak=melee?(o.atk||0):0,ck=o.cast||0;const P0=cls==='rogue'?rogPose(ak):atkPose(ak);const[dx,dy]=DIRS[facing];
   const cb=ck>0&&ck<1?Math.sin(Math.min(1,ck/.5)*Math.PI):0;// 주술: 살짝 떠오르며 커짐
   const side=dx;const wk=o.walk>0&&o.walk<1?Math.sin(o.walk*Math.PI):0;const rot=side?P0.rot*side:0;const sx=P0.sx*(1+.03*cb),sy=P0.sy*(1+.012*Math.sin(NOW/400))*(1+.04*cb);
   if(wk>.3){ctx.save();ctx.globalAlpha=.35*(1-o.walk);ctx.fillStyle='#d8c8a8';for(const q of[-1,1]){ctx.beginPath();ctx.ellipse(cx-dx*8+q*5*(1-Math.abs(dx)),by-1-dy*4,3+o.walk*3,1.6+o.walk,0,0,7);ctx.fill();}ctx.restore();}
@@ -1445,7 +1478,7 @@ function drawHeroSpr(cls,facing,cx,by,o){const col=HERO_COL[facing]||0;let gtier
   if(o.glow&&isFinite(cx)&&isFinite(by)){ctx.save();ctx.globalAlpha=al*(.3+.12*Math.sin(NOW/250));const g=ctx.createRadialGradient(cx,by-22,4,cx,by-22,30);g.addColorStop(0,o.glow);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,by-22,26,32,0,0,7);ctx.fill();ctx.restore();}
   drawCastCircle(cls,cx,by,ck);
   ctx.save();ctx.translate(px,py);if(rot)ctx.rotate(rot);ctx.scale(sx,1);
-  {const sk=o.sex&&hasSpr(key+'@'+o.sex)?key+'@'+o.sex:key;/* 남녀 그림 */const wo={wg:o.wg,plus:o.plus,atk:o.atk,cast:ck,alpha:al,sk:gtier>2?(o.sex&&hasSpr(wkey+'@'+o.sex)?wkey+'@'+o.sex:wkey):sk};const behind=!melee&&col===1;const scw=H0/SPR_H;
+  {const sk=o.sex&&hasSpr(key+'@'+o.sex)?key+'@'+o.sex:key;/* 남녀 그림 */const wo={wg:o.wg,plus:o.plus,atk:o.atk,cast:ck,alpha:al,seq:o.seq|0,rk:o.rk||null,sk:gtier>2?(o.sex&&hasSpr(wkey+'@'+o.sex)?wkey+'@'+o.sex:wkey):sk};const behind=!melee&&col===1;const scw=H0/SPR_H;
    if(behind)drawHeldWeapon(cls,wkey,scw,wo,sy);
    const so={alpha:al,sy,tint:o.hurt?'#ffffff':null,glow:ck>0&&ck<1?(cls==='mage'?'#d0a0ff':'#fff0a0'):o.glow||null,blur:ck>0&&ck<1?14:6};const body=()=>{if(wk>0)drawSprWalk(ctx,sk,H0,so,Math.sin(o.walk*Math.PI)*(o.ss||1),!!side,.24);else sprDraw(ctx,sk,0,0,H0,so);drawGearOv(cls,col,sk,hoodOn?0:o.helm|0,o.shoes|0,scw,al,wk>0?null:()=>sprDraw(ctx,sk,0,0,H0,so));};body();wo.redraw=()=>{const g0=so.glow;so.glow=null;body();so.glow=g0;};
    drawHeldShield(cls,col,o.ac,scw,al);
@@ -1559,7 +1592,7 @@ function newPlayer(name,cls){return{v:3,name,cls,lv:1,exp:0,gold:30,hp:1,mp:1,we
 function recalc(p){
   const c=CLASSES[p.cls],L=p.lv-1,v=a=>a[0]+a[1]*L;const wp=Math.max(wPow(p.wep),arW(p));const g=k=>ES(p,k);
   p.maxHp=Math.round(v(c.hp)+Math.max(aHp(p.arm),arHp(p))+g('vit')*8+g('str')*2);p.maxMp=Math.round(v(c.mp)+g('mana')*5);
-  p.baseAtk=v(c.atk)+(c.phys?wp:wp/3)+g('str')*.6+g('dex')*.2;p.baseMag=v(c.mag)+(c.phys?0:wp)+g('int')*.6;p.baseDef=v(c.def)+Math.max(aDef(p.arm),arDef(p))*(1+g('str')*.005)+g('vit')*.3;
+  const hm=(ATK_HM[p.cls]||[0,0]),hmv=g('vit')*hm[0]+g('mana')*hm[1];p.baseAtk=v(c.atk)+(c.phys?wp:wp/3)+g('str')*.6+g('dex')*.2+(c.phys?hmv:0);p.baseMag=v(c.mag)+(c.phys?0:wp)+g('int')*.6+(c.phys?0:hmv);p.baseDef=v(c.def)+Math.max(aDef(p.arm),arDef(p))*(1+g('str')*.005)+g('vit')*.3;
   // 민첩이 이동 속도 한계(100)를 넘은 만큼은 1점당 공격력 +0.5 (주술사·도사는 마법 공격)
   const dexOver=Math.max(0,g('dex')-100);if(c.phys)p.baseAtk+=dexOver*.2;else p.baseMag+=dexOver*.2;p.dexOver=dexOver;// 힘 1점당 갑옷 방어 +0.5%
   const gb=gemBonus(p);p.baseAtk+=gb.atk;p.baseMag+=gb.mag;p.maxHp+=Math.round(gb.hp);p.gemAcc=gb.acc;p.gemAspd=Math.min(.3,gb.aspd);
@@ -1617,13 +1650,14 @@ function bossQOnEnter(p){return;const G=MAP.base&&GROUNDS.find(g=>g.id===MAP.bas
 // ================= 전리품 =================
 // 전리품은 땅에 떨어지지 않고 바로 가방으로 (잡은 사람에게)
 let LOOTBUF=null;
-function dropItem(x,y,key,n){const p=P;if(!p){return;}tutEvent('pick');
+function dropItem(x,y,key,n){const p=P;if(!p){return;}tutEvent('pick');if(key==='복주머니'){luckBag(p,n);if(LOOTBUF)LOOTBUF.items.push([key,n]);return;}
   if(key==='gold'){const gn=Math.round(n*(1+(p.awkGold||0)+(p.lukGold||0)));p.gold+=gn;floatText(x,y,`+${gn}냥`,'#ffd76a',12);sfx('coin');if(LOOTBUF)LOOTBUF.gold+=gn;return;}
   addItem(p,key,n);const it=ITEMS[key];floatText(x,y-.4,`+${it.name}${n>1?' ×'+n:''}`,it.rare||it.type==='gem'?'#ffb3ff':'#e8f0ff',11);sfx(it.rare||it.type==='ore'||it.type==='gem'?'rare':'pick');
   if(LOOTBUF)LOOTBUF.items.push([key,n]);else log(`${it.name}${n>1?' '+n+'개':''}을(를) 얻었습니다.`,itemCls(key));}
 function addItem(p,key,n){p.items[key]=(p.items[key]||0)+n;}
 function pickupAt(x,y){const p=P;let got=false;for(let i=MAP.drops.length-1;i>=0;i--){const d=MAP.drops[i];if(d.x!==x||d.y!==y)continue;MAP.drops.splice(i,1);got=true;tutEvent('pick');
   if(d.key==='gold'){const gn=Math.round(d.n*(1+(p.awkGold||0)+(p.lukGold||0)));p.gold+=gn;floatText(x,y,`+${gn}냥`,'#ffd76a',12);sfx('coin');}
+  else if(d.key==='복주머니')luckBag(p,d.n);
   else{addItem(p,d.key,d.n);const it=ITEMS[d.key];log(`${it.name}${d.n>1?' '+d.n+'개':''}을(를) 주웠습니다.`,itemCls(d.key));sfx(it.rare||it.type==='ore'?'rare':'pick');}}return got;}
 function autoPickup(){pickupAt(P.x,P.y);}
 function gatherNear(){if(!P||P.dead||uiOpen())return;let any=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(pickupAt(P.x+dx,P.y+dy))any=true;if(!any)log('주울 것이 없습니다.','c-sys');}
@@ -1631,10 +1665,13 @@ function expireDrops(){const m=MAP;if(m.drops.length&&NOW-m.drops[0].t0>120000)m
 // 낮은 레벨 몬스터일수록 일반 전리품이 거의 매번 나옴. 희귀품·승급 재료 확률은 낮게 유지.
 function lootAt(type,x,y){LOOTBUF={gold:0,items:[]};try{lootAt0(type,x,y);}finally{const L=LOOTBUF;LOOTBUF=null;
   if(L.items.length){const rare=L.items.some(([k])=>ITEMS[k].rare||ITEMS[k].type==='gem'||ITEMS[k].type==='ore');log(`획득: ${L.items.map(([k,n])=>ITEMS[k].name+(n>1?' ×'+n:'')).join(', ')}${L.gold?` · 엽전 ${L.gold.toLocaleString()}냥`:''}`,rare?'c-ore':'c-item');}}}
+const LUCK_DROP=.02,LUCK_PER=2;/* 복주머니: 중간보스 2% (30분마다 나오니 아주 드묾) */
+function luckBag(p,n){p.stats.luk=(p.stats.luk||0)+LUCK_PER*n;p.lukItem=(p.lukItem||0)+LUCK_PER*n;recalc(p);sfx('rare');fx('lvup',p.x,p.y,{});floatText(p.x,p.y-1,'운 +'+LUCK_PER*n+'!','#ffd76a',18);log(`🍀 복주머니를 얻었습니다! 운이 ${LUCK_PER*n} 올랐습니다. (지금 운 ${p.stats.luk})`,'c-ore');}
 function lootAt0(type,x,y){const depth=(MAP&&MAP.depth)||1;const d=MOBS[type],s=mobStats(d,depth),boss=!!d.boss,lv=s.lv;const low=clamp(1-(lv-1)/30,0,1);
   // 옥: 던전 보스 2개 확정(+35% 확률로 한 등급 위), 중간보스 45%(+8% 한 등급 위), 일반 몬스터 0.6~1.4%(Lv40+ 던전은 1.6배)
   const tier=lv<11?0:lv<21?1:lv<31?2:lv<45?3:lv<60?4:lv<75?5:6;const gem=(up)=>dropItem(x,y,gemKey(pick(Object.keys(GEMS)),Math.min(GEMQ.length-1,tier+(up?1:0))),1);
   if(boss){gem();gem();gem(true);if(Math.random()<.5)gem(true);dropItem(x,y,d.r,2);}/* 보스: 옥 3개(한 등급 위 1개 확정, 50% 하나 더)·희귀 재료 2개 */else if(d.mid){if(Math.random()<.45)gem();if(Math.random()<.08)gem(true);}else if(Math.random()<(.004+.002*depth)*(lv>=40?1.6:1))gem();
+  if(d.mid&&Math.random()<LUCK_DROP)dropItem(x,y,'복주머니',1);
   if(d.mid){dropItem(x,y,d.r,1);if(lv>=5&&Math.random()<.5)dropItem(x,y,'무쇠덩이',1);if(lv>=15&&Math.random()<.3)dropItem(x,y,'정기석',1);}
   dropItem(x,y,'gold',Math.max(1,Math.round(s.gold*rand(.7,1.3)*(boss?3:1))));
   if(boss||Math.random()<.55+.43*low)dropItem(x,y,d.c,boss?ri(2,3):1);
@@ -1653,7 +1690,7 @@ function floatText(x,y,text,color,size){floats.push({x:x*TS+16+rand(-5,5),y:y*TS
 function fx(type,x,y,o){if(o&&o.r&&type==='burst'&&trRad())o={...o,r:o.r+trRad()};if(fxList.length>60)fxList.splice(0,fxList.length-60);fxList.push({type,x,y,t0:NOW+(o.delay||0),dur:o.dur||({spin:380,slash:260,burst:450,bolt:380,heal:750,crack:450,smoke:420,lvup:2200,recall:800,dash:250,quake:900,inferno:1000,pillar:500,meteor:330})[type]||400,...o});}
 function sparks(x,y,color,n,big){if(parts.length>240)parts.splice(0,parts.length-240);const cx=x*TS+16,cy=y*TS+12;for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),sp=rand(40,big?190:130);parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,t0:NOW,dur:rand(250,450),color,size:rand(1.2,big?3:2.2),gr:260});}if(parts.length>400)parts.splice(0,parts.length-400);}
 function shake(amp,ms){if(amp>=shakeAmp*((shakeUntil-NOW)/shakeDur||0)){shakeAmp=amp;shakeUntil=NOW+ms;shakeDur=ms;}}
-function attackAnim(p){p.atkT=NOW;p.akSeq=(p.akSeq||0)+1;p.akKind=0;}
+function attackAnim(p,rk){p.atkT=NOW;p.akSeq=(p.akSeq||0)+1;p.akKind=0;p.rk=rk||null;}/* rk: 도적 동작 'stab'(찌르기)·'x'(X자 베기), 없으면 찌르기·찌르기·X베기 차례 */
 function castAnim(p){p.castT=NOW;p.akSeq=(p.akSeq||0)+1;p.akKind=1;}
 // 투사체: 대상에 닿는 순간 피해가 들어감
 function proj(from,to,color,onHit,kind){const dist=Math.hypot(to.x-from.x,to.y-from.y);const dur=Math.max(120,dist*55);const mapAt=MAP;fxList.push({type:'proj',x:from.x,y:from.y,tx:to,t0:NOW,dur,color,kind});later(dur,()=>{if(MAP===mapAt&&!to.dead&&to.hp>0&&MAP.mobs.includes(to))onHit();});}
@@ -1688,10 +1725,10 @@ function missMob(p,m){m.aggro=true;p.lastCombat=NOW;floatText(m.x,m.y,'빗나감
 const hitPhysA=(p,m,mult,o)=>hitPhys(p,m,mult,{...(o||{}),area:1});
 const hitMagA=(p,m,mult,color,extra)=>hitMag(p,m,mult,color,extra,{area:1});
 function hitPhys(p,m,mult,o){o=o||{};if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX&&!o.basic)mult*=trMul(p,m);if(SKCTX&&!o.basic)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const c=CLASSES[p.cls];const df=distFx(p,m);const sure=o.area||p.shadowStrike||(p.stealthStrike&&hasBuff(p,'stealth'));
-  if(!sure&&Math.random()>df.hit){breakStealth(p);return missMob(p,m);}
+  if(!sure&&Math.random()>df.hit){if(!o.light)breakStealth(p);return missMob(p,m);}
   let crit=o.forceCrit||Math.random()<p.crit+buffSum(p,'critAdd');
-  if(p.stealthStrike&&hasBuff(p,'stealth')){crit=true;mult*=3;p.stealthStrike=false;}breakStealth(p);
-  if(p.shadowStrike){crit=true;mult*=2;p.shadowStrike=false;}
+  if(!o.light){if(p.stealthStrike&&hasBuff(p,'stealth')){crit=true;mult*=3;p.stealthStrike=false;}breakStealth(p);
+  if(p.shadowStrike){crit=true;mult*=2;p.shadowStrike=false;}}
   let d=(o.basic?pAtk(p):skBasePhys(p))*(o.basic?1:SK_DMG)*mult*df.mul*rand(.9,1.1)+(o.extra||0)*mult*df.mul;if(crit)d*=p.critMul||c.critMul;d=Math.max(1,Math.round(d-m.def*.5));sfx(crit?'crit':'hit');
   sparks(m.x,m.y,crit?'#ffe46a':'#fff4d8',crit?12:6,crit);if(crit)shake(4,130);return skSpecial(p,m,damageMob(p,m,d,crit?'#ffe04a':'#ffffff',crit));}
 function hitMag(p,m,mult,color,extra,o){breakStealth(p);if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX)mult*=trMul(p,m);if(SKCTX)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const df=distFx(p,m);if(!(o&&o.area)&&Math.random()>df.hit)return missMob(p,m);const sk=!!SKCTX;const d=Math.max(1,Math.round(((sk?skBaseMag(p):p.baseMag*buffMul(p,'atkMul'))*(sk?SK_DMG:1)+(extra||0))*mult*df.mul*rand(.92,1.08)-m.def*.3));sfx('magic');return skSpecial(p,m,damageMob(p,m,d,color||'#cfe0ff',false));}
@@ -1772,7 +1809,7 @@ function basicAttack(){const p=P;if(!p||p.dead||uiOpen()||NOW<p.nextAtk)return;i
   if(!c.phys){const t=rangedTarget(p,7);castAnim(p);if(!t)return;const col=p.cls==='mage'?'#9fc8ff':'#ffe066';sfx(p.cls==='mage'?'magic':'charm');
     proj(p,t,col,()=>{hitMag(p,t,p.cls==='mage'?.75:.65,col);sparks(t.x,t.y,col,5);},p.cls==='priest'?'charm':null);return;}
   const t=meleeTarget(p);attackAnim(p);if(t&&SND.on&&SND.ac)try{/* 빈 곳에 헛손질하면 소리 없음 */if(p.cls==='warrior'){noise(.22,{vol:.34,freq:450,to:2600,q:.7});blade(.07,.55);}else{noise(.1,{vol:.28,freq:1200,to:4200,q:.8});noise(.09,{vol:.22,freq:1400,to:4600,q:.8,delay:.07});tone(1900,.06,{type:'triangle',vol:.035,to:1100,delay:.04});}}catch(e){}if(!t)return;
-  later(70,()=>{if(t.dead)return;fx('slash',t.x,t.y,{dir:p.facing,color:'#ffffff'});hitPhys(p,t,1.0,{basic:true});
+  later(70,()=>{if(t.dead)return;if(p.cls==='rogue'&&!p.commoner){const xk=(p.akSeq|0)%3===2;fx(xk?'xslash':'stab',t.x,t.y,{dir:p.facing,color:xk?'#d8e4ff':'#ffffff'});}else fx('slash',t.x,t.y,{dir:p.facing,color:'#ffffff'});hitPhys(p,t,1.0,{basic:true});
     /* 전사 베기 번짐: 레벨이 오를수록 더 많이·더 세게 (2마리+25레벨마다 1, 50%+레벨당 0.3%), 광분 중엔 2칸 (평민은 앞 한 칸만) */if(p.cls==='warrior'&&!p.commoner){const n=Math.min(5,2+Math.floor(p.lv/25)),pc=Math.min(.8,.5+p.lv*.003),rr=hasBuff(p,'광분')?2:1;MAP.mobs.filter(o=>!o.dead&&o!==t&&Math.max(Math.abs(o.x-p.x),Math.abs(o.y-p.y))<=rr).slice(0,n).forEach(o=>{fx('slash',o.x,o.y,{dir:p.facing,color:'#ffe9c0'});hitPhys(p,o,pc,{basic:true});});}});}
 function cancelRecall(){if(P.recallAt){P.recallAt=0;log('귀환을 멈췄습니다.','c-warn');}}
 function usePotion(kind){const p=P;if(!p||p.dead||NOW<p.potCd)return;tutEvent('potion');const isHp=kind==='hp';const keys=isHp?['ssuk','insam']:['cheong','nok'];
@@ -2008,7 +2045,7 @@ function growHtml(){const p=P;const sk=SKILLS[p.cls];
       const slots=r?`<div class="slotpick">${Array.from({length:SLOTN},(_,k)=>`<button class="b sm ${p.slots[k]===i?'on':'alt'}" data-slot="${k}" data-sk="${i}" title="${k>=10?'쉬프트+':''}${(k%10+1)%10}번 칸">${slotLbl(k)}</button>`).join('')}</div>`:'';
       return`<div class="shoprow"${r?` draggable="true" data-dragsk="${i}" title="끌어서 아래 단축키 칸에 놓을 수 있습니다" style="cursor:grab"`:''}><div><b>${s.ult?'★ ':''}${s.name}</b> ${SK_PF[s.name]?`<span class="awk on" title="${SK_PF[s.name]==='st'?'직업 핵심 스탯(힘·민첩·지혜)을 많이 올릴수록 강해집니다':(CLASSES[p.cls].phys?'최대 체력':'최대 마력')+'이 높을수록 강해집니다'}">${SK_PF[s.name]==='st'?'스탯형':(CLASSES[p.cls].phys?'체력형':'마력형')}</span> `:''}<span class="sub">${r}/${MAXRANK}단계 · Lv${s.lv}${pre}</span><small>${s.desc}<br>${now}${next}${r?` · 위력 ×${skPower(r).toFixed(2)}`:''}${milestoneTxt(p,i,r)}</small>${slots}</div><div style="text-align:right"><button class="b sm" data-learn="${i}" ${blk?'disabled':''}>${r?'강화':'배우기'}</button>${blk&&blk!=='포인트 부족'?`<div class="sub">${blk}</div>`:''}</div></div>`;}).join('');}
   else{const S=p.stats;body=`<p class="sub">${p.commoner?`평민은 ${JOB_LV}레벨까지 모든 스탯이 레벨마다 1씩 자동으로 오르고, 직업을 고른 뒤부터 `:''}레벨업마다 스탯 포인트 ${STAT_PER_LV}점을 받습니다. 한번 올린 스탯은 되돌릴 수 없습니다. 2칸보다 먼 적은 1칸마다 명중 −6%·피해 −6%(최소 70%)이고, 명중이 100%를 넘는 만큼 먼 거리 명중이 보완됩니다.</p>`+
-    statGuide(p)+STATS.map(([k,n,d])=>`<div class="statrow"><b>${n}</b><b>${S[k]||0}${(S[k]||0)>80?`<small style="display:block;font-size:10px;color:#8a6a3a">효과 ${Math.round(effStat(S[k]))}</small>`:''}</b><small>${!p.commoner&&CD_STAT[p.cls].includes(k)?`<span class="awk on">★ ${CLASSES[p.cls].name} 핵심</span> `:''}${d}${awkRow(p,k)}${!p.commoner&&STAT_SK[p.cls]&&STAT_SK[p.cls][k]?' · <b>'+STAT_SK[p.cls][k]+'</b>':''}${!p.commoner&&CD_STAT[p.cls].includes(k)?' · <b>재사용 −0.15%</b>':''}</small><span class="btns"><button class="b sm" data-stat="${k}" data-n="1" ${(p.statPts||0)<1?'disabled':''}>+1</button><button class="b sm alt" data-stat="${k}" data-n="5" ${(p.statPts||0)<5?'disabled':''}>+5</button></span></div>`).join('')+
+    statGuide(p)+STATS.map(([k,n,d])=>`<div class="statrow"><b>${n}</b><b>${S[k]||0}${(S[k]||0)>80?`<small style="display:block;font-size:10px;color:#8a6a3a">효과 ${Math.round(effStat(S[k]))}</small>`:''}</b><small>${!p.commoner&&CD_STAT[p.cls].includes(k)?`<span class="awk on">★ ${CLASSES[p.cls].name} 핵심</span> `:''}${d}${awkRow(p,k)}${!p.commoner&&STAT_SK[p.cls]&&STAT_SK[p.cls][k]?' · <b>'+STAT_SK[p.cls][k]+'</b>':''}${!p.commoner&&CD_STAT[p.cls].includes(k)?' · <b>재사용 −0.15%</b>':''}</small>${k==='luk'?`<span class="btns"><small class="sub">복주머니로만<br>(얻은 운 ${p.lukItem||0})</small></span>`:`<span class="btns"><button class="b sm" data-stat="${k}" data-n="1" ${(p.statPts||0)<1?'disabled':''}>+1</button><button class="b sm alt" data-stat="${k}" data-n="5" ${(p.statPts||0)<5?'disabled':''}>+5</button></span>`}</div>`).join('')+
     `<p class="sub">공격 ${Math.round(pAtk(p))} · 마법 공격 ${Math.round(p.baseMag)} · 방어 ${Math.round(pDef(p))} · 체력 ${p.maxHp} · 마력 ${p.maxMp} · 이동 속도 +${Math.round(moveSpd(p)*1000)/10}%${p.dexOver?` (한계 도달, 넘친 민첩 ${p.dexOver} → 공격력 +${Math.round(p.dexOver*.2)})`:''} · 갑옷 방어 +${Math.round(((p.stats||{}).str||0)*.5)}% · 명중 ${Math.round(Math.min(1,accuracy(p))*100)}% · 재사용 −${Math.round(statCdr(p)*1000)/10}% · 초당 재생 체력 ${(hpRegenRate(p)*100).toFixed(2)}%·마력 ${(mpRegenRate(p)*100).toFixed(2)}% (쉬는 중 2배) · 치명 ${Math.round(p.crit*100)}% (피해 ${Math.round((p.critMul||1.5)*100)}%) · 회피 ${Math.round(p.evade*100)}%${usesHp(p)?` · 기술 추가 위력 +${Math.round(skillBonus(p))}`:''} · 전체기·필살기 추가 위력 +${Math.round(ultStat(p))}</p>`;}
   if(growTab==='stat'&&p.lv>=MAXLV)body+=train99Html(p);
   return`<h2>성장 <small class="sub">${clsName(p)} Lv.${p.lv}</small></h2>${tabs}${body}${CLOSE}`;}
@@ -2068,7 +2105,7 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
   if(b.dataset.buy99){if(p.lv<MAXLV)return;p.bought=p.bought||{st:0,sk:0};const kind=b.dataset.buy99;const times=kind==='st10'?10:1;let got=0;
     for(let t=0;t<times;t++){const c=kind==='sk'?buySkillCost(p):buyStatCost(p);if(p.exp<c)break;p.exp-=c;if(kind==='sk'){p.bought.sk++;p.skillPts=(p.skillPts||0)+1;}else{p.bought.st++;p.statPts=(p.statPts||0)+1;}got++;}
     if(got){sfx('learn');log(`수련 경험치로 ${kind==='sk'?'스킬':'스탯'} 포인트 ${got}점을 샀습니다.`,'c-exp');save();}showGrow(true);return;}
-  if(b.dataset.stat){const k=b.dataset.stat,n=+b.dataset.n;if((p.statPts||0)<n||!(k in p.stats))return;p.statPts-=n;p.stats[k]+=n;const hpPct=p.hp/p.maxHp,mpPct=p.mp/p.maxMp;recalc(p);p.hp=Math.round(p.maxHp*hpPct);p.mp=Math.round(p.maxMp*mpPct);save();showGrow(true);return;}
+  if(b.dataset.stat){const k=b.dataset.stat,n=+b.dataset.n;if(k==='luk'||(p.statPts||0)<n||!(k in p.stats))return;p.statPts-=n;p.stats[k]+=n;const hpPct=p.hp/p.maxHp,mpPct=p.mp/p.maxMp;recalc(p);p.hp=Math.round(p.maxHp*hpPct);p.mp=Math.round(p.maxMp*mpPct);save();showGrow(true);return;}
   if(b.dataset.buy){const it=ITEMS[b.dataset.buy],n=+b.dataset.n;const cost=it.price*n;if(p.gold<cost){log('엽전이 모자랍니다.','c-warn');return;}p.gold-=cost;addItem(p,b.dataset.buy,n);sfx('coin');log(`${it.name} ${n}개를 샀습니다.`,'c-item');talk(dlgNpc,true);save();}
   if(b.dataset.enh){const k=b.dataset.enh,e2=p[k];if(e2.plus>=MAXPLUS)return;const cost=enhCost(k,e2.g,e2.plus);const em=enhMat(k,e2.g,e2.plus);if(p.gold<cost||(em&&(p.items[em.mat]||0)<em.n))return;p.gold-=cost;if(em)p.items[em.mat]-=em.n;
     tutEvent('enh');if(Math.random()<ENH_RATE[e2.plus]){e2.plus++;recalc(p);sfx('smithOk');fx('burst',p.x,p.y,{r:1,color:PLUSC[e2.plus]});floatText(p.x,p.y,'+'+e2.plus,PLUSC[e2.plus],18);log(`강화 성공! ${gearName(p,k)}${e2.plus===4?' — 이제 무기 빛이 파랗게 납니다.':e2.plus===7?' — 보랏빛으로 바뀌었습니다!':e2.plus===9?' — 최고 단계! 금빛으로 빛납니다.':''}`,'c-exp');}else{sfx('smithFail');log(`강화 실패... 엽전 ${cost.toLocaleString()}냥이 날아갔습니다.`,'c-warn');}
@@ -2660,7 +2697,7 @@ function drawPlayerEnt(cx,by){const L=P.commoner?{...gearLook('warrior',0,0),rob
   shadowAt(cx,by,10);if(!stealth)arAura(P,cx,by);
   // 회전베기: 그리는 방향만 돌리고 실제 바라보는 방향(P.facing)은 바꾸지 않음 → 끝나면 원래 방향
   let fFace=P.facing;if(P.spinT!=null&&NOW-P.spinT<380){const k=(NOW-P.spinT)/380;const R4=['down','left','up','right'];fFace=R4[(R4.indexOf(P.facing)+Math.floor(k*8))%4];}
-  if(P.commoner&&hasSpr('h_commoner_0')?!drawCommoner(fFace,cx,by,walk,ak,hurt,stealth?.4:1):P.commoner||!drawHeroSpr(P.cls,fFace,cx,by,{sex:P.sex||'m',ss:((P.x+P.y)&1)?1:-1,walk,hurt,atk:ak<1?ak:0,cast:ck<1?ck:0,alpha:stealth?.4:1,glow:arUseW(P)?AR_TIERS[P.arena.w-1].col:gl,ac:accLook(P),ag:arLookA(P),helm:accT(P,'helm'),shoes:accT(P,'shoes'),wg:arLookW(P),plus:P.wep.plus}))drawOutlined(c=>drawHuman(c,0,0,{...L,robe:hurt?'#ffb0a0':L.robe,facing:fFace,walk,atk:ak<1?ak:0,cast:ck<1?ck:0}),cx,by,stealth?.4:1);
+  if(P.commoner&&hasSpr('h_commoner_0')?!drawCommoner(fFace,cx,by,walk,ak,hurt,stealth?.4:1):P.commoner||!drawHeroSpr(P.cls,fFace,cx,by,{sex:P.sex||'m',ss:((P.x+P.y)&1)?1:-1,walk,hurt,atk:ak<1?ak:0,cast:ck<1?ck:0,alpha:stealth?.4:1,glow:arUseW(P)?AR_TIERS[P.arena.w-1].col:gl,ac:accLook(P),ag:arLookA(P),helm:accT(P,'helm'),shoes:accT(P,'shoes'),wg:arLookW(P),plus:P.wep.plus,seq:P.akSeq|0,rk:P.rk}))drawOutlined(c=>drawHuman(c,0,0,{...L,robe:hurt?'#ffb0a0':L.robe,facing:fFace,walk,atk:ak<1?ak:0,cast:ck<1?ck:0}),cx,by,stealth?.4:1);
   nameTag(P.name,cx,by-(ATLAS_OK?58:52),'#ffffff');drawSay(P.say,cx,by-(ATLAS_OK?66:60));
   if(P.recallAt){const k=1-(P.recallAt-NOW)/RECALL_CAST;ctx.strokeStyle='#ffe9a0';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,by-14,20,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();}
   const sb=P.buffs.find(b=>b.shield>0&&b.until>NOW);if(sb){ctx.save();ctx.globalAlpha=.35+.1*Math.sin(NOW/150);ctx.strokeStyle='#ffd23a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,by-16,21,0,7);ctx.stroke();ctx.restore();}
@@ -2680,6 +2717,19 @@ function drawFx(){const c=ctx;
         const gr=c.createRadialGradient(ox,oy,R-7,ox,oy,R);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,e.color);c.fillStyle=gr;
         c.beginPath();c.arc(ox,oy,R,a1,a2);c.arc(ox+dx*3,oy+dy*3,R-6,a2,a1,true);c.closePath();c.fill();
         c.strokeStyle='#ffffff';c.lineWidth=1.4;c.beginPath();c.arc(ox,oy,R-.5,Math.max(a1,a2-.5),a2);c.stroke();break;}
+      case'stab':{/* 꿰뚫는 찌르기: 바라보는 쪽으로 빛 창이 꽂히고 끝에서 터짐 */const a=DANG[e.dir]||0,cs=Math.cos(a),sn=Math.sin(a);const L=e.big?40:30,sw=easeOut(Math.min(1,k*2.4));const fa=k<.35?1:1-(k-.35)/.65;
+        const x0=cx-cs*L*.7,y0=cy-sn*L*.7,x1=x0+cs*L*1.4*sw,y1=y0+sn*L*1.4*sw;c.globalCompositeOperation='lighter';c.lineCap='round';c.shadowColor=e.color;c.shadowBlur=14;
+        c.globalAlpha=.45*fa;c.strokeStyle=e.color;c.lineWidth=(e.big?9:6)*(1-k*.6);c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+        c.globalAlpha=fa;c.strokeStyle='#ffffff';c.lineWidth=e.big?2.4:1.8;c.beginPath();c.moveTo(x0+cs*L*.4,y0+sn*L*.4);c.lineTo(x1,y1);c.stroke();
+        if(k<.5){const q=k/.5,R=(e.big?16:11)*easeOut(q);c.globalAlpha=1-q;c.lineWidth=2;c.strokeStyle=e.color;c.beginPath();c.arc(cx+cs*4,cy+sn*4,R,0,7);c.stroke();
+          c.strokeStyle='#fff';c.lineWidth=1.4;const S=R*1.3;c.beginPath();c.moveTo(cx-S*sn,cy+S*cs);c.lineTo(cx+S*sn,cy-S*cs);c.stroke();}break;}
+      case'xslash':{/* X자 베기: 두 줄기가 차례로 엇갈려 그어짐 */const L=e.big?26:20;c.globalCompositeOperation='lighter';c.lineCap='round';c.shadowColor=e.color;c.shadowBlur=14;
+        for(const[j,dg]of[[0,-1],[1,1]]){const kk=clamp((k-j*.12)/.6,0,1);if(kk<=0)continue;const sw=easeOut(Math.min(1,kk*2)),fa=kk<.5?1:1-(kk-.5)/.5;const ux=dg*.72,uy=.7;
+          const x0=cx-ux*L,y0=cy-uy*L,x1=x0+ux*2*L*sw,y1=y0+uy*2*L*sw;c.globalAlpha=.45*fa;c.strokeStyle=e.color;c.lineWidth=(e.big?8:6)*(1-kk*.5);c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+          c.globalAlpha=fa;c.strokeStyle='#ffffff';c.lineWidth=e.big?2.2:1.6;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();}
+        if(k>.15&&k<.55){const q=(k-.15)/.4;c.globalAlpha=1-q;c.fillStyle='#ffffff';c.beginPath();c.arc(cx,cy,(e.big?7:5)*(1-q)+1,0,7);c.fill();}break;}
+      case'shadash':{/* 그림자 돌진: 지나간 자리에 보랏빛 잔상 세 겹 */const ex=e.tx*TS+16,ey=e.ty*TS+14;c.globalCompositeOperation='lighter';c.lineCap='round';
+        for(let j=0;j<3;j++){const f=j/3;c.globalAlpha=(1-k)*(.5-f*.12);c.strokeStyle=j?'#8a6cff':'#e8e0ff';c.lineWidth=(10-j*3)*(1-k)+1;c.beginPath();c.moveTo(cx+(ex-cx)*f*.5,cy+6+(ey-cy)*f*.5);c.lineTo(ex,ey+6);c.stroke();}break;}
       case'spin':{c.globalAlpha=1-k;c.shadowColor=e.color;c.shadowBlur=12;c.strokeStyle=e.color;c.lineWidth=6*(1-k)+1;c.beginPath();c.arc(cx,cy+6,14+easeOut(k)*30,k*10,k*10+4.6);c.stroke();break;}
       case'burst':{c.globalAlpha=1-k;c.strokeStyle=e.color;c.shadowColor=e.color;c.shadowBlur=10;c.lineWidth=3;c.beginPath();c.ellipse(cx,cy+8,(e.r+.5)*TS*easeOut(k),(e.r+.5)*TS*easeOut(k)*.55,0,0,7);c.stroke();if(e.fill){c.fillStyle=e.color+'44';c.fill();}break;}
       case'bolt':{c.globalAlpha=1-k;c.strokeStyle=e.color||'#e6ecff';c.shadowColor=c.strokeStyle;c.shadowBlur=14;c.lineWidth=3;c.beginPath();let x=cx,y=cy-110;c.moveTo(x,y);for(let s=0;s<7;s++){x=cx+rand(-9,9);y+=16;c.lineTo(x,y);}c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(cx,cy+4,10*(1-k),0,7);c.fill();break;}
@@ -3030,7 +3080,7 @@ const NSLOT=6;
 const cloudDoc=(n)=>{n=n==null?(P&&P._slot)||0:n;return CAPS.db.doc('data/users/'+CAPS.uid+'/character'+(n?n:''));};
 const guestKey=n=>GUESTKEY+(n?'-s'+n:'');
 function autoJoin(){if(pendingInvite)netJoin('party',pendingInvite).then(()=>{pendingInvite=null;});else netJoin('world',1);}
-function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,errand,errandOffers,errandN,qv,qResume,commoner,midKill,autoSt,baseSt,sex}=P;return{v:4,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
+function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,errand,errandOffers,errandN,qv,qResume,commoner,midKill,autoSt,baseSt,sex,lukItem}=P;return{v:4,stv:2,lukItem:lukItem||0,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
 function localKey(mode,n){n=n==null?(P&&P._slot)||0:n;return mode==='cloud'?'garam-save-u-'+CAPS.uid+(n?'-s'+n:''):guestKey(n);}
 function loadLocal(key){try{const s=localStorage.getItem(key);return s?readBackup(JSON.parse(s)):null;}catch(e){return null;}}
 function save(){const d=snapshotData();if(!d)return false;let ok=false;try{localStorage.setItem(localKey(P._mode),JSON.stringify(d));ok=true;}catch(e){}
@@ -3086,6 +3136,8 @@ function readBackup(raw){
     const skAdd=raw.skv===2?0:Math.max(0,skTotal(pk)-pk);// 포인트가 맞지 않아도 캐릭터를 버리지 않고 남은 포인트만 맞춰 줌 (저장이 통째로 사라지는 일 방지)
     const autoSt=whole(raw.autoSt,600)?raw.autoSt:0;out.autoSt=autoSt;const skCap=pk+bought.sk+(raw.skv===2?skTotal(pk)-pk:0),stCap=STAT_PER_LV*(pk-1)+bought.st+autoSt;const skLeft=Math.max(0,Math.min(skillPts,skCap-spent)),stLeft=Math.max(0,Math.min(statPts,stCap-sp));
     Object.assign(out,{skills,slots,skillPts:skLeft+skAdd,statPts:stLeft,stats,grow:1,bought,skv:2});
+    out.lukItem=whole(raw.lukItem,2000)?raw.lukItem:0;out.stv=2;
+    if(raw.stv!==2&&!raw.commoner&&raw.baseSt){/* 스탯 개편(체력·마력 중심, 운은 복주머니로만): 찍은 스탯을 모두 돌려줌 */const base=Math.floor(autoSt/6);let ref=0;for(const k of Object.keys(stats)){if(stats[k]>base){ref+=stats[k]-base;stats[k]=base;}}if(ref>0){out.statPts+=ref;out.respec=ref;}}
     if(!raw.baseSt){const add=raw.commoner?1:5;for(const k of Object.keys(out.stats))out.stats[k]+=add;out.autoSt=(out.autoSt||0)+add*Object.keys(out.stats).length;}out.baseSt=1;}
   else Object.assign(out,{skv:2,skills:{},slots:Array(SLOTN).fill(null),skillPts:skTotal(lv),statPts:STAT_PER_LV*(lv-1),stats:{str:5,dex:5,int:5,luk:5,vit:5,mana:5},autoSt:30,baseSt:1,grow:1,bought:{st:0,sk:0}});// 성장 기록이 없던 캐릭터: 도달한 레벨만큼 한 번 지급
   return out;}
@@ -3101,6 +3153,7 @@ function startGame(data,mode){P=newPlayer(data.name,data.cls);Object.assign(P,da
   if(P.tut!=null&&P.tut<TUT.length)log(`튜토리얼 ${P.tut+1}/${TUT.length}: ${TUT[P.tut].t} — 위쪽 안내를 따라 해 보세요.`,'c-npc');
   else if(!P.commoner&&P.lv===1&&!P.exp&&!Object.keys(P.skills).length)log('먼저 성장 창(K)에서 첫 기술을 배우고 1번 칸에 놓으세요. 그다음 촌장에게 말을 걸어 보세요.','c-npc');
   else if((P.skillPts||0)+(P.statPts||0)>0)log(`쓰지 않은 포인트가 있습니다: 기술 ${P.skillPts||0} · 스탯 ${P.statPts||0}. 성장 창(K)에서 배분하세요.`,'c-npc');
+  if(P.respec){const n=P.respec;delete P.respec;setTimeout(()=>{if(!P)return;log(`📢 스탯 체계가 바뀌었습니다. 전사는 체력, 도적은 체력·마력(체력 위주), 주술사는 마력, 도사는 마력·체력(마력 위주)이 기술 위력을 크게 올립니다. 운은 이제 중간 보스가 드물게 떨어뜨리는 「복주머니」로만 오릅니다. 그동안 찍은 스탯 ${n}점을 모두 돌려드렸으니 성장 창(K)에서 다시 배분하세요.`,'c-ore');},1200);}
   log(P._mode==='cloud'?'claude.ai 계정에 자동 저장되고, 랭킹에도 올라갑니다.':(CAPS.db?'이 브라우저에 게스트로 저장됩니다. (게스트는 랭킹에 오르지 않습니다)':'이 브라우저에 저장됩니다.'),'c-sys');
   if(P._mode==='cloud')setTimeout(()=>pushRecord(true),4000);/* 이어서 하기로 들어와도 바로 랭킹에 반영 */
   if(P.lv<EARLY_LV)setTimeout(()=>{if(P&&P.lv<EARLY_LV)log(`🛡 초보 보호(${EARLY_LV}레벨 전): 받는 피해가 줄고, 주는 피해와 체력 회복이 늘며, 쓰러져도 경험치 5%만 잃습니다. 레벨이 오를수록 조금씩 줄어듭니다.`,'c-npc');},2600);if(P.lv<JOB_LV)setTimeout(()=>{if(P&&P.lv<JOB_LV)log(`💡 초보 혜택: ${JOB_LV}레벨 전까지 경험치 3배, 촌장 처치 의뢰는 마릿수 절반! 촌장 의뢰(Q)를 따라가면 가장 빨리 ${JOB_LV}레벨이 됩니다.`,'c-npc');},1500);
