@@ -1001,10 +1001,10 @@ function mobStats(d,depth){const L=d.lv+((depth||1)-1);return{lv:L,maxHp:Math.ro
 
 // ================= 아이템 =================
 const ITEMS={
-  ssuk:{name:'쑥환',type:'pot',price:8,hp:80,desc:'체력 80 회복'},
-  insam:{name:'산삼환',type:'pot',price:45,hp:320,desc:'체력 320 회복'},
-  cheong:{name:'청심환',type:'pot',price:12,mp:60,desc:'마력 60 회복'},
-  nok:{name:'녹용환',type:'pot',price:55,mp:250,desc:'마력 250 회복'},
+  ssuk:{name:'쑥환',type:'pot',price:8,sell:4,hp:80,desc:'체력 80 회복'},
+  insam:{name:'산삼환',type:'pot',price:45,sell:22,hp:320,desc:'체력 320 회복'},
+  cheong:{name:'청심환',type:'pot',price:12,sell:6,mp:60,desc:'마력 60 회복'},
+  nok:{name:'녹용환',type:'pot',price:55,sell:27,mp:250,desc:'마력 250 회복'},
   '무쇠덩이':{name:'무쇠덩이',type:'ore',sell:150,icon:'ingot',desc:'레어 승급 재료'},
   '정기석':{name:'정기석',type:'ore',sell:600,icon:'gem',desc:'유니크 승급 재료'},
   '용린':{name:'용린',type:'ore',sell:2500,icon:'scale',desc:'영웅 승급 재료'},
@@ -1970,7 +1970,9 @@ function smithHtml(){return`<h2>대장장이 무쇠</h2><p class="sub">"쇠는 �
 function traderHtml(){const p=P;const mats=Object.keys(p.items).filter(k=>p.items[k]>0&&ITEMS[k]&&(ITEMS[k].type==='mat'||ITEMS[k].type==='ore'||ITEMS[k].type==='gem'));
   mats.sort((a,b)=>(ITEMS[a].type==='ore')-(ITEMS[b].type==='ore')||ITEMS[a].sell-ITEMS[b].sell);
   const total=mats.filter(k=>ITEMS[k].type==='mat').reduce((s,k)=>s+ITEMS[k].sell*p.items[k],0);
-  const rows=mats.map(k=>{const it=ITEMS[k];const cl=it.type==='ore'?'ore':it.rare?'rare':'';return`<div class="shoprow"><div><b class="${cl}">${it.name}</b> × ${p.items[k]}<small>개당 ${it.sell.toLocaleString()}냥${it.type==='ore'?' · 승급 재료':''}</small></div><span class="btns"><button class="b alt" data-sell="${k}" data-n="1">1개</button><button class="b" data-sell="${k}" data-n="all">모두</button></span></div>`;}).join('')||'<p class="sub">팔 만한 물건이 없구먼. 사냥터에서 고기나 가죽을 주워 오게.</p>';
+  const POTK=['ssuk','insam','cheong','nok'].filter(k=>(p.items[k]||0)>0);
+  const potRows=POTK.map(k=>{const it=ITEMS[k];return`<div class="shoprow"><div><b>${it.name}</b> × ${p.items[k]}<small><b style="color:${it.hp?'#c0392b':'#2a6ab0'}">${it.desc}</b> · 개당 ${it.sell}냥에 사 줌 (살 때 ${it.price}냥)</small></div><span class="btns"><button class="b alt" data-sell="${k}" data-n="1">1개</button><button class="b alt" data-sell="${k}" data-n="10">10개</button><button class="b" data-sell="${k}" data-n="all">모두</button></span></div>`;}).join('');
+  const rows=(potRows?`<h3>회복약</h3>${potRows}<h3>전리품</h3>`:'')+mats.map(k=>{const it=ITEMS[k];const cl=it.type==='ore'?'ore':it.rare?'rare':'';return`<div class="shoprow"><div><b class="${cl}">${it.name}</b> × ${p.items[k]}<small>개당 ${it.sell.toLocaleString()}냥${it.type==='ore'?' · 승급 재료':''}</small></div><span class="btns"><button class="b alt" data-sell="${k}" data-n="1">1개</button><button class="b" data-sell="${k}" data-n="all">모두</button></span></div>`;}).join('')||'<p class="sub">팔 만한 물건이 없구먼. 사냥터에서 고기나 가죽을 주워 오게.</p>';
   return`<h2>잡화상 황서방</h2><p class="sub">"고기, 가죽, 뿔... 뭐든 값을 쳐 주지. 승급 재료는 아껴 두는 게 좋을 걸세."</p>${rows}
    <div class="btns"><button class="b" data-sellall ${total?'':'disabled'}>전리품 모두 팔기 (+${total.toLocaleString()}냥)</button><button class="b alt" data-close>닫기</button></div>${goldLine()}`;}
 function makeOrder(p){const pool=Object.entries(MOBS).filter(([k,d])=>!d.boss&&!d.mid&&d.lv<=p.lv+1&&d.lv>=p.lv-6);const list=pool.length?pool:[['squirrel',MOBS.squirrel]];const[k,d]=pick(list);const n=ri(10,18);const s=mobStats(d);
@@ -2135,7 +2137,7 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
     if(Math.random()<GEM_UP[s.lv]){s.lv++;recalc(p);sfx('smithOk');log(`조합 강화 성공! ${i+1}번 홈 +${s.lv}: ${gemTxt(s)}`,'c-exp');}else{sfx('smithFail');log('조합 강화 실패... 재료 옥이 깨졌습니다.','c-warn');}sockConfirm=-1;talk(dlgNpc,true);save();return;}
   if(b.dataset.gout){sockConfirm=+b.dataset.gout;talk(dlgNpc,true);return;}
   if(b.dataset.goutc){const i=+b.dataset.goutc,hs=sockHolder(p,sockT).sockets||[];if(hs[i]){hs[i]=null;recalc(p);log(`${i+1}번 홈의 옥을 뺐습니다.`,'c-sys');}sockConfirm=-1;talk(dlgNpc,true);save();return;}
-  if(b.dataset.sell){const k=b.dataset.sell;const have=p.items[k]||0;const n=b.dataset.n==='all'?have:Math.min(1,have);if(!n)return;tutEvent('sell');p.items[k]-=n;const g=ITEMS[k].sell*n;p.gold+=g;sfx('sell');log(`${ITEMS[k].name} ${n}개를 팔아 ${g.toLocaleString()}냥을 받았습니다.`,'c-item');talk(dlgNpc,true);save();}
+  if(b.dataset.sell){const k=b.dataset.sell;const have=p.items[k]||0;const n=b.dataset.n==='all'?have:Math.min(+b.dataset.n||1,have);if(!n||!ITEMS[k].sell)return;tutEvent('sell');p.items[k]-=n;const g=ITEMS[k].sell*n;p.gold+=g;sfx('sell');log(`${ITEMS[k].name} ${n}개를 팔아 ${g.toLocaleString()}냥을 받았습니다.`,'c-item');talk(dlgNpc,true);save();}
   if(b.dataset.sellall!==undefined){let g=0,c=0;for(const k of Object.keys(p.items))if(ITEMS[k]&&ITEMS[k].type==='mat'&&p.items[k]>0){g+=ITEMS[k].sell*p.items[k];c+=p.items[k];p.items[k]=0;}if(g){tutEvent('sell');p.gold+=g;sfx('sell');log(`전리품 ${c}개를 팔아 ${g.toLocaleString()}냥을 받았습니다.`,'c-item');}talk(dlgNpc,true);save();}
   if(b.dataset.order==='give'){if(!orderReward(p))return;talk(dlgNpc,true);save();}
   if(b.dataset.errand){const a=b.dataset.errand;
@@ -2168,7 +2170,7 @@ function invBagHtml(p){const rows=[];for(const slot of['wep','arm']){const L=p[B
   rows.push(`<div class="shoprow"><canvas class="gearic" width="96" height="96" data-gear="${slot==='wep'?'w':'a'},${p.cls},${w.g}"></canvas><div style="flex:1"><b class="g${w.g}">${gearNameG(p.cls,slot,w.g)} ${plusTag(w.plus)}</b><small>${SLOTN_KO[slot]} · ${st}</small></div><button class="b sm" data-ibag="${slot}:${i}">바꿔 ${slot==='wep'?'들기':'입기'}</button></div>`);});}
   return`<h3>보관 중인 장비</h3>${rows.length?rows.join(''):'<p class="sub">보관 중인 무기·갑옷이 없습니다. 촌장 의뢰 보상으로 새 장비를 받으면 여기서 바꿔 입을 수 있습니다.</p>'}`;}
 function showInv(note){const p=P,c=CLASSES[p.cls];
-  const pots=['ssuk','insam','cheong','nok'].map(k=>`${ITEMS[k].name} ${p.items[k]||0}`).join(' · ');
+  const pots=['ssuk','insam','cheong','nok'].map(k=>`${ITEMS[k].name} ${p.items[k]||0}개 <small style="display:inline;color:${ITEMS[k].hp?'#c0392b':'#2a6ab0'}">(${ITEMS[k].desc})</small>`).join(' · ')+'<small>회복약은 잡화상 황서방에게 살 때 값의 절반에 팔 수 있습니다.</small>';
   const mats=Object.keys(p.items).filter(k=>p.items[k]>0&&ITEMS[k]&&ITEMS[k].type!=='pot');
   const matHtml=mats.length?mats.map(k=>{const it=ITEMS[k];return`<span class="${it.type==='ore'?'ore':it.rare?'rare':''}">${it.name} ${p.items[k]}</span>`;}).join(' · '):'<span class="sub">없음</span>';
   const val=mats.filter(k=>ITEMS[k].type==='mat').reduce((s,k)=>s+ITEMS[k].sell*p.items[k],0);
