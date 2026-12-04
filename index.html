@@ -332,7 +332,7 @@ const ES=(p,k)=>effStat(((p.stats||{})[k])||0);
 // 민첩 1점당 이동 속도 +0.03% (최대 +3%), 신발 포함 전체 최대 +10%
 const moveSpd=p=>Math.min(.1,Math.min(.03,ES(p,'dex')*.0003)+(p.accMove||0));
 const moveDur=p=>Math.round(CLASSES[p.cls].move/(1+moveSpd(p))*(p.buffs?buffMul(p,'slow'):1));/* 둔화(보스 기술)면 느려짐 */
-/* 초보 보호(15레벨 전): 5레벨까지 1, 15레벨에 0으로 서서히 줄어듦 */const EARLY_LV=15;const earlyT=p=>!p||p.lv>=EARLY_LV?0:p.lv<=5?1:(EARLY_LV-p.lv)/(EARLY_LV-5);
+/* 초보 보호(15레벨 전): 5레벨까지 1, 15레벨에 0으로 서서히 줄어듦 */const EARLY_LV=25;const earlyT=p=>!p||p.lv>=EARLY_LV?0:p.lv<=8?1:(EARLY_LV-p.lv)/(EARLY_LV-8);
 const hpRegenRate=p=>(REGEN.hp+ES(p,'vit')*.0005)*(1+(p.accHpReg||0))*(1+.5*earlyT(p));
 const mpRegenRate=p=>(REGEN.mp+ES(p,'mana')*.0005)*CLASSES[p.cls].mpRegen*(1+(p.accMpReg||0))*(1+(p.awkMpReg||0));
 
@@ -848,7 +848,7 @@ function convertMp(p){const i=SKILLS[p.cls].findIndex(s=>s.conv);const s=SKILLS[
   if(use<5){log('바꿀 마력이 부족합니다.','c-warn');return false;}if(p.hp>=p.maxHp){log('체력이 가득합니다.','c-sys');return false;}
   p.mp-=use;healP(p,Math.round(use*s.conv*skPower(r)));floatText(p.x,p.y-1,'-'+use+' 마력','#8fb8ff',11);fx('heal',p.x,p.y,{});sfx('heal');return true;}
 // 기술 위력 = 공격력(마법은 마법 공격)×0.7 + 직업 스탯 몫. 전사 힘·체력, 도적 민첩·체력, 주술사·도사 지혜·마력 (기본 공격에는 붙지 않음)
-/* 힘·민첩·지혜는 모든 직업 기술에 들어가고, 직업 핵심 스탯이 가장 크게 들어감 */const SK_STAT={warrior:[['vit',.4],['str',.1],['dex',.05],['int',.03]],rogue:[['vit',.3],['mana',.15],['dex',.1],['str',.06]],mage:[['mana',.4],['int',.1],['dex',.04],['str',.02]],priest:[['mana',.3],['vit',.15],['int',.1],['str',.06]]};/* 기술 위력에 스탯이 주는 몫: 전사 체력, 도적 체력>마력, 주술사 마력, 도사 마력>체력 */
+/* 힘·민첩·지혜는 모든 직업 기술에 들어가고, 직업 핵심 스탯이 가장 크게 들어감 */const SK_STAT={warrior:[['str',.256],['dex',.15],['vit',.064],['int',.03]],rogue:[['dex',.27],['mana',.124],['str',.083],['vit',.06],['int',.03]],mage:[['int',.51],['mana',.33],['dex',.13],['str',.03]],priest:[['int',.365],['mana',.22],['vit',.22],['str',.17]]};/* 기술 위력에 스탯이 주는 몫: 전사 체력, 도적 체력>마력, 주술사 마력, 도사 마력>체력 */
 const SK_ATK=.7,SK_DMG=.8;
 // 기술 위력의 바탕: 전사·도적은 최대 체력이 가장 크게, 주술사·도사는 최대 마력이 가장 크게 반영 (공격력·직업 스탯도 함께)
 /* 기술마다 위력 바탕이 다름 (바람의 나라처럼 체력·마력이 계속 힘이 되면서, 직업 스탯도 의미 있게)
@@ -865,23 +865,25 @@ const skStatG=v=>v<=150?v:150+(v-150)*.8;/* 스탯형 기술은 스탯이 높아
 const skPfOf=p=>{if(!SKCTX)return null;const s=(SKILLS[SKCTX.cls||p.cls]||[])[SKCTX.i];return s?SK_PF[s.name]||null:null;};
 function skMix(p,A,V){const pf=skPfOf(p),am=buffMul(p,'atkMul');if(!pf)return A+skillBonus(p)*.6+V*am;const S=SK_STAT[p.cls].reduce((a,[k,w])=>a+skStatG(((p.stats||{})[k])||0)*w,0)*.6*am;const W=SK_PFW[p.cls]||[5,1.25];
   return pf==='st'?.9*A+W[0]*S+.3*V*am:.6*A+.3*S+W[1]*V*am;}
-/* 직업 주 스탯(체력·마력)이 평타 공격력에도 붙는 몫: [체력, 마력] */const ATK_HM={warrior:[.5,0],rogue:[.16,.14],mage:[0,.5],priest:[.3,.35]};
+/* 직업 주 스탯(체력·마력)이 평타 공격력에도 붙는 몫: [체력, 마력] */const ATK_HM={warrior:[.3,0],rogue:[.25,.2],mage:[0,.3],priest:[.2,.25]};
 const HPMP={warrior:[.12,0],rogue:[.1,.092],mage:[0,.117],priest:[.041,.107]};/* [최대 체력 몫, 최대 마력 몫] */const skPool=p=>{const w=HPMP[p.cls]||[.15,.03];return p.maxHp*w[0]+p.maxMp*w[1];};
-const skBasePhys=p=>skMix(p,pAtk(p)*.4,skPool(p));
-const skBaseMag=p=>skMix(p,p.baseMag*.4*buffMul(p,'atkMul'),skPool(p));// 기술의 공격력 몫, 기술 전체 위력(예전보다 낮춤)
+/* 직업별 기술 위력 보정(스탯 개편 뒤 예전 위력에 맞춤) */const SK_CLS={warrior:1.3,rogue:1.24,mage:1.04,priest:1.03};
+const skBasePhys=p=>skMix(p,pAtk(p)*.4,skPool(p))*(SK_CLS[p.cls]||1);
+const skBaseMag=p=>skMix(p,p.baseMag*.4*buffMul(p,'atkMul'),skPool(p))*(SK_CLS[p.cls]||1);// 기술의 공격력 몫, 기술 전체 위력(예전보다 낮춤)
 function skillBonus(p){return SK_STAT[p.cls].reduce((a,[k,w])=>a+ES(p,k)*w,0)*buffMul(p,'atkMul');}
 // 전체 화면 공격·필살기 추가 위력: 전사 체력+힘, 도적 체력+민첩, 주술사 마력+지혜, 도사 마력+지혜·힘·민첩·운
-const ULT_STAT={warrior:[['vit',.65],['str',.17],['dex',.09],['int',.03]],rogue:[['vit',.58],['mana',.29],['dex',.14],['str',.1]],mage:[['mana',.65],['int',.17],['dex',.07],['str',.03]],priest:[['mana',.55],['vit',.28],['int',.16],['str',.1]]};
+const ULT_STAT={warrior:[['vit',.5],['str',.4],['dex',.12],['int',.03]],rogue:[['vit',.45],['dex',.35],['mana',.3],['str',.15]],mage:[['mana',.5],['int',.45],['dex',.08],['str',.03]],priest:[['mana',.45],['int',.38],['vit',.3],['str',.15]]};
 function ultStat(p){return ULT_STAT[p.cls].reduce((a,[k,w])=>a+ES(p,k)*w,0)*buffMul(p,'atkMul');}
-/* 스탯 창 설명: 직업마다 각 스탯이 기술에 주는 몫 (SK_STAT·ULT_STAT에서 자동으로 만듦) */const STAT_SK=(()=>{const o={},NM={warrior:'전사 기술',rogue:'도적 기술',mage:'주술',priest:'도술'},HIT={warrior:'str',rogue:'dex',mage:'int',priest:'int'};for(const c in SK_STAT){o[c]={};SK_STAT[c].forEach(([k,w])=>{const u=(ULT_STAT[c].find(x=>x[0]===k)||[0,0])[1];const hm=ATK_HM[c]||[0,0],ha=k==='vit'?hm[0]:k==='mana'?hm[1]:0;o[c][k]=`${NM[c]} +${w} · 전체기·필살기 +${u}${ha?` · ${c==='warrior'||c==='rogue'?'물리':'마법'} 공격 +${ha}`:''}${HIT[c]===k?' · 명중 +0.3%':''}`;});}return o;})();
+/* 스탯 1점이 실제로 올리는 기술 위력(최대 체력·마력을 통한 몫 포함, 60레벨 기준 잰 값) */const SK_VAL={warrior:{vit:1,str:.8,dex:.3,int:.05},rogue:{vit:.85,mana:.65,dex:.5,str:.5,int:.05},mage:{mana:1,int:.8,dex:.15,str:.03},priest:{mana:.85,int:.7,vit:.65,str:.3}};
+/* 스탯 창 설명: 직업마다 각 스탯이 기술에 주는 몫 (SK_STAT·ULT_STAT에서 자동으로 만듦) */const STAT_SK=(()=>{const o={},NM={warrior:'전사 기술',rogue:'도적 기술',mage:'주술',priest:'도술'},HIT={warrior:'str',rogue:'dex',mage:'int',priest:'int'};for(const c in SK_STAT){o[c]={};SK_STAT[c].forEach(([k,w0])=>{const w=(SK_VAL[c]||{})[k]!=null?SK_VAL[c][k]:w0;const u=(ULT_STAT[c].find(x=>x[0]===k)||[0,0])[1];const hm=ATK_HM[c]||[0,0],ha=k==='vit'?hm[0]:k==='mana'?hm[1]:0;o[c][k]=`${NM[c]} +${w} · 전체기·필살기 +${u}${ha?` · ${c==='warrior'||c==='rogue'?'물리':'마법'} 공격 +${ha}`:''}${HIT[c]===k?' · 명중 +0.3%':''}`;});}return o;})();
 // 재사용 시간: 기술 단계마다 −8%, 직업 스탯 1점마다 −0.15%(스탯 몫 최대 −30%). 최종 재사용은 원래의 40% 아래로 내려가지 않음.
 const CD_STAT={warrior:['vit','vit'],rogue:['vit','mana'],mage:['mana','mana'],priest:['mana','vit']};
 const statCdr=p=>Math.min(.3,CD_STAT[p.cls].reduce((a,k)=>a+ES(p,k),0)*.0015);
 const skCd=(p,i,r)=>{const s=SKILLS[p.cls][i];r=Math.max(1,r==null?skRank(p,i):r);const sup=SUPPORT.has(s.name);return Math.round(s.cd*Math.max(.3,(1-.03*(r-1))*(r>=10?.9:1)*(r>=20?.75:1)*(sup&&r>=10?.85:1)*(sup&&r>=20?.85:1)*(1-statCdr(p))));};
 function learnBlock(p,i){if(p.commoner)return`직업을 고른 뒤 (Lv${JOB_LV} · 무예관 사범)`;const s=SKILLS[p.cls][i];const r=skRank(p,i);if(r>=MAXRANK||(s.fixed&&r>=1))return s.fixed?'강화 없음 (배우기만)':'최고 단계';if(p.lv<s.lv)return`레벨 ${s.lv} 필요`;const pre=preOf(p,i);if(pre!=null&&skRank(p,pre)<1)return`[${SKILLS[p.cls][pre].name}] 먼저`;if((p.skillPts||0)<1)return'포인트 부족';return null;}
-const STATS=[['str','힘','물리 공격 +0.6 · 최대 체력 +2 · 갑옷 방어 +0.5%'],['dex','민첩','물리 공격 +0.2 · 공격 속도 +0.07%(최대 10%) · 회피 +0.15% · 명중 +0.1% · 이동 속도 +0.03%(최대 3%)'],['int','지혜','마법 공격 +0.6 · 기술 마력 소모 −0.12%(최대 20%)'],['luk','운','치명타 +0.3% · 20점마다 치명타 피해 +5% · 엽전 +0.2%(최대 30%)'],['vit','체력','최대 체력 +8 · 방어 +0.3 · 체력 재생 +0.05%p'],['mana','마력','최대 마력 +5 · 마력 재생 +0.05%p']];
+const STATS=[['str','힘','물리 공격 +0.6 · 최대 체력 +2 · 갑옷 방어 +0.5%'],['dex','민첩','물리 공격 +0.2 · 공격 속도 +0.07%(최대 10%) · 회피 +0.15% · 명중 +0.1% · 이동 속도 +0.03%(최대 3%)'],['int','지혜','마법 공격 +0.6 · 기술 마력 소모 −0.12%(최대 20%)'],['vit','체력','최대 체력 +8 · 방어 +0.3 · 체력 재생 +0.05%p'],['mana','마력','최대 마력 +5 · 마력 재생 +0.05%p'],['luk','운','치명타 +0.3% · 20점마다 치명타 피해 +5% · 엽전 +0.2%(최대 30%)']];
 const STAT_PER_LV=5;
-const STAT_ROLE={warrior:'<b>전사의 장점</b> — <b>체력</b>이 전사 기술 위력·재사용 시간을 거의 다 정합니다(힘·민첩도 조금). 범위 기술과 번지는 베기로 여러 마리를 한꺼번에 잡는 다수 사냥이 가장 빠릅니다. 핵심 스탯: <b>체력</b>',rogue:'<b>도적의 장점</b> — <b>체력</b>이 가장 크게, <b>마력</b>이 그다음으로 도적 기술 위력·재사용 시간을 올립니다(체력 7 : 마력 3 정도). 한 대상을 몰아치는 1:1 파괴력이 가장 강합니다. 핵심 스탯: <b>체력 · 마력</b>',mage:'<b>주술사의 장점</b> — <b>마력</b>이 주술 위력·재사용 시간을 거의 다 정합니다(지혜·민첩도 조금). 멀리서 혼자 사냥하는 솔로 사냥이 가장 강합니다. 핵심 스탯: <b>마력</b>',priest:'<b>도사의 장점</b> — <b>마력</b>이 가장 크게, <b>체력</b>이 그다음으로 도술 위력·재사용 시간을 올립니다(마력 7 : 체력 3 정도). 버티면서 싸우고 동료를 지키는 파티 플레이에 특화되어 있습니다. 핵심 스탯: <b>마력 · 체력</b>'};
+const STAT_ROLE={warrior:'<b>전사의 장점</b> — <b>체력</b>이 기술 위력(최대 체력 몫 포함)·재사용·생존을 가장 크게 올리고, <b>힘</b>은 기술을 조금 덜 올리는 대신 평타 공격력이 가장 큽니다. 체력 1점 = 기술 위력 1.0, 힘 1점 = 0.8 + 평타 0.6. 범위 기술로 여러 마리를 한꺼번에 잡는 다수 사냥이 가장 빠릅니다. 핵심 스탯: <b>체력 · 힘</b>',rogue:'<b>도적의 장점</b> — <b>체력</b>(기술 0.85)이 가장 크게, <b>마력</b>(0.65)이 그다음으로 기술 위력을 올리고, <b>민첩</b>(0.5)은 공격 속도·회피, <b>힘</b>(0.5)은 평타를 함께 올립니다. 한 대상을 몰아치는 1:1 파괴력이 가장 강합니다. 핵심 스탯: <b>체력 · 마력</b>',mage:'<b>주술사의 장점</b> — <b>마력</b>이 주술 위력(최대 마력 몫 포함)·재사용을 가장 크게 올리고, <b>지혜</b>는 주술을 조금 덜 올리는 대신 평타 마법 공격이 가장 큽니다. 마력 1점 = 주술 위력 1.0, 지혜 1점 = 0.8 + 평타 0.6. 몸이 약하니 체력도 조금 챙기세요. 핵심 스탯: <b>마력 · 지혜</b>',priest:'<b>도사의 장점</b> — <b>마력</b>(도술 0.85)이 가장 크게, <b>지혜</b>(0.7·평타 0.6)와 <b>체력</b>(0.65·최대 체력)이 그다음으로 도술 위력을 올립니다. 버티면서 싸우고 동료를 지키는 파티 플레이에 특화되어 있습니다. 핵심 스탯: <b>마력 · 체력</b>'};
 /* 기술 종류 안내 */{for(const c in STAT_ROLE)STAT_ROLE[c]+='<br>· 운은 찍을 수 없습니다. 중간보스가 아주 드물게 떨구는 <b>복주머니</b>를 주우면 운이 2씩 영구히 오릅니다.';}
 function statGuide(p){return`<details class="gemguide"><summary><b>스탯 안내</b> <span class="sub">— 무엇을 찍을까?</span></summary><div class="sub" style="line-height:1.6">
   · <b>몰아 찍으면 효율이 떨어집니다.</b> 한 스탯은 80점까지 100%, 81~160점은 60%, 161점부터는 30%만 효과가 납니다. 여러 스탯을 고루 올리는 편이 셉니다. (100·200·300점 각성 보너스는 찍은 점수 그대로 셉니다)<br>
@@ -993,7 +995,8 @@ for(const k in MOBS)MOBS[k].lv=lvUp(MOBS[k].lv);
 const TYPE_KEYS=Object.keys(MOBS);const TYPE_IDX={};TYPE_KEYS.forEach((k,i)=>TYPE_IDX[k]=i);
 // 깊은 굴일수록 몬스터 레벨 +1씩
 /* 보스 체력 배수: 레벨이 높을수록 커짐 (Lv21 2배 → Lv63 5배 → Lv100 7.7배) — 자동 사냥 시험으로 1~2분 싸움이 되게 맞춤 */const bossHpF=L=>Math.max(1.8,.5+L/18);
-function mobStats(d,depth){const L=d.lv+((depth||1)-1);return{lv:L,maxHp:Math.round((20+15*L+.9*Math.min(L,40)**2+(L>40?72*(L-40):0))*(d.hpMul||1)*1.8*(d.lvHp?bossHpF(L):1)),// 40레벨 넘으면 체력이 곧게 늘어 고레벨 사냥이 너무 느려지지 않게
+/* 후반 몬스터 체력 완화: 25레벨부터 서서히 줄어 70레벨 이후 57% — 대신 레벨업에 필요한 처치 수를 그만큼 늘림(EXP_TBL) */const mobEaseF=L=>1/(1+.75*Math.max(0,Math.min(1,(L-25)/45)));
+function mobStats(d,depth){const L=d.lv+((depth||1)-1);return{lv:L,maxHp:Math.round((20+15*L+.9*Math.min(L,40)**2+(L>40?72*(L-40):0))*(d.hpMul||1)*1.8*(d.lvHp?bossHpF(L):mobEaseF(L))),// 40레벨 넘으면 체력이 곧게 늘어 고레벨 사냥이 너무 느려지지 않게
     atk:(5+3.2*L)*(d.atkMul||1)*1.4,def:1+L,exp:Math.round((6+4*L+1.6*L*L)*(d.expMul||1)*.7),gold:Math.round((2+2*L)*(d.goldMul||1))};}
 
 // ================= 아이템 =================
@@ -1015,20 +1018,20 @@ for(const[k,d]of Object.entries(MOBS)){if(d.mid)continue;const base=matPrice(d.l
   ITEMS[d.c]={name:d.c,type:'mat',sell:base,icon:iconFor(d.c),col:d.color,from:k};
   ITEMS[d.r]={name:d.r,type:'mat',sell:base*(d.boss?2:4),icon:iconFor(d.r),col:d.color,rare:true,from:k};}
 // 옥: 무기 홈에 박아 능력치를 더하는 조합 재료 (중간보스·던전 보스·깊은 굴에서 드물게)
-const GEMS={red:{n:'적옥',col:'#d8323a',stat:'atk',per:1,desc:'공격력'},blue:{n:'청옥',col:'#3a6ad8',stat:'mag',per:1,desc:'마법 공격'},yellow:{n:'황옥',col:'#e8b820',stat:'crit',per:.002,desc:'치명타'},green:{n:'녹옥',col:'#2fa860',stat:'hp',per:6,desc:'최대 체력'},white:{n:'백옥',col:'#dfe8f0',stat:'acc',per:.003,desc:'명중'},purple:{n:'자옥',col:'#9a4ad8',stat:'aspd',per:.004,desc:'공격 속도'}};
+const GEMS={red:{n:'적옥',col:'#d8323a',stat:'atk',per:1,desc:'공격력'},blue:{n:'청옥',col:'#3a6ad8',stat:'mag',per:1,desc:'마법 공격'},yellow:{n:'황옥',col:'#e8b820',stat:'crit',per:.002,desc:'치명타'},green:{n:'녹옥',col:'#2fa860',stat:'hp',per:6,desc:'최대 체력'},white:{n:'백옥',col:'#dfe8f0',stat:'acc',per:.003,desc:'명중'},purple:{n:'자옥',col:'#9a4ad8',stat:'aspd',per:.004,desc:'공격 속도·최대 마력',ex:['mp',4,'최대 마력']}};
 const GEMQ=['하품','중품','상품','극품','신품','천품','성품'],GEMQV=[3,6,10,16,24,34,46],GEMQC=[null,null,null,null,'#ff5a8a','#5ae0ff','#ffe066'],SOCKETS=[2,3,4,5,6,6],GEM_UP=[.9,.8,.7,.6,.5];
 const gemKey=(k,q)=>`옥_${k}_${q}`;
 for(const k in GEMS)for(let q=0;q<GEMQ.length;q++)ITEMS[gemKey(k,q)]={name:`${GEMQ[q]} ${GEMS[k].n}`,type:'gem',sell:[300,1200,4000,12000,30000,70000,150000][q],icon:'jewel',col:GEMS[k].col,gem:k,q,rare:true,desc:`${GEMS[k].desc} 옥 — 장비 홈에 박으면 ${GEMS[k].desc}이(가) 오릅니다 (대장장이)`};
 const gemVal=s=>GEMQV[s.q]*(1+.25*(s.lv||0))*GEMS[s.k].per;
-const GEM_FOR={red:['warrior','rogue'],blue:['mage','priest'],yellow:['rogue','warrior'],green:['warrior','priest','mage','rogue'],white:['warrior','rogue','mage','priest'],purple:['rogue','warrior']};
+const GEM_FOR={red:['warrior','rogue'],blue:['mage','priest'],yellow:['rogue','warrior'],green:['warrior','priest','mage','rogue'],white:['warrior','rogue','mage','priest'],purple:['rogue','warrior','priest']};
 // 가진 옥만 보여 주는 안내 (색·등급·개수·효과·직업 추천)
 function gemGuideHtml(cls,p){p=p||P;const own=Object.keys(p.items).filter(k=>p.items[k]>0&&ITEMS[k]&&ITEMS[k].type==='gem');
   if(!own.length)return`<p class="sub"><b>가진 옥이 없습니다.</b> 옥은 던전 보스·중간보스, 촌장 의뢰 5번째마다, 연이 심부름 5번째마다 얻을 수 있습니다.</p>`;
   const colors=[...new Set(own.map(k=>ITEMS[k].gem))];const CN={warrior:'전사',rogue:'도적',mage:'주술사',priest:'도사'};
   return`<details class="gemguide" open><summary><b>가진 옥 설명</b> <span class="sub">— 어떤 옥이 무엇을 올리나</span></summary><div class="gg">${colors.map(c=>{const g=GEMS[c],rec=GEM_FOR[c].includes(cls);const have=own.filter(k=>ITEMS[k].gem===c).sort((a,b)=>ITEMS[b].q-ITEMS[a].q);
     return`<div class="ggr${rec?' rec':''}"><i style="background:${g.col}"></i><b>${g.n}</b><span>박으면 <b>${g.desc}</b> 증가. 등급이 높을수록 많이 오르고, 같은 옥을 겹쳐 박으면 그 홈이 +5까지 강해집니다.</span><small>가진 것: ${have.map(k=>`${GEMQ[ITEMS[k].q]} ×${p.items[k]} (${gemTxt({k:c,q:ITEMS[k].q,lv:0})})`).join(', ')} · 잘 맞는 직업: ${GEM_FOR[c].map(x=>CN[x]).join('·')}</small>${rec?'<em>추천</em>':''}</div>`;}).join('')}</div><p class="sub">등급: ${GEMQ.join(' &lt; ')} · ‘추천’은 지금 직업에 잘 맞는 옥입니다.</p></details>`;}
-const gemTxt=s=>{const g=GEMS[s.k],v=gemVal(s);return['crit','acc','aspd'].includes(g.stat)?`${g.desc} +${(v*100).toFixed(1)}%`:`${g.desc} +${Math.round(v)}`;};
-function gemBonus(p){const b={atk:0,mag:0,crit:0,hp:0,acc:0,aspd:0};for(const e of[p.wep,p.arm,...Object.values(p.acc||{})])for(const s of((e&&e.sockets)||[]))if(s&&GEMS[s.k])b[GEMS[s.k].stat]+=gemVal(s);return b;}
+const gemTxt=s=>{const g=GEMS[s.k],v=gemVal(s);if(g.ex)return`${g.desc.split('·')[0]} +${(v*100).toFixed(1)}% · ${g.ex[2]} +${Math.round(gemEx(s))}`;return['crit','acc','aspd'].includes(g.stat)?`${g.desc} +${(v*100).toFixed(1)}%`:`${g.desc} +${Math.round(v)}`;};const gemEx=s=>{const g=GEMS[s.k];return g.ex?GEMQV[s.q]*(1+.25*(s.lv||0))*g.ex[1]:0;};
+function gemBonus(p){const b={atk:0,mag:0,crit:0,hp:0,mp:0,acc:0,aspd:0};for(const e of[p.wep,p.arm,...Object.values(p.acc||{})])for(const s of((e&&e.sockets)||[]))if(s&&GEMS[s.k]){b[GEMS[s.k].stat]+=gemVal(s);if(GEMS[s.k].ex)b[GEMS[s.k].ex[0]]+=gemEx(s);}return b;}
 const gemInsertCost=q=>200*(q+1)*(q+1),gemUpCost=s=>Math.round(gemInsertCost(s.q)*(s.lv+1)*1.5);
 const itemCls=k=>{const it=ITEMS[k];return it.type==='ore'?'c-ore':it.rare?'c-rare':'c-item';};
 
@@ -1040,7 +1043,8 @@ const itemCls=k=>{const it=ITEMS[k];return it.type==='ore'?'c-ore':it.rare?'c-ra
 const EXP_KPL=[[1,8],[5,14],[10,28],[20,60],[30,110],[40,170],[50,250],[60,360],[70,500],[80,700],[90,980],[98,1300]];
 const CLS_EXP={warrior:1,rogue:1,mage:1.2,priest:.85};
 const expNice=v=>{const d=Math.pow(10,Math.max(0,Math.floor(Math.log10(Math.max(1,v)))-1));return Math.round(v/d)*d;};
-const EXP_TBL=(()=>{const t=[0];for(let L=1;L<=98;L++){let k=EXP_KPL[EXP_KPL.length-1][1];for(let i=0;i<EXP_KPL.length-1;i++){const[a,x]=EXP_KPL[i],[b,y]=EXP_KPL[i+1];if(L<=b){k=x+(y-x)*(L-a)/(b-a);break;}}t[L]=k*(6+4*L+1.6*L*L)*.7;}return t;})();
+/* 전체 공격 기술(38레벨에 배움)이 생기면 사냥이 빨라지므로 그 레벨부터 필요 경험치 ×1.5 */const ALLSK_LV=38,ALLSK_EXP=1.5;
+const EXP_TBL=(()=>{const t=[0];for(let L=1;L<=98;L++){let k=EXP_KPL[EXP_KPL.length-1][1];for(let i=0;i<EXP_KPL.length-1;i++){const[a,x]=EXP_KPL[i],[b,y]=EXP_KPL[i+1];if(L<=b){k=x+(y-x)*(L-a)/(b-a);break;}}t[L]=k*(6+4*L+1.6*L*L)*.7/(typeof mobEaseF==='function'?mobEaseF(L):1)*(L>=ALLSK_LV?ALLSK_EXP:1);}return t;})();
 const expNeed=(L,c)=>{L=Math.max(1,Math.min(98,L|0));const cc=c!==undefined?c:(typeof P!=='undefined'&&P&&!P.commoner?P.cls:'');return expNice(EXP_TBL[L]*(CLS_EXP[cc]||1));};
 const MAXLV=99;
 const RECALL_CAST=800,RECALL_CD=10000;
@@ -1595,7 +1599,7 @@ function recalc(p){
   const hm=(ATK_HM[p.cls]||[0,0]),hmv=g('vit')*hm[0]+g('mana')*hm[1];p.baseAtk=v(c.atk)+(c.phys?wp:wp/3)+g('str')*.6+g('dex')*.2+(c.phys?hmv:0);p.baseMag=v(c.mag)+(c.phys?0:wp)+g('int')*.6+(c.phys?0:hmv);p.baseDef=v(c.def)+Math.max(aDef(p.arm),arDef(p))*(1+g('str')*.005)+g('vit')*.3;
   // 민첩이 이동 속도 한계(100)를 넘은 만큼은 1점당 공격력 +0.5 (주술사·도사는 마법 공격)
   const dexOver=Math.max(0,g('dex')-100);if(c.phys)p.baseAtk+=dexOver*.2;else p.baseMag+=dexOver*.2;p.dexOver=dexOver;// 힘 1점당 갑옷 방어 +0.5%
-  const gb=gemBonus(p);p.baseAtk+=gb.atk;p.baseMag+=gb.mag;p.maxHp+=Math.round(gb.hp);p.gemAcc=gb.acc;p.gemAspd=Math.min(.3,gb.aspd);
+  const gb=gemBonus(p);p.baseAtk+=gb.atk;p.baseMag+=gb.mag;p.maxHp+=Math.round(gb.hp);p.maxMp+=Math.round(gb.mp);p.gemAcc=gb.acc;p.gemAspd=Math.min(.3,gb.aspd);
   const ab=accBonus(p);p.baseAtk+=ab.atk;p.baseMag+=ab.mag;p.baseDef+=ab.def;p.maxHp+=ab.hp;p.maxMp+=ab.mp;p.accMove=ab.move;p.accHpReg=ab.hpReg;p.accMpReg=ab.mpReg;
   p.crit=Math.min(.65,c.crit+WPOW.crit[arLookW(p)]+g('luk')*.003+gb.crit+ab.crit);p.critMul=c.critMul+Math.floor(g('luk')/20)*.05+ab.critMul;p.evade=Math.min(.35,c.evade+g('dex')*.0015+ab.evade);
   {const A=k=>awkLv(p,k);
@@ -3080,7 +3084,7 @@ const NSLOT=6;
 const cloudDoc=(n)=>{n=n==null?(P&&P._slot)||0:n;return CAPS.db.doc('data/users/'+CAPS.uid+'/character'+(n?n:''));};
 const guestKey=n=>GUESTKEY+(n?'-s'+n:'');
 function autoJoin(){if(pendingInvite)netJoin('party',pendingInvite).then(()=>{pendingInvite=null;});else netJoin('world',1);}
-function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,errand,errandOffers,errandN,qv,qResume,commoner,midKill,autoSt,baseSt,sex,lukItem}=P;return{v:4,stv:2,lukItem:lukItem||0,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
+function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,errand,errandOffers,errandN,qv,qResume,commoner,midKill,autoSt,baseSt,sex,lukItem}=P;return{v:4,stv:3,lukItem:lukItem||0,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
 function localKey(mode,n){n=n==null?(P&&P._slot)||0:n;return mode==='cloud'?'garam-save-u-'+CAPS.uid+(n?'-s'+n:''):guestKey(n);}
 function loadLocal(key){try{const s=localStorage.getItem(key);return s?readBackup(JSON.parse(s)):null;}catch(e){return null;}}
 function save(){const d=snapshotData();if(!d)return false;let ok=false;try{localStorage.setItem(localKey(P._mode),JSON.stringify(d));ok=true;}catch(e){}
@@ -3136,8 +3140,8 @@ function readBackup(raw){
     const skAdd=raw.skv===2?0:Math.max(0,skTotal(pk)-pk);// 포인트가 맞지 않아도 캐릭터를 버리지 않고 남은 포인트만 맞춰 줌 (저장이 통째로 사라지는 일 방지)
     const autoSt=whole(raw.autoSt,600)?raw.autoSt:0;out.autoSt=autoSt;const skCap=pk+bought.sk+(raw.skv===2?skTotal(pk)-pk:0),stCap=STAT_PER_LV*(pk-1)+bought.st+autoSt;const skLeft=Math.max(0,Math.min(skillPts,skCap-spent)),stLeft=Math.max(0,Math.min(statPts,stCap-sp));
     Object.assign(out,{skills,slots,skillPts:skLeft+skAdd,statPts:stLeft,stats,grow:1,bought,skv:2});
-    out.lukItem=whole(raw.lukItem,2000)?raw.lukItem:0;out.stv=2;
-    if(raw.stv!==2&&!raw.commoner&&raw.baseSt){/* 스탯 개편(체력·마력 중심, 운은 복주머니로만): 찍은 스탯을 모두 돌려줌 */const base=Math.floor(autoSt/6);let ref=0;for(const k of Object.keys(stats)){if(stats[k]>base){ref+=stats[k]-base;stats[k]=base;}}if(ref>0){out.statPts+=ref;out.respec=ref;}}
+    out.lukItem=whole(raw.lukItem,2000)?raw.lukItem:0;out.stv=3;
+    if(raw.stv!==3&&!raw.commoner&&raw.baseSt){/* 스탯 개편(체력·마력 중심, 운은 복주머니로만): 찍은 스탯을 모두 돌려줌 */const base=Math.floor(autoSt/6);let ref=0;for(const k of Object.keys(stats)){if(stats[k]>base){ref+=stats[k]-base;stats[k]=base;}}if(ref>0){out.statPts+=ref;out.respec=ref;}}
     if(!raw.baseSt){const add=raw.commoner?1:5;for(const k of Object.keys(out.stats))out.stats[k]+=add;out.autoSt=(out.autoSt||0)+add*Object.keys(out.stats).length;}out.baseSt=1;}
   else Object.assign(out,{skv:2,skills:{},slots:Array(SLOTN).fill(null),skillPts:skTotal(lv),statPts:STAT_PER_LV*(lv-1),stats:{str:5,dex:5,int:5,luk:5,vit:5,mana:5},autoSt:30,baseSt:1,grow:1,bought:{st:0,sk:0}});// 성장 기록이 없던 캐릭터: 도달한 레벨만큼 한 번 지급
   return out;}
@@ -3153,7 +3157,7 @@ function startGame(data,mode){P=newPlayer(data.name,data.cls);Object.assign(P,da
   if(P.tut!=null&&P.tut<TUT.length)log(`튜토리얼 ${P.tut+1}/${TUT.length}: ${TUT[P.tut].t} — 위쪽 안내를 따라 해 보세요.`,'c-npc');
   else if(!P.commoner&&P.lv===1&&!P.exp&&!Object.keys(P.skills).length)log('먼저 성장 창(K)에서 첫 기술을 배우고 1번 칸에 놓으세요. 그다음 촌장에게 말을 걸어 보세요.','c-npc');
   else if((P.skillPts||0)+(P.statPts||0)>0)log(`쓰지 않은 포인트가 있습니다: 기술 ${P.skillPts||0} · 스탯 ${P.statPts||0}. 성장 창(K)에서 배분하세요.`,'c-npc');
-  if(P.respec){const n=P.respec;delete P.respec;setTimeout(()=>{if(!P)return;log(`📢 스탯 체계가 바뀌었습니다. 전사는 체력, 도적은 체력·마력(체력 위주), 주술사는 마력, 도사는 마력·체력(마력 위주)이 기술 위력을 크게 올립니다. 운은 이제 중간 보스가 드물게 떨어뜨리는 「복주머니」로만 오릅니다. 그동안 찍은 스탯 ${n}점을 모두 돌려드렸으니 성장 창(K)에서 다시 배분하세요.`,'c-ore');},1200);}
+  if(P.respec){const n=P.respec;delete P.respec;setTimeout(()=>{if(!P)return;log(`📢 스탯 균형이 바뀌었습니다. 직업 핵심 스탯(전사 체력, 도적 체력·마력, 주술사 마력, 도사 마력·체력)이 기술 위력을 가장 크게 올리고, 힘·지혜는 평타를 크게 올립니다. 자세한 값은 성장 창(K) 스탯 탭에 있습니다. 운은 이제 중간 보스가 드물게 떨어뜨리는 「복주머니」로만 오릅니다. 그동안 찍은 스탯 ${n}점을 모두 돌려드렸으니 성장 창(K)에서 다시 배분하세요.`,'c-ore');},1200);}
   log(P._mode==='cloud'?'claude.ai 계정에 자동 저장되고, 랭킹에도 올라갑니다.':(CAPS.db?'이 브라우저에 게스트로 저장됩니다. (게스트는 랭킹에 오르지 않습니다)':'이 브라우저에 저장됩니다.'),'c-sys');
   if(P._mode==='cloud')setTimeout(()=>pushRecord(true),4000);/* 이어서 하기로 들어와도 바로 랭킹에 반영 */
   if(P.lv<EARLY_LV)setTimeout(()=>{if(P&&P.lv<EARLY_LV)log(`🛡 초보 보호(${EARLY_LV}레벨 전): 받는 피해가 줄고, 주는 피해와 체력 회복이 늘며, 쓰러져도 경험치 5%만 잃습니다. 레벨이 오를수록 조금씩 줄어듭니다.`,'c-npc');},2600);if(P.lv<JOB_LV)setTimeout(()=>{if(P&&P.lv<JOB_LV)log(`💡 초보 혜택: ${JOB_LV}레벨 전까지 경험치 3배, 촌장 처치 의뢰는 마릿수 절반! 촌장 의뢰(Q)를 따라가면 가장 빨리 ${JOB_LV}레벨이 됩니다.`,'c-npc');},1500);
