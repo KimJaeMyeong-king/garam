@@ -1770,7 +1770,7 @@ function grantKill(type,x,y){const p=P;if(!p||p.dead)return;tutEvent('kill');con
   const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const mul=d.boss?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=4;bossTag=' (보스 경험치 4배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';
   log(`${d.name}을(를) 쓰러뜨렸습니다. 경험치 +${p.lv<JOB_LV?Math.round(ex*3)+' (초보 3배)':ex}${capped?` (레벨 차이 ${gap}: 경험치 ${Math.round(mul*100)}%)`:''}${bossTag}${far?` (레벨 차이 ${diff}: 경험치 거의 없음, 전리품 없음)`:''}`,'c-exp');
   if(!far){if(d.boss)log(`${d.name}이(가) 귀한 전리품을 떨궜습니다!`,'c-ore');lootAt(type,x,y);}
-  checkOrder(p);
+  checkOrder(p);sqKill(p,type);
   const q=p.quest;if(q.active&&QUESTS[q.idx]&&!QUESTS[q.idx].item&&QUESTS[q.idx].mob===type&&q.count<QUESTS[q.idx].n){q.count++;if(q.count>=QUESTS[q.idx].n){log('의뢰를 마쳤습니다! 촌장의 전서구를 기다리세요.','c-npc');sfx('rare');const qIdx=q.idx;later(400,()=>{if(P!==p||p.quest.idx!==qIdx)return;const Q=QUESTS[qIdx],qi=questItems(qIdx);if(questReward(p)){log('🕊 촌장의 전서구가 날아왔습니다. 보상을 받고 다음 의뢰를 바로 맡을 수 있습니다.','c-npc');letterOrQueue(()=>showChiefLetter(p,Q,qi));save();}});}}
   const e=p.errand;if(e&&e.mob===type&&e.count<e.n){e.count++;if(e.count>=e.n){sfx('rare');later(400,()=>{if(P===p&&p.errand===e&&errandReward(p)){log('🕊 연이의 전서구가 날아왔습니다. 보상을 받고 다음 심부름을 바로 맡을 수 있습니다.','c-npc');letterOrQueue(()=>showLetter(p,true));save();}});}}
   gainExp(p,ex);}
@@ -1914,7 +1914,60 @@ function bossQBlock(p){p.bq=p.bq||{};let h='<h3>던전 보스 토벌</h3>';let l
 const bqMark=p=>GROUNDS.some(G=>((p.bq||{})[G.id]||0)===2);
 const goldLine=()=>`<p>가진 엽전 <span class="gold">${P.gold.toLocaleString()}</span>냥</p>`;
 const CLOSE='<div class="btns"><button class="b alt" data-close>닫기</button></div>';
+
+/* ===== 연계 의뢰: 사냥터마다 마을 사람들이 이어서 부탁하는 4단계 이야기 (촌장 의뢰와 따로 진행) ===== */
+const SIDEQ=[
+ {g:'field',t:'할멈의 약초밭',s:[['herb','k','squirrel','다람쥐 놈들이 약초밭 뿌리를 죄다 갉아 놓았어. 너른들 다람쥐 좀 쫓아 주게나. 그런데 갉힌 뿌리마다 검붉은 점이 찍혀 있더구먼…'],['tavern','c','rabbit','할멈이 보냈다고요? 마침 길손들 몸보신 국거리가 똑 떨어졌지 뭐예요. 너른들 산토끼 고기 좀 구해다 주세요.'],['smith','k','dog','주막 고깃국 냄새를 맡고 들개가 울타리까지 내려온다네. 너른들 들개 떼를 좀 줄여 주게.'],['smith','r','dog','들개이빨을 갈면 쓸 만한 화살촉이 되지. 마을 사냥꾼들에게 나눠 주려네. 모아 오면 자네 몫도 챙겨 주지.']]},
+ {g:'creek',t:'흐려진 개울물',s:[['shaman','k','raccoon','개울물에 비친 달이 일그러져 보여요. 둑을 허무는 너구리부터 막아 주세요. 물이 넘치면 마을 우물까지 흐려져요.'],['shaman','c','wildcat','살쾡이 가죽으로 굿 북을 새로 메우려 해요. 성난 물 기운을 달래는 굿이에요.'],['herb','k','toad','무녀 말이 맞아. 두꺼비들이 독을 뿜어 물이 탁해진 게야. 개울가 두꺼비를 잡아 주게.'],['herb','r','toad','그 독을 거꾸로 달이면 해독약이 된다네. 두꺼비독을 모아 오게. 개울물을 마신 아이들이 앓고 있어.']]},
+ {g:'forest',t:'솔숲에서 길 잃은 제자',s:[['job','k','fox','무예관 막내 제자가 솔숲에서 여우에게 홀려 돌아오지 않네. 여우들을 쫓아 길을 터 주게.'],['job','c','wolf','제자를 찾았네만 늑대에게 수련복이 다 찢겼더군. 늑대가죽으로 덧대야겠어.'],['trader','k','boar','솔숲 길이 멧돼지 때문에 막혀 장삿짐이 못 들어와요. 무예관 제자도 그 멧돼지에 쫓겼다지요? 길 좀 뚫어 주쇼.'],['trader','r','boar','멧돼지엄니는 서울 장에서 값을 잘 쳐줍니다요. 몇 개만 구해 주면 이문을 나누지요.']]},
+ {g:'deep',t:'깊은숲의 검은 부적',s:[['grand','k','bear','할아버지 몰래 왔어요. 깊은숲 반달곰 굴 앞에서 검은 부적을 봤대요! 곰부터 좀 줄여 주세요.'],['shaman','c','snake','연이가 가져온 부적… 묵현의 글씨예요. 구렁이 뱀껍질로 싸서 태워야 기운이 새지 않아요.'],['smith','k','bwolf','흑늑대 놈들이 부적 냄새를 맡고 몰려든다네. 깊은숲 흑늑대를 잡아 주게.'],['smith','r','bwolf','흑늑대송곳니를 쇠에 녹이면 부적 기운을 끊는 못이 되네. 마을 솟대에 박아 두세.']]},
+ {g:'valley',t:'산적의 장부',s:[['trader','k','bandit','골짜기 산적들이 내 짐수레를 털어 갔소! 혼쭐 좀 내 주쇼.'],['trader','c','bandit','산적들 엽낭 속에 내 장부가 섞여 있을 거요. 낡은 엽낭을 모아 오면 찾아보리다.'],['tavern','k','goblin','황서방 장부에 이상한 거래가 적혀 있대요. 산적들이 도깨비에게 무언가를 바쳤다고… 골짜기 도깨비를 잡아 주세요.'],['job','r','goblin','도깨비 방망이 조각에도 그 새 문양이 새겨져 있구먼. 더 모아 오게. 사범들이 함께 살펴보겠네.']]},
+ {g:'swamp',t:'늪에서 우는 넋',s:[['shaman','k','wghost','늪에서 물귀신 우는 소리가 밤마다 마을까지 들려요. 넋을 풀어 주세요.'],['herb','c','turtle','거북 등껍질 가루가 넋 나간 사람을 깨운다네. 물귀신에게 홀린 뱃사공이 아직 못 깨어났어.'],['grand','k','shadow','그슨대가 꿈에 나와요. 그림자가 마을 쪽으로 기어 온대요… 무서워요. 그슨대를 쫓아 주세요.'],['shaman','r','shadow','어둠의 결정에 묵현의 매듭 조각 기운이 스며 있어요. 모아 오면 제가 봉인해 둘게요.']]},
+ {g:'snow',t:'얼음산 고갯길',s:[['tavern','k','swolf','눈 덮인 고개를 넘던 길손들이 눈늑대에게 쫓겨 왔어요. 고갯길 좀 치워 주세요.'],['smith','c','sgob','얼음뿔은 쇠를 식히는 데 그만이야. 길손들에게 줄 칼을 담금질하게 얼음뿔을 모아 오게.'],['job','k','ibear','얼음곰이 고갯마루 수련터를 짓밟고 다닌다네. 제자들이 나가질 못하고 있어.'],['herb','r','ibear','얼음웅담은 열병에 듣는 귀한 약재야. 고개에서 얼어 온 길손들이 앓고 있으니 서둘러 주게.']]},
+ {g:'cave',t:'귀신굴의 명부',s:[['smith','k','skel','해골병사들 창날에 우리 대장간 낙인이 찍혀 있어. 옛 의병들 무기라네. 그 넋들을 쉬게 해 주게.'],['shaman','c','wraith','원한의 구슬을 모아 오면 한을 풀어 줄 굿을 올릴게요. 의병들도 함께 보내 드려야죠.'],['grand','k','reaper','저승사자가 할아버지 이름을 불렀대요! 제발 막아 주세요.'],['shaman','r','reaper','저승 명부 조각을 거두면 명부에서 촌장님 이름을 지울 수 있어요. 연이 몰래 해 드려요.']]},
+ {g:'volcano',t:'화산의 불씨',s:[['smith','k','fgob','화염 도깨비가 화산 불씨를 독차지하고 있어. 그 불이 있어야 귀한 쇠를 녹이지.'],['smith','c','ffox','불여우 가죽으로 풀무를 새로 메우세. 보통 가죽은 그 불에 다 타 버려.'],['trader','k','lturtle','용암 거북이 화산 장삿길을 막고 있습죠. 치워 주시면 값을 넉넉히 쳐 드립니다요.'],['trader','r','lturtle','용암 결정은 궁궐 장식에도 쓰이는 보물이오. 몇 개만 더!']]},
+ {g:'hell',t:'황천으로 보내는 편지',s:[['grand','k','mangryeong','망령들 사이에 돌아가신 엄마가 계신대요… 망령들을 달래 주세요.'],['shaman','c','gangsi','강시 부적은 묵현의 제자들이 쓴 거예요. 떼어 와 주세요. 글자를 읽어야 해요.'],['job','k','hwolf','저승 늑대가 황천 문 밖까지 나왔다지. 무예관의 이름으로 막아 주게.'],['grand','r','hwolf','무녀님이 저승 늑대 송곳니로 엄마에게 편지를 보낼 수 있대요. 모아 주세요, 꼭이요.']]},
+ {g:'cloud',t:'선녀의 날개옷',s:[['tavern','k','ctiger','구름 호랑이가 하늘 길손들을 덮친대요. 우리 주막 술도 이젠 못 올려 보내요.'],['trader','c','tgob','천둥 뿔은 등잔불 켜는 데 그만입죠. 마을 밤길 밝힐 등잔 장사 좀 해 봅시다요.'],['shaman','k','seonnyeo','선녀귀는 날개옷을 잃은 넋이에요. 하늘 제관 휘연이 날개옷을 거두어 갔대요. 넋들을 쉬게 해 주세요.'],['shaman','r','seonnyeo','선녀의 구슬을 모아 오면 하늘 문이 어디 열리는지 점칠 수 있어요.']]},
+ {g:'sea',t:'수적이 막은 뱃길',s:[['herb','k','gturtle','거대 거북이 바닷가 약초 바위를 깔고 앉았어. 좀 비키게 해 주게.'],['herb','c','seasnake','바다뱀 비늘로 상처 연고를 만들지. 수적에게 다친 어부가 많아.'],['trader','k','pirate','수적들이 뱃길을 막아 소금이 안 들어옵니다요! 마을 김장 다 망치게 생겼소.'],['job','r','pirate','수적 두건 안쪽에도 그 새 문양이… 수적도 묵현의 손에 놀아났구먼. 두건을 모아 오게.']]},
+ {g:'abyss',t:'마계의 문틈',s:[['job','k','magwi','마계의 마귀들이 문틈으로 기어 나온다네. 무예관 사범 모두가 자네를 믿네.'],['smith','c','btiger','흑호 가죽은 칼도 막는다지. 마을 파수꾼들 갑옷 안감으로 대 주겠네.'],['grand','k','skgeneral','해골 장군이 할아버지 젊을 적 동무였대요… 이제 쉬게 해 주세요.'],['smith','r','skgeneral','장군의 투구를 녹여 마을 수호 종을 만들겠네. 그 넋이 마을을 지키도록.']]},
+ {g:'heaven',t:'하늘 제관의 그림자',s:[['shaman','k','cheonbyeong','천병들이 휘연의 명으로 하늘 문을 지키고 있어요. 길을 열어 주세요.'],['grand','c','wguard','수호수 가죽으로 할아버지 겨울옷을 지어 드리고 싶어요. 하늘 끝 추위에도 버티시게요.'],['tavern','k','cheonnyeo','천녀귀들이 하늘 술에 취해 사람을 홀려요. 정신 차리게 해 주세요!'],['herb','r','cheonnyeo','천녀의 구슬로 마지막 약을 달이겠네. 자네가 휘연 앞에 설 때 마실 약일세.']]}];
+const SQ_N={k:20,c:10,r:5},SQ_W=[.2,.25,.25,.3],SQ_MUL=1.2;
+const sqChain=g=>SIDEQ.find(C=>C.g===g);
+const sqG=C=>GROUNDS.find(G=>G.id===C.g);
+function sqULv(C){return Math.max(JOB_LV,mobStats(MOBS[C.s[0][2]]).lv);}
+let SQ_EXP=null;function sqExpOf(C){if(!SQ_EXP){SQ_EXP={};SIDEQ.forEach(c=>{const G=sqG(c);const sum=QUESTS.filter(Q=>Q.boss?Q.boss===G.id:G.spawns.some(sp=>sp.type===Q.mob)).reduce((a,Q)=>a+(Q.exp||0),0);SQ_EXP[c.g]=Math.max(200,Math.round(sum*SQ_MUL));});}return SQ_EXP[C.g];}
+function sqStep(C,i){const[npc,kind,mob,text]=C.s[i];const d=MOBS[mob],st=mobStats(d);const item=kind==='k'?null:kind==='c'?d.c:d.r;const n=SQ_N[kind];
+  return{npc,kind,mob,text,item,n,lv:st.lv,exp:Math.round(sqExpOf(C)*SQ_W[i]),gold:Math.round(st.gold*n*(kind==='r'?6:kind==='c'?2.5:2))};}
+/* 지금 맡을 수 있는(받기 전) 연계 의뢰: 진행 중인 것이 없을 때, 아직 안 한 것 중 레벨이 맞는 가장 낮은 사냥터 (20레벨 넘게 낮은 건 건너뜀) */
+function sqOffer(p){if(p.commoner||p.sq)return null;const done=p.sqDone||[];return SIDEQ.find(C=>!done.includes(C.g)&&p.lv>=sqULv(C)&&p.lv<=sqULv(C)+20)||null;}
+function sqCur(p){if(p.sq){const C=sqChain(p.sq.g);if(C)return{C,i:p.sq.s,S:sqStep(C,p.sq.s),q:p.sq};}const C=sqOffer(p);return C?{C,i:0,S:sqStep(C,0),q:null}:null;}
+function sqHave(p,S,q){return S.kind==='k'?q.c:Math.min(S.n,p.items[S.item]||0);}
+function sqDoneNow(p){const x=sqCur(p);return !!(x&&x.q&&x.q.a&&sqHave(p,x.S,x.q)>=x.S.n);}
+/* 이 마을 사람에게 연계 의뢰 볼일이 있나: '!' 맡기 / '?' 보상 */
+function sqMarkFor(p,id){const x=sqCur(p);if(!x||x.S.npc!==id)return null;if(!x.q||!x.q.a)return '!';return sqHave(p,x.S,x.q)>=x.S.n?'?':null;}
+const npcName=id=>(MAPS.town.npcs.find(n=>n.id===id)||{}).name||'';
+function sqGoal(S){return S.kind==='k'?`${MOBS[S.mob].name} ${S.n}마리 처치`:`${S.item} ${S.n}개 모으기 (${MOBS[S.mob].name})`;}
+function sqRewardItems(p,S,last){const lv=S.lv;const out=[[lv<30?'ssuk':'insam',3],[lv<30?'cheong':'nok',3]];
+  if(last){const tier=lv<11?0:lv<21?1:lv<31?2:lv<45?3:lv<60?4:lv<75?5:6;out.push([gemKey(pick(Object.keys(GEMS)),Math.min(GEMQ.length-1,tier+1)),1]);const mat=lv>=70?['천룡린',2]:lv>=45?['화정석',2]:lv>=27?['용린',2]:lv>=15?['정기석',3]:['무쇠덩이',3];if(ITEMS[mat[0]])out.push(mat);}return out;}
+function sqHtml(p,n){const x=sqCur(p);if(!x||x.S.npc!==n.id)return null;const{C,i,S,q}=x;const G=sqG(C),nm=npcName(n.id);const last=i===C.s.length-1;
+  const head=`<h2>${nm} · 연계 의뢰</h2><p class="sub" style="color:#b03a20">「${C.t}」 ${i+1}/${C.s.length} · ${G.name} · ${lvTxt(S.lv)}</p>`;
+  const rw=`보상: 경험치 ${S.exp.toLocaleString()}, 엽전 ${S.gold.toLocaleString()}냥${last?' + <b>옥·강화 재료</b>':''} + 회복약`;
+  const other=`<button class="b alt" data-sq="other">다른 용건</button>`;
+  if(!q||!q.a)return`${head}<div class="story"><p>"${S.text}"</p></div><p class="sub">목표: ${sqGoal(S)} · 사냥터: ${G.name}<br>${rw}</p><div class="btns"><button class="b" data-sq="accept">맡겠습니다</button>${other}</div>`;
+  const h=sqHave(p,S,q);if(h>=S.n){const nx=!last?sqStep(C,i+1):null;return`${head}<p>"고맙네, 정말 큰 도움이 됐어!"</p><p class="sub">${rw}${nx?`<br>다음 이야기: <b>${npcName(nx.npc)}</b>에게 이어집니다`:'<br>이 사냥터 연계 의뢰의 마지막입니다'}</p><div class="btns"><button class="b" data-sq="done">보상 받기</button>${other}</div>`;}
+  return null;}
+function sqAccept(p){const x=sqCur(p);if(!x||(x.q&&x.q.a))return;p.sq={g:x.C.g,s:x.i,c:0,a:true};sfx('quest');log(`연계 의뢰를 맡았습니다: 「${x.C.t}」 ${x.i+1}/${x.C.s.length} — ${sqGoal(x.S)} (${sqG(x.C).name})`,'c-npc');save();}
+function sqReward(p){const x=sqCur(p);if(!x||!x.q||!x.q.a)return false;const{C,i,S}=x;if(sqHave(p,S,x.q)<S.n)return false;if(S.item)p.items[S.item]-=S.n;
+  const last=i===C.s.length-1;p.gold+=S.gold;sfx('coin');fx('lvup',p.x,p.y,{});gainExp(p,S.exp);const its=sqRewardItems(p,S,last);its.forEach(([k,n])=>addItem(p,k,n));
+  log(`연계 의뢰 보상: 경험치 +${S.exp.toLocaleString()}, 엽전 +${S.gold.toLocaleString()}냥 · ${its.map(([k,n])=>ITEMS[k].name+(n>1?' ×'+n:'')).join(', ')}`,'c-exp');
+  if(last){p.sq=null;p.sqDone=[...(p.sqDone||[]),C.g];sfx('rare');log(`연계 의뢰 「${C.t}」를 모두 마쳤습니다!`,'c-ore');const nx=sqOffer(p);if(nx)log(`새 연계 의뢰: 「${nx.t}」 — ${npcName(nx.s[0][0])}에게 말을 걸어 보세요.`,'c-npc');}
+  else{p.sq={g:C.g,s:i+1,c:0,a:false};const nx=sqStep(C,i+1);p.nav={map:'town',npc:nx.npc};log(`📜 「${C.t}」 이야기가 이어집니다: ${npcName(nx.npc)}에게 가 보세요. (노란 화살표)`,'c-npc');}
+  save();return true;}
+function sqKill(p,type){const q=p.sq;if(!q||!q.a)return;const C=sqChain(q.g);if(!C)return;const S=sqStep(C,q.s);if(S.kind!=='k'||S.mob!==type||q.c>=S.n)return;q.c++;if(q.c>=S.n){log(`연계 의뢰 목표 달성! ${npcName(S.npc)}에게 돌아가세요.`,'c-npc');sfx('rare');p.nav={map:'town',npc:S.npc};}}
+function sqCheckItems(p){const q=p.sq;if(!q||!q.a)return;const C=sqChain(q.g);if(!C)return;const S=sqStep(C,q.s);if(S.kind==='k')return;const h=sqHave(p,S,q);if(h>=S.n&&!q.ok){q.ok=1;log(`연계 의뢰: ${S.item} ${S.n}개를 다 모았습니다! ${npcName(S.npc)}에게 가져가세요.`,'c-npc');sfx('rare');}else if(h<S.n&&q.ok)q.ok=0;}
+let SQ_SKIP=false;
 function talk(n,keep){faceTo(n,P);const p=P;dlgNpc=n;dlgKind='npc';if(!keep){if(n.id==='chief')tutEvent('chief');if(p.nav&&p.nav.npc===n.id)p.nav=null;}
+  if(!SQ_SKIP){const h=sqHtml(p,n);if(h){dlg(h,keep);return;}}SQ_SKIP=false;
   if(n.id==='herb'){const rows=['ssuk','insam','cheong','nok'].map(k=>{const it=ITEMS[k];return`<div class="shoprow"><div><b>${it.name}</b><small>${it.desc} · 가진 개수 ${p.items[k]||0}</small></div><span class="btns"><button class="b" data-buy="${k}" data-n="1">${it.price}냥</button><button class="b alt" data-buy="${k}" data-n="10">×10</button><button class="b alt" data-buy="${k}" data-n="50">×50</button></span></div>`;}).join('');
     dlg(`<h2>약방 할멈</h2><p class="sub">"몸이 재산이야. 넉넉히 챙겨 가."</p>${rows}${goldLine()}${CLOSE}`,keep);}
   else if(n.id==='smith')dlg(smithHtml(),keep);
@@ -2016,7 +2069,7 @@ function checkOrder(p){if(!p||p.dead)return;const od=p.order;if(od&&!ORDER_PEND&
 let QDONE_T=0;function checkStuck(p){if(!p||p.dead||NOW<QDONE_T)return;const q=p.quest,Q=QUESTS[q.idx];if(Q&&Q.item&&q.active)q.count=Math.min(Q.n,p.items[Q.item]||0);
   if(q.active&&Q&&q.count>=Q.n){QDONE_T=NOW+1500;const qIdx=q.idx,qi=questItems(qIdx);if(questReward(p)){log('🕊 촌장의 전서구가 날아왔습니다. 보상을 받고 다음 의뢰를 바로 맡을 수 있습니다.','c-npc');letterOrQueue(()=>showChiefLetter(p,Q,qi));save();}return;}
   const e=p.errand;if(e&&e.count>=e.n){QDONE_T=NOW+1500;if(errandReward(p)){log('🕊 연이의 전서구가 날아왔습니다. 보상을 받고 다음 심부름을 바로 맡을 수 있습니다.','c-npc');letterOrQueue(()=>showLetter(p,true));save();}}}
-setInterval(()=>{try{if(P){checkOrder(P);if(NOW>(P.qChkT||0)){P.qChkT=NOW+1200;checkStuck(P);}}}catch(e){}},300);
+setInterval(()=>{try{if(P){checkOrder(P);sqCheckItems(P);if(NOW>(P.qChkT||0)){P.qChkT=NOW+1200;checkStuck(P);}}}catch(e){}},300);
 
 function orderReward(p){const o=p.order;if(!o||(p.items[o.item]||0)<o.n)return false;p.items[o.item]-=o.n;p.gold+=o.gold;sfx('coin');log(`주모에게 ${o.item} ${o.n}개를 납품했습니다. 엽전 +${o.gold.toLocaleString()}`,'c-npc');gainExp(p,o.exp);log(`경험치 +${o.exp.toLocaleString()}`,'c-exp');p.order=null;p.orderOffers=null;return true;}
 // 주모의 전서구: 주문한 전리품이 다 모이면 전서구가 물건을 가져가고 값을 보내 줌
@@ -2088,7 +2141,7 @@ async function sysQuit(){dlgKind='quit';dlg('<h2>저장 중…</h2><p class="sub
 function showGrow(keep){dlgKind='grow';dlg(growHtml(),keep);tutEvent('grow');}
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===$('dlg')){closeDlg();return;}if(!b)return;const p=P;sfx('ui');
   if(b.dataset.close!==undefined){closeDlg();return;}
-  if(b.dataset.spg){storyPage(b);return;}   if(b.dataset.openinv!==undefined){closeDlg();showInv();return;}
+  if(b.dataset.spg){storyPage(b);return;}   if(b.dataset.sq){const a=b.dataset.sq,n=dlgNpc;if(a==='accept')sqAccept(p);else if(a==='done')sqReward(p);if(n&&(a==='other'||a==='done')){SQ_SKIP=a==='other';talk(n,true);}else closeDlg();return;}   if(b.dataset.openinv!==undefined){closeDlg();showInv();return;}
   if(b.dataset.sbch!=null){showStoryBook(+b.dataset.sbch);return;}
   if(b.dataset.rtab){RANK_TAB=b.dataset.rtab;showRecords();return;}
   if(b.dataset.artab){AR.tab=b.dataset.artab;showArena();return;}
@@ -2156,7 +2209,8 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
   if(b.dataset.recallok!=null){closeDlg();doRecall();return;}
   if(b.dataset.optbtn){const k=b.dataset.optbtn;if(k==='mus')toggleMusic();if(k==='sfx')toggleSound();if(k==='calm'){OPT.calm=!OPT.calm;saveOpt();}if(k==='fs'){toggleFull();return;}showSettings();return;}
   if(b.dataset.maptab){showMap(b.dataset.maptab);return;}
-  if(b.dataset.eletter){showLetter(p);return;}   if(b.dataset.tletter){showTavernLetter(p);return;}   if(b.dataset.qcancel){if(b.dataset.qcancel==='errand'){p.errand=null;p.errandOffers=makeErrandOffers(p);p.errandOffersLv=p.lv;log('연이의 심부름을 취소했습니다. 다른 심부름을 고르세요.','c-sys');showLetter(p);}else{p.order=null;p.orderOffers=makeOrderOffers(p);p.orderOffersLv=p.lv;log('주모의 주문을 취소했습니다. 다른 주문을 고르세요.','c-sys');showTavernLetter(p);}save();return;}
+  if(b.dataset.eletter){showLetter(p);return;}   if(b.dataset.tletter){showTavernLetter(p);return;}   if(b.dataset.qcancel==='sq'){if(p.sq){p.sq.a=false;p.sq.c=0;p.sq.ok=0;log('연계 의뢰를 내려놓았습니다. 같은 사람에게 다시 맡을 수 있습니다.','c-sys');save();}showQuests();return;}
+  if(b.dataset.qcancel){if(b.dataset.qcancel==='errand'){p.errand=null;p.errandOffers=makeErrandOffers(p);p.errandOffersLv=p.lv;log('연이의 심부름을 취소했습니다. 다른 심부름을 고르세요.','c-sys');showLetter(p);}else{p.order=null;p.orderOffers=makeOrderOffers(p);p.orderOffersLv=p.lv;log('주모의 주문을 취소했습니다. 다른 주문을 고르세요.','c-sys');showTavernLetter(p);}save();return;}
   if(b.dataset.nav!=null){const x=questList(p)[+b.dataset.nav];if(x&&x.nav){p.nav=x.nav;const dest=x.nav.npc?(MAPS.town.npcs.find(n=>n.id===x.nav.npc)||{}).name:MAPS[x.nav.map].name;log(`길 안내 시작: ${dest} — 노란 화살표를 따라가세요.`,'c-npc');if(p.tut!=null&&p.tut<TUT.length)log('튜토리얼이 끝나면 길 안내 화살표가 나옵니다.','c-sys');closeDlg();}return;}
   if(b.dataset.bq){const[act,g]=b.dataset.bq.split(':');const i=GROUNDS.findIndex(G=>G.id===g);if(i<0)return;p.bq=p.bq||{};const st=p.bq[g]||0,G=GROUNDS[i];
     if(act==='a'&&st===0&&bqUnlocked(p,i)){p.bq[g]=1;sfx('quest');log(`보스 토벌을 맡았습니다: ${MOBS[G.boss].name} (${G.name} 5굴 돌문 너머 보스방)`,'c-npc');}
@@ -2669,7 +2723,7 @@ function nameTag(text,x,y,color){ctx.font='bold 10px "Gowun Dodum",sans-serif';c
 function drawNpc(n){const cx=n.x*TS+16,by=n.y*TS+28;shadowAt(cx,by,10);const nk=`n_${n.id}_${n.facing==='up'?1:0}`;
   if(!sprDraw(ctx,nk,cx,by,50,{sy:1+.02*Math.sin(NOW/450+n.x),flip:n.facing==='right'}))drawOutlined(c=>{if(n.small)c.scale(.82,.82);drawHuman(c,0,0,{facing:n.facing,robe:n.robe,hat:n.hat});},cx,by);
   nameTag(n.name,cx,by-(n.small?(hasSpr(nk)?48:42):ATLAS_OK?58:50),'#9fe0b6');
-  const p=P;let mark=null;if(n.id==='chief'&&!(p.commoner&&jobQuestOn(p))){const q=p.quest,Q=QUESTS[q.idx];if(Q&&!q.active)mark='!';else if(Q&&q.count>=Q.n)mark='?';else if(bqMark(p))mark='!';}if(n.id==='tavern'&&p.order&&(p.items[p.order.item]||0)>=p.order.n)mark='?';if(n.id==='job'&&p.commoner&&p.lv>=JOB_LV)mark='!';if(n.id==='grand'&&p.lv>=JOB_LV){const e=p.errand;mark=!e?'!':e.count>=e.n?'?':null;}
+  const p=P;let mark=null;if(n.id==='chief'&&!(p.commoner&&jobQuestOn(p))){const q=p.quest,Q=QUESTS[q.idx];if(Q&&!q.active)mark='!';else if(Q&&q.count>=Q.n)mark='?';else if(bqMark(p))mark='!';}if(n.id==='tavern'&&p.order&&(p.items[p.order.item]||0)>=p.order.n)mark='?';if(n.id==='job'&&p.commoner&&p.lv>=JOB_LV)mark='!';if(n.id==='grand'&&p.lv>=JOB_LV){const e=p.errand;mark=!e?'!':e.count>=e.n?'?':null;}{const sm=sqMarkFor(p,n.id);if(sm&&mark!=='?')mark=sm;}
   if(mark){const yy=by-62+Math.sin(NOW/250)*2;ctx.font='bold 16px "Gowun Batang",serif';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(mark,cx,yy);ctx.fillStyle='#ffd23a';ctx.fillText(mark,cx,yy);}}
 function drawMobEnt(o,x,y){const cx=x*TS+16,by=y*TS+28;const sz=o.d.boss?1.75:o.d.mid?1.5:(o.d.kind==='bear'||o.d.big)?1.35:1.12;
   let alpha=1;if(o.dead){alpha=1-(NOW-o.deadT)/450;}else if(NOW-o.bornT<400)alpha=(NOW-o.bornT)/400;
@@ -3095,7 +3149,7 @@ const NSLOT=6;
 const cloudDoc=(n)=>{n=n==null?(P&&P._slot)||0:n;return CAPS.db.doc('data/users/'+CAPS.uid+'/character'+(n?n:''));};
 const guestKey=n=>GUESTKEY+(n?'-s'+n:'');
 function autoJoin(){if(pendingInvite)netJoin('party',pendingInvite).then(()=>{pendingInvite=null;});else netJoin('world',1);}
-function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,accs,errand,errandOffers,errandN,qv,qResume,commoner,midKill,autoSt,baseSt,sex,lukItem}=P;return{v:4,stv:4,lukItem:lukItem||0,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,accs:accs||[],bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
+function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,accs,errand,errandOffers,errandN,qv,qResume,commoner,midKill,autoSt,baseSt,sex,lukItem,sq,sqDone}=P;return{v:4,sq:sq?{g:sq.g,s:sq.s,c:sq.c,a:!!sq.a}:null,sqDone:sqDone||[],stv:4,lukItem:lukItem||0,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,accs:accs||[],bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
 function localKey(mode,n){n=n==null?(P&&P._slot)||0:n;return mode==='cloud'?'garam-save-u-'+CAPS.uid+(n?'-s'+n:''):guestKey(n);}
 function loadLocal(key){try{const s=localStorage.getItem(key);return s?readBackup(JSON.parse(s)):null;}catch(e){return null;}}
 function save(){const d=snapshotData();if(!d)return false;let ok=false;try{localStorage.setItem(localKey(P._mode),JSON.stringify(d));ok=true;}catch(e){}
@@ -3142,7 +3196,7 @@ function readBackup(raw){
   const out={v:4,sex:raw.sex==='f'?'f':'m',midKill,acc,bq,tut:Number.isInteger(raw.tut)&&raw.tut>=0&&raw.tut<=TUT.length?raw.tut:TUT.length,tutN:Number.isInteger(raw.tutN)&&raw.tutN>=0&&raw.tutN<100?raw.tutN:0,name:raw.name.trim(),cls:raw.cls,map,lv,exp,gold,hp:num(raw.hp),mp:num(raw.mp),x,y,wep:(()=>{try{return gear(raw.wep||{g:0,plus:0},1);}catch(e){return{g:0,plus:0};}})(),arm:(()=>{try{return gear(raw.arm||{g:0,plus:0});}catch(e){return{g:0,plus:0};}})(),items,order,quest};
   const softGear=(w,isW)=>{try{return gear(w,isW);}catch(e){return null;}};out.accs=accs;if(Array.isArray(raw.weps))out.weps=raw.weps.slice(0,12).map(w=>softGear(w,1)).filter(Boolean);if(Array.isArray(raw.arms))out.arms=raw.arms.slice(0,12).map(w=>softGear(w)).filter(Boolean);if(whole(raw.aq,(1<<(TOPG+1))-1))out.aq=raw.aq;if(whole(raw.wq,(1<<(TOPG+1))-1))out.wq=raw.wq;
   const errOk=e=>e&&Object.hasOwn(MOBS,e.mob)&&whole(e.n)&&e.n>0&&whole(e.count)&&e.count<=e.n&&whole(e.gold)&&whole(e.exp)?{mob:e.mob,n:e.n,count:e.count,gold:e.gold,exp:e.exp,lv:whole(e.lv)?e.lv:1}:null;
-  if(raw.errand)out.errand=errOk(raw.errand);if(Array.isArray(raw.errandOffers)){const L=raw.errandOffers.slice(0,3).map(errOk).filter(Boolean);if(L.length)out.errandOffers=L;}if(whole(raw.errandN))out.errandN=raw.errandN;if(raw.qv===2||raw.qv===3)out.qv=raw.qv;if(raw.commoner===true)out.commoner=true;if(Number.isFinite(raw.ts))out.ts=raw.ts;if(whole(raw.qResume,QUESTS.length))out.qResume=raw.qResume;
+  if(raw.errand)out.errand=errOk(raw.errand);{const sq=raw.sq,C=sq&&typeof sq==='object'&&SIDEQ.find(c=>c.g===sq.g);if(C&&whole(sq.s,C.s.length-1)&&whole(sq.c,SQ_N.k)&&typeof sq.a==='boolean')out.sq={g:sq.g,s:sq.s,c:sq.c,a:sq.a};if(Array.isArray(raw.sqDone))out.sqDone=[...new Set(raw.sqDone.filter(g=>SIDEQ.some(c=>c.g===g)))];}if(Array.isArray(raw.errandOffers)){const L=raw.errandOffers.slice(0,3).map(errOk).filter(Boolean);if(L.length)out.errandOffers=L;}if(whole(raw.errandN))out.errandN=raw.errandN;if(raw.qv===2||raw.qv===3)out.qv=raw.qv;if(raw.commoner===true)out.commoner=true;if(Number.isFinite(raw.ts))out.ts=raw.ts;if(whole(raw.qResume,QUESTS.length))out.qResume=raw.qResume;
   if(raw.grow){const skills={};let spent=0;if(raw.skills&&typeof raw.skills==='object')for(const[k,r]of Object.entries(raw.skills)){const i=+k;if(whole(i,SKN-1)&&SKILLS[raw.cls][i]&&whole(r,MAXRANK)&&r>0){skills[i]=r;spent+=r;}}
     const slots=Array.isArray(raw.slots)?raw.slots.slice(0,SLOTN).map(v=>whole(v,SKN-1)&&skills[v]?v:null):[];while(slots.length<SLOTN)slots.push(null);
     const stats=emptyStats();let sp=0;if(raw.stats&&typeof raw.stats==='object')for(const k of Object.keys(stats))if(whole(raw.stats[k])){stats[k]=raw.stats[k];sp+=raw.stats[k];}
@@ -3389,6 +3443,9 @@ function questList(p){const out=[];const q=p.quest,Q=QUESTS[q.idx];
     else out.push({prog:q.count/Q.n,pl:`${q.count}/${Q.n}`,t:'촌장 의뢰',lv:questLv(Q),d:`${Q.item?Q.item+' 모으기':nm+' 처치'} ${q.count}/${Q.n} · 사냥터: ${Q.where}`,tag:`${q.count}/${Q.n}`,cnt:1,nav:{map:qMap(Q)}});
     if(!q.active||q.count>=Q.n)out[out.length-1].nav={map:'town',npc:'chief'};}
   GROUNDS.forEach(G=>{const st=(p.bq||{})[G.id]||0;const bn=MOBS[G.boss].name;if(st===1)out.push({prog:0,pl:'0/1',t:'보스 토벌',lv:bossLv(G),d:`${bn} — ${G.name} 5굴 돌문 너머 보스방`,tag:'진행 중',cnt:1,nav:{map:G.id+'-boss'}});if(st===2)out.push({prog:1,pl:'1/1',t:'보스 토벌',d:`${bn} 처치! 촌장에게 장신구 보상을 받으세요`,tag:'완료',ok:1,nav:{map:'town',npc:'chief'}});});
+  {const x=sqCur(p);if(x){const{C,i,S,q}=x,G=sqG(C),who=npcName(S.npc),tt=`연계 의뢰 「${C.t}」 ${i+1}/${C.s.length}`;
+    if(!q||!q.a)out.push({t:tt,lv:S.lv,d:`${who}의 부탁: ${sqGoal(S)} (${G.name}) — ${who}에게 가서 맡으세요`,tag:'받기 전',nav:{map:'town',npc:S.npc}});
+    else{const h=sqHave(p,S,q),ok=h>=S.n;out.push({t:tt,lv:ok?null:S.lv,d:ok?`${sqGoal(S)} ${S.n}/${S.n} — ${who}에게 돌아가세요`:`${sqGoal(S)} ${h}/${S.n} · 사냥터: ${G.name}`,prog:Math.min(1,h/S.n),pl:`${h}/${S.n}`,tag:ok?'완료':`${h}/${S.n}`,ok,cnt:!ok,cancel:ok?null:'sq',nav:ok?{map:'town',npc:S.npc}:{map:MOB_MAP[S.mob]||'town'}});}}}
   if(p.commoner)out.push({t:'직업 고르기',d:p.lv>=JOB_LV?'마을 광장 왼쪽 무예관 사범에게 가서 직업을 고르세요':`레벨 ${JOB_LV}이 되면 무예관 사범에게서 직업을 고를 수 있습니다 (지금 Lv${p.lv})`,tag:p.lv>=JOB_LV?'가능':`Lv${JOB_LV}`,ok:p.lv>=JOB_LV,nav:{map:'town',npc:'job'}});
   if(!p.errand)out.push({t:'연이의 심부름',d:'맡은 심부름이 없습니다 — 전서구로 어디서든 바로 고를 수 있어요',tag:'받기 전',letter:1});
   if(p.errand){const e=p.errand,ok=e.count>=e.n;out.push({t:'연이의 심부름',d:ok?`${MOBS[e.mob].name} ${e.n}/${e.n} — 광장의 연이에게 돌아가세요`:`${MOBS[e.mob].name} 처치 ${e.count}/${e.n} · 사냥터: ${MOB_WHERE[e.mob]||''}`,prog:Math.min(1,e.count/e.n),pl:`${e.count}/${e.n}`,tag:ok?'완료':`${e.count}/${e.n}`,ok,cnt:!ok,cancel:ok?null:'errand',nav:ok?{map:'town',npc:'grand'}:{map:MOB_MAP[e.mob]||'town'}});}
@@ -3431,7 +3488,7 @@ function showQuests(){dlgKind='quest';const p=P;const L=questList(p);const q=p.q
   const rows=L.length?L.map((x,i)=>`<div class="qrow ${x.prog>=1?'qdone':''}" style="padding:6px 6px"><div style="flex:1"><b>${x.t}${x.lv?` <span style="color:#b03a20;font-size:12px">${lvTxt(x.lv)}</span>`:''}</b><small>${esc(x.d)}</small>${x.prog!=null?`<div class="qbar"><i style="width:${Math.round(x.prog*100)}%"></i><span>${x.pl} · ${Math.round(x.prog*100)}%</span></div>`:''}</div><span style="text-align:right"><span class="tag" style="color:${x.ok?'#2f6b4f':'#b03a20'}">${x.tag}</span>${x.t==='촌장 의뢰'?`<br><button class="b sm" data-qdetail="1">📖 내용 보기</button>`:''}${x.nav?`<br><button class="b sm" data-nav="${i}">길 안내 ➜</button>`:''}${x.letter?`<br><button class="b sm" data-eletter="1">🕊 전서구로 고르기</button>`:''}${x.tletter?`<br><button class="b sm" data-tletter="1">🕊 전서구로 고르기</button>`:''}${x.cancel?`<br><button class="b sm alt" data-qcancel="${x.cancel}">취소하고 다른 것 고르기</button>`:''}</span></div>`).join(''):'<p class="sub">받은 퀘스트가 없습니다. 마을의 촌장과 주모에게 말을 걸어 보세요.</p>';
   let shownLock=false;const bq=GROUNDS.map((G,i)=>[G,i]).sort((a,b)=>a[0].lv[0]-b[0].lv[0]).filter(([G,i])=>{const st=(p.bq||{})[G.id]||0;if(st===3)return false;if(!st&&!bqUnlocked(p,i)){if(shownLock)return false;shownLock=true;}return true;}).map(([G,i])=>{const st=(p.bq||{})[G.id]||0;const lab=st===2?'보상 대기':st===1?'진행 중':bqUnlocked(p,i)?'맡을 수 있음':'잠김';
     return`<div class="qrow"><div><b>${G.name} · ${MOBS[G.boss].name} <span style="color:#b03a20;font-size:12px">적정 Lv${bossLv(G)}+</span></b><small>보상: ${accOf(p.cls,ACC_REWARD[G.id]).n}${!st&&!bqUnlocked(p,i)?` · ${G.name} 몬스터 의뢰를 모두 마치면 열림`:''}</small></div><span class="tag" style="color:${st===3?'#2f6b4f':st?'#b03a20':'#6b5638'}">${lab}</span></div>`;}).join('');
-  dlg(`<div class="qwin"><h2>퀘스트</h2><h3>진행 중</h3>${rows}<p class="sub">촌장 의뢰 진행도 ${Math.min(q.idx,QUESTS.length)}/${QUESTS.length}</p><p class="sub">사냥터마다 몬스터 의뢰를 마치면 이어서 그 사냥터 <b>보스방 보스</b> 의뢰가 나옵니다(보상: 장신구). 잡은 보스 ${GROUNDS.filter(G=>(p.bq||{})[G.id]===3).length}/${GROUNDS.length}</p></div>${CLOSE}`);$('dlgBox').scrollTop=0;}
+  dlg(`<div class="qwin"><h2>퀘스트</h2><h3>진행 중</h3>${rows}<p class="sub">촌장 의뢰 진행도 ${Math.min(q.idx,QUESTS.length)}/${QUESTS.length} · 연계 의뢰 ${(p.sqDone||[]).length}/${SIDEQ.length}</p><p class="sub">연계 의뢰: 사냥터마다 마을 사람들이 4단계로 이어서 부탁합니다. 머리 위 <b>!</b>는 새 부탁, <b>?</b>는 보상입니다.</p><p class="sub">사냥터마다 몬스터 의뢰를 마치면 이어서 그 사냥터 <b>보스방 보스</b> 의뢰가 나옵니다(보상: 장신구). 잡은 보스 ${GROUNDS.filter(G=>(p.bq||{})[G.id]===3).length}/${GROUNDS.length}</p></div>${CLOSE}`);$('dlgBox').scrollTop=0;}
 let mapTab='here';
 function showMap(tab){if(tab)mapTab=tab;dlgKind='map';const p=P;
   let body='';
