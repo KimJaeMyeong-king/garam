@@ -1396,7 +1396,8 @@ function drawHeldWeapon(cls,key,sc,o,sy){if(cls==='mage'||cls==='priest'){drawCa
   const[ihx,ihy]=I.H,[itx,ity]=I.T;const phi=Math.atan2(-(ity-ihy),itx-ihx),Li=Math.hypot(itx-ihx,ity-ihy);
   const glow=g>=4?GRADES[g].glow:(o.plus>=4?PLUSC[o.plus]:(g>=1?GRADES[g].glow:null));const ak=o.atk||0,ck=o.cast||0;
   wp.forEach(([hx,hy,tx,ty],i)=>{// 칼·단검은 내려뜨리지 않고 세워 듦
-    if(cls==='warrior'&&g<1){const L=Math.hypot(tx-hx,ty-hy);const sx=Math.sign(tx-hx)||1;tx=hx+sx*L*.06;ty=hy+L;}/* 전사 칼은 하늘로 곧게 세움 */
+    {const cV=+key.slice(-1);if(cls==='warrior'&&g>=1&&(cV===2||cV===3)&&!(ak>0&&ak<1))hx=cV===2?-25:25;}/* 전사 옆모습: 무기를 앞손 쪽 몸 가장자리에 세움 (몸 뒤로 그려 얼굴을 가리지 않음) */
+    if(cls==='warrior'&&g<1){const L=Math.hypot(tx-hx,ty-hy);const sx=Math.sign(tx-hx)||1;const cV=+key.slice(-1);if(!((cV===2||cV===3)&&!(ak>0&&ak<1))){tx=hx+sx*L*.06;ty=hy+L;}/* 옆모습 칼은 앞으로 내려 쥠 */}/* 전사 칼은 하늘로 곧게 세움 */
     const ax=hx*sc,ay=-hy*sc*sy;const th=Math.atan2(-(ty-hy)*sy,tx-hx);const Ls=Math.hypot(tx-hx,ty-hy)*sc*I.k*(WSC[cls]||1);const s=Ls/Li;
     const sg=(tx-hx)<0?1:-1;let d=0;
     // 전사가 위·아래를 보고 칠 때: 옆으로 휘두르지 않고 앞으로 곧게 내려찍음 (화면 쪽·안쪽으로 원근감)
@@ -1419,7 +1420,7 @@ function drawHeldWeapon(cls,key,sc,o,sy){if(cls==='mage'||cls==='priest'){drawCa
       sprDraw(ctx,ik,-IH[0]*sk,IH[1]*sk,100*sk,{fit:1,alpha:o.alpha,glow,blur:4,tint:g>=4?GRADES[g].glow:null});ctx.restore();return;}}
     // 전사 레어 이상은 창·언월도: 세워 들고, 칠 때 앞으로 내려찍음
     if(cls==='warrior'&&g>=1){const col=+key.slice(-1);const fs=col===2?-1:col===3?1:(hx<0?-1:1);const PH=[-14,36],PT=[44,97];
-      const phi2=Math.atan2(-(PT[1]-PH[1]),PT[0]-PH[0]),Li2=Math.hypot(PT[0]-PH[0],PT[1]-PH[1]);const Lp=104*sc*sy,s2=Lp/Li2;const base=-Math.PI/2+fs*.16;
+      const phi2=Math.atan2(-(PT[1]-PH[1]),PT[0]-PH[0]),Li2=Math.hypot(PT[0]-PH[0],PT[1]-PH[1]);const Lp=104*sc*sy,s2=Lp/Li2;const base=-Math.PI/2+fs*((col===2||col===3)&&!(ak>0&&ak<1)?.05:.16);
       let dd=0;if(ak>0&&ak<1){if(ak<.28)dd=-fs*.45*ease(ak/.28);else if(ak<.5){const t=(ak-.28)/.22;dd=-fs*.45+fs*2.15*(1-Math.pow(1-t,3));}else dd=fs*1.7*(1-ease((ak-.5)/.5));}
       const ang2=base+dd;
       if(ak>.28&&ak<.75){const fade=1-Math.max(0,(ak-.45)/.3);const col2=glow||'#fff1c8';const a0=base-fs*.45;const lo=Math.min(a0,ang2),hi=Math.max(a0,ang2);
@@ -1472,7 +1473,7 @@ function sprBox(sk){if(SPRBOX.has(sk))return SPRBOX.get(sk);let r=null;try{const
   if(r&&!r.face&&/_1(@[mf])?$/.test(sk)){const f=sprBox(sk.replace(/_1(@[mf])?$/,'_0$1'));if(f&&f.face)r.face={...f.face,cx:-f.face.cx*0+0};}
   if(r)SPRBOX.set(sk,r);return r;}
 /* 투구·신발 덮어 그리기 (gh_직업_단계_방향 / gs_직업_단계_방향). [투구 너비 = 얼굴 너비 배수, 투구 아래끝 = 얼굴 위에서 얼굴 높이의 몇 배 아래] */let ROGUE_HOOD=[1.25,.2],ROGUE_EYE=[.15,.55,1.05];const HELM_FIT={warrior:[1.7,.32],rogue:[1.65,.3],mage:[1.5,.22],priest:[2.9,.92,1.15]};
-/* 몸 그림에 이미 갓·투구·관이 있으면 투구를 덧씌우지 않음 (겹쳐 보여 어색함) */const helmBare=(cls,t)=>cls==='warrior'?t===0:cls==='mage'?t<=1:cls==='priest'?false:true;
+/* 몸 그림에 이미 갓·투구·관이 있으면 투구를 덧씌우지 않음 (겹쳐 보여 어색함) */const helmBare=(cls,t)=>cls==='rogue';/* 전사·주술사·도사는 갑옷 등급 그림의 머리 모양을 그대로 씀 (덧씌운 투구가 머리에 얹힌 듯 어색해서) */
 function drawGearOv(cls,col,sk,helm,shoes,sc,al,eyes){const b=(helm||shoes)?sprBox(sk):null;if(!b)return;
   if(shoes){const k=`gs_${cls}_${shoes}_${col}`;if(hasSpr(k)){const R=SPR[k];const w=Math.max(8,Math.min(b.fw*.92,34)),h=w*R[3]/R[2];sprDraw(ctx,k,b.fx*sc,-b.bot*sc+1,h*sc,{fit:1,alpha:al});}}
   const fk=sk.replace(/_(\d)(@[mf])?$/,'_0$2'),fb=sprBox(fk),ff=fb&&fb.face;/* 투구 크기·높이는 같은 단계 정면 얼굴 기준 */
@@ -1489,7 +1490,7 @@ function drawHeroSpr(cls,facing,cx,by,o){const col=HERO_COL[facing]||0;let gtier
   drawCastCircle(cls,cx,by,ck);
   ctx.save();ctx.translate(px,py);if(rot)ctx.rotate(rot);ctx.scale(sx,1);
   {const sk=o.sex&&hasSpr(key+'@'+o.sex)?key+'@'+o.sex:key;/* 남녀 그림 */const wo={wg:o.wg,plus:o.plus,atk:o.atk,cast:ck,alpha:al,seq:o.seq|0,rk:o.rk||null,sk:gtier>2?(o.sex&&hasSpr(wkey+'@'+o.sex)?wkey+'@'+o.sex:wkey):sk};const behind=(!melee&&col===1)||(cls==='warrior'&&(o.wg|0)>=1&&(col===2||col===3)&&!(ak>0&&ak<1));/* 전사 창·언월도 옆모습: 서 있을 땐 몸 뒤로 (얼굴을 가리지 않게) */const scw=H0/SPR_H;
-   if(behind){const wsh=cls==='warrior'?side*7:0;ctx.save();ctx.translate(wsh,0);drawHeldWeapon(cls,wkey,scw,wo,sy);ctx.restore();}
+   if(behind){const wsh=0;ctx.save();ctx.translate(wsh,0);drawHeldWeapon(cls,wkey,scw,wo,sy);ctx.restore();}
    const so={alpha:al,sy,tint:o.hurt?'#ffffff':null,glow:ck>0&&ck<1?(cls==='mage'?'#d0a0ff':'#fff0a0'):o.glow||null,blur:ck>0&&ck<1?14:6};const body=()=>{if(wk>0)drawSprWalk(ctx,sk,H0,so,Math.sin(o.walk*Math.PI)*(o.ss||1),!!side,.24);else sprDraw(ctx,sk,0,0,H0,so);drawGearOv(cls,col,sk,hoodOn||!helmBare(cls,gtier)?0:o.helm|0,o.shoes|0,scw,al,wk>0?null:()=>sprDraw(ctx,sk,0,0,H0,so));};body();wo.redraw=()=>{const g0=so.glow;so.glow=null;body();so.glow=g0;};
    drawHeldShield(cls,col,o.ac,scw,al);
    if(!behind)drawHeldWeapon(cls,wkey,scw,wo,sy);};ctx.restore();
