@@ -3462,7 +3462,9 @@ function tutEvent(kind,arg){const p=P;if(!p||p.tut==null||p.tut>=TUT.length)retu
   if(p.tut>=TUT.length){log('튜토리얼 완료! 이제 촌장 의뢰를 차례대로 이어 가세요. 5레벨이 되면 무예관 사범에게 직업을 고르고, 그다음 들개왕을 잡으러 갑니다. G는 길 안내입니다.','c-exp');fx('lvup',p.x,p.y,{});}
   else log(`튜토리얼 ${p.tut+1}/${TUT.length}: ${TUT[p.tut].t}`,'c-npc');save();}
 const mapDepth=id=>id==='town'?0:/-boss$/.test(id)?6:(MAPS[id].depth||1);
-function curNav(){const p=P;if(!p)return null;if(p.tut!=null&&p.tut<TUT.length)return TUT[p.tut].go||null;return p.nav||null;}
+/* 레벨이 오른 캐릭터(직업을 고를 레벨 이상이거나 첫 의뢰를 넘긴 경우)는 튜토리얼을 끝난 것으로 봄 — 튜토리얼 화살표가 늘 너른들 1굴로 끌고 가던 문제 */
+function tutDoneCheck(p){if(p&&p.tut!=null&&p.tut<TUT.length&&(p.lv>=JOB_LV||(p.quest&&p.quest.idx>0)||!p.commoner)){p.tut=TUT.length;p.tutN=0;}}
+function curNav(){const p=P;if(!p)return null;tutDoneCheck(p);if(p.tut!=null&&p.tut<TUT.length){const s=TUT[p.tut];if(s.ev==='map'&&s.arg==='field'){const Q=QUESTS[p.quest.idx];return Q&&p.quest.active?{map:qMap(Q)}:s.go;}return s.go||null;}return p.nav||null;}
 // 지금 맵에서 목적지로 가려면 어디로 가야 하는지 (출입구 또는 NPC 위치)
 function navPoint(nav){if(!nav||!MAPS[nav.map])return null;
   if(MAP.id===nav.map){if(nav.npc){const n=MAP.npcs.find(n=>n.id===nav.npc);return n?{x:n.x,y:n.y,label:n.name,final:1}:null;}return null;}
