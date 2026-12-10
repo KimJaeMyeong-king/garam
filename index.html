@@ -803,6 +803,11 @@ for(const c in SKILLS)SKILLS[c].forEach(s=>{if(s.preName)s.pre=SKILLS[c].findInd
 const PRE=[null,0,0,1,2,3,5,null,6];
 const MAXRANK=20;
 // 강화: 단계마다 위력 +5%, 10단계 「각성」 +12%, 20단계 「극의」 +20% — 특수 효과는 기술 성격마다 다름(SK_TRAIT)
+/* 기술 등급: 배우는 레벨이 높을수록(1→85) 0→1. 고급 기술일수록 특성·직업 보너스가 커짐 */const skT=s=>Math.max(0,Math.min(1,(((s&&s.lv)||1)-1)/84));
+const skTn=nm=>{for(const c in SKILLS){const s=SKILLS[c].find(x=>x.name===nm);if(s)return skT(s);}return 0;};
+/* 쓴 체력(마력) 1당 대상마다 더하는 피해 (단계 위력 배수를 곱함) */const SP_K={warrior:{single:2.2,line:2,aoe:1.8,screen:.8},rogue:{single:2.2,line:.9,aoe:.8,screen:.7},mage:{single:1.2,line:.9,aoe:.7,screen:.5},priest:{single:1,line:.8,aoe:.7,screen:.5}};
+/* 직업 색깔: 고급 기술일수록 잘하는 쪽 피해가 커짐 (전사 범위·도적 한 대상·주술사 범위·도사 고르게) */const ID_K={warrior:{aoe:.5,line:.5,screen:.35,single:.25},rogue:{single:.8,line:.2,aoe:.2,screen:.2},mage:{aoe:.5,screen:.5,line:.3,single:.3},priest:{single:.3,line:.3,aoe:.3,screen:.3}};
+/* 한 번 쓴 기술이 같은 적을 여러 번 때리면, 체력·마력 비례 피해는 첫 타에 온전히·나머지는 30%만 */const spF=m=>{if(!SKCTX)return 0;const h=SKCTX.hs||(SKCTX.hs=new Set());if(h.has(m))return .3;h.add(m);return 1;};
 const skPower=r=>{r=Math.max(1,r||1);return 1+.05*(r-1)+(r>=10?.12:0)+(r>=20?.2:0);};
 const SUPPORT=new Set(['정기전환','투지','살기','주력증폭','신력부','금강불괴','분신술','회생부','팔괘진','철갑기','광분','은신','마력순환','치유','수호부','금강부','기혈전환','내공순환']);
 // 버프 시간이 1.5배로 늘었으니 설명의 'N초간'도 맞춰 고침
@@ -834,7 +839,8 @@ const SK_GROW={
   화염폭풍:[['dot',1.2]],빙하시대:[['slow',150]],뇌신강림:[['stunCh',1.2]],천지개벽:[['exec',2]],주력증폭:[['buffPow',2]],
   치유:[['healUp',2.5]],부적술:[['mpBack',.4]],수호부:[['buffDur',3]],흡혼부:[['leech',.5]],천뢰부:[['chain',2.5]],금강부:[['buffPow',2]],천신강림:[['far',.3]],태을신뢰:[['stunCh',1.5]],
   회생부:[['healUp',2]],파사부:[['vuln',150]],팔괘진:[['buffDur',3]],만신강림:[['exec',2]],신력부:[['buffPow',2]],정기전환:[['cdr',2]]};
-const growOf=(name,k,r)=>{const e=(SK_GROW[name]||[]).find(x=>x[0]===k);return e?e[1]*Math.max(0,r||0):0;};
+const G_NOTIER=new Set(['rad','range','far','cdr']);/* 고급 기술일수록 고유 특성 효과가 최대 2배 */
+const growOf=(name,k,r)=>{const e=(SK_GROW[name]||[]).find(x=>x[0]===k);return e?e[1]*Math.max(0,r||0)*(G_NOTIER.has(k)?1:1+skTn(name)):0;};
 /* 지금 쓰는 기술의 특성 값 (단계 × 단계당 값) */const gv=k=>{if(!SKCTX||SKCTX.p!==P||!SKCTX.nm)return 0;return growOf(SKCTX.nm,k,SKCTX.r);};
 const gHas=k=>!!(SKCTX&&SKCTX.p===P&&SKCTX.nm&&(SK_GROW[SKCTX.nm]||[]).some(x=>x[0]===k));
 const fmtG=v=>(Math.round(v*10)/10).toString();
@@ -845,9 +851,9 @@ const GROW_TXT={leech:x=>`준 피해의 ${fmtG(x)}%만큼 체력 회복`,mpBack:
   dbl:x=>`${fmtG(x)}% 확률로 한 번 더 타격(60%)`,fear:x=>`공포: 맞은 적이 ${fmtG(1+x/1000)}초간 겁에 질려 달아나며 공격 못 함 (보스는 절반)`,cdr:x=>`재사용 대기 −${fmtG(x)}%`,buffDur:x=>`지속 시간 +${fmtG(x)}%`,buffPow:x=>`효과 +${fmtG(x)}%`,healUp:x=>`회복량 +${fmtG(x)}%`};
 function growTxt(name,r){return(SK_GROW[name]||[]).map(([k])=>GROW_TXT[k]?GROW_TXT[k](growOf(name,k,Math.max(1,r)),Math.max(1,r)):'').filter(Boolean).join(' · ');}
 const trOn=(t,r)=>false;/* 예전 종류별 특성은 기술별 특성(SK_GROW)으로 바뀜 */
-const trRad=()=>gHas('rad')?Math.floor(SKCTX.r/10):0;
+const trRad=()=>{if(!SKCTX||SKCTX.p!==P)return 0;let r=gHas('rad')?Math.floor(SKCTX.r/10):0;if(SKCTX.tr==='aoe'&&!SKCTX.sup){if(SKCTX.cls==='warrior')r+=Math.round(2*(SKCTX.t||0));else if(SKCTX.cls==='mage')r+=Math.floor(1.5*(SKCTX.t||0));}return r;};
 const trLine=()=>gHas('range')?Math.floor(SKCTX.r/4):0;
-/* 맞히기 전에 곱하는 배율 */function trMul(p,m){if(!SKCTX||p!==P)return 1;let k=1+gv('dmg')/100;if(SKCTX.ult)k*=buffMul(p,'ultMul');if(m.hp<m.maxHp*.4)k*=1+gv('exec')/100;return k;}
+/* 맞히기 전에 곱하는 배율 */function trMul(p,m){if(!SKCTX||p!==P)return 1;let k=1+gv('dmg')/100;k*=1+((ID_K[SKCTX.cls]||{})[SKCTX.tr]||0)*(SKCTX.t||0);if(SKCTX.ult)k*=buffMul(p,'ultMul');if(m.hp<m.maxHp*.4)k*=1+gv('exec')/100;return k;}
 /* 맞힌 뒤 효과: 기술별 특성 */function skSpecial(p,m,d){if(!SKCTX||!d||p!==P||SKCTX.chain)return d;let v;
   if((v=gv('leech')))healP(p,d*v/100);
   if((v=gv('mpBack')))p.mp=Math.min(p.maxMp,p.mp+d*v/100);
@@ -863,8 +869,11 @@ const trLine=()=>gHas('range')?Math.floor(SKCTX.r/4):0;
   if((v=gv('splash'))){SKCTX.chain=1;MAP.mobs.filter(o=>!o.dead&&o!==m&&Math.max(Math.abs(o.x-m.x),Math.abs(o.y-m.y))<=1).forEach(o=>damageMob(p,o,Math.max(1,Math.round(d*v/100)),'#ffe0a8',false));SKCTX.chain=0;}
   if((v=gv('chain'))){const o=MAP.mobs.filter(x=>!x.dead&&x!==m&&Math.max(Math.abs(x.x-m.x),Math.abs(x.y-m.y))<=3).sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0];if(o){SKCTX.chain=1;fx('bolt',o.x,o.y,{color:'#ffd0a0'});damageMob(p,o,Math.max(1,Math.round(d*v/100)),'#ffb36b',false);SKCTX.chain=0;}}
   return d;}
-function milestoneTxt(p,i,r){const s=SKILLS[p.cls][i];if(s.fixed||!SK_GROW[s.name])return'';const nx=Math.min(MAXRANK,Math.max(1,r+1));
-  return`<br><b style="color:#b8860b">고유 특성</b> ${r?growTxt(s.name,r):'(배우면 생김)'}${r<MAXRANK?`<br><span style="opacity:.75">다음 단계: ${growTxt(s.name,nx)}</span>`:''}<br><span style="opacity:.75">20단계: ${growTxt(s.name,MAXRANK)} · 10단계 위력 +12% · 20단계 위력 +20%</span>`;}
+function spTxt(p,s){if(SUPPORT.has(s.name)||s.dump||s.conv||s.hpCost)return'';const tr=SK_TRAIT[s.name];const K=(SP_K[p.cls]||{})[tr];if(!K)return'';const res=CLASSES[p.cls].phys?'체력':'마력';const t=skT(s);const id=Math.round(((ID_K[p.cls]||{})[tr]||0)*t*100);
+  const rad=tr==='aoe'?(p.cls==='warrior'?Math.round(2*t):p.cls==='mage'?Math.floor(1.5*t):0):0;
+  return`<br><b style="color:#b23a2b">${res} 소모 위력</b> 쓴 ${res} 1당 맞은 적마다 피해 +${K} × 기술 배율${t>0?`<br><b style="color:#7a4cc0">고급 기술</b> Lv${s.lv} 기술: 피해 +${id}%${rad?` · 범위 +${rad}칸`:''} · 고유 특성 효과 ×${(1+t).toFixed(2)}`:''}`;}
+function milestoneTxt(p,i,r){const s=SKILLS[p.cls][i];if(s.fixed||!SK_GROW[s.name])return spTxt(p,s);const nx=Math.min(MAXRANK,Math.max(1,r+1));
+  return`<br><b style="color:#b8860b">고유 특성</b> ${r?growTxt(s.name,r):'(배우면 생김)'}${r<MAXRANK?`<br><span style="opacity:.75">다음 단계: ${growTxt(s.name,nx)}</span>`:''}<br><span style="opacity:.75">20단계: ${growTxt(s.name,MAXRANK)} · 10단계 위력 +12% · 20단계 위력 +20%</span>${spTxt(p,s)}`;}
 /* 선행 기술 없음: 레벨만 되면 어떤 기술이든 배울 수 있음 (어떻게 찍느냐로 강함·조작이 달라짐) */const preOf=(p,i)=>null;
 const skRank=(p,i)=>(p.skills&&p.skills[i])||0;
 const skMp=(p,i,r)=>{const s=SKILLS[p.cls][i];r=Math.max(1,r==null?skRank(p,i):r);return Math.round(s.mp(p.lv)*Math.max(.4,1-.03*(r-1))*(1-(p.awkMp||0))*(1-(p.intMp||0))*buffMul(p,'mpMul'));};
@@ -872,8 +881,9 @@ const usesHp=p=>!!CLASSES[p.cls].phys;
 // 기술 소모: 전사는 체력(최대 체력의 11%, 전체기 17%)·도적은 체력(7%, 전체기 12%)과 적은 마력, 주술사·도사는 마력을 많이 씀(최대 마력의 8% 이상)
 function skCost(p,i,r){const s=SKILLS[p.cls][i];if(s.dump)return{t:s.dump,n:0,label:s.dump==='hp'?`현재 체력 ${s.pct*100}%`:'마력 전부'};if(s.conv)return{t:'mp',n:0};if(s.hpCost){const n=Math.max(1,Math.round(p.maxHp*Math.max(.2,s.hpCost-.005*((r==null?skRank(p,i):r)-1))));return{t:'hp',n,mp:0,label:`체력 ${n}`};}
   const sup=SUPPORT.has(s.name),base=skMp(p,i,r);
-  if(CLASSES[p.cls].phys&&!sup){const n=Math.max(1,Math.round(p.maxHp*(p.cls==='warrior'?(s.ult?.17:.11):(s.ult?.12:.07)))),mp=Math.max(0,Math.round(base*.2));return{t:'hp',n,mp,label:`체력 ${n}${mp?` · 마력 ${mp}`:''}`};}
-  if(!CLASSES[p.cls].phys&&!sup)return{t:'mp',n:Math.max(Math.round(base*1.25),Math.round(p.maxMp*.08))};return{t:"mp",n:Math.round(base*1.25)};}
+  const t=skT(s),uf=s.ult?1.5:1;/* 일정량 + 최대치의 %: 고급 기술일수록 더 씀 */
+  if(CLASSES[p.cls].phys&&!sup){const w=p.cls==='warrior';const n=Math.max(1,Math.round(((w?3:2)*p.lv+p.maxHp*(w?.08+.06*t:.05+.05*t))*uf)),mp=w?0:Math.max(0,Math.round(base*.2));return{t:'hp',n,mp,label:`체력 ${n}${mp?` · 마력 ${mp}`:''}`};}
+  if(!CLASSES[p.cls].phys&&!sup)return{t:'mp',n:Math.max(Math.round(base*1.25),Math.round((2*p.lv+p.maxMp*(.06+.06*t))*uf))};return{t:"mp",n:Math.round(base*1.25)};}
 const costTxt=c=>c.label||(c.n?`마력 ${c.n}`:'소모 없음');
 const dumpReady=(p,s)=>s.dump==='hp'?p.hp>=p.maxHp*.3:p.mp>=p.maxMp*.5;
 function rankMul(p,s){const i=SKILLS[p.cls].indexOf(s);return skPower(skRank(p,i));}
@@ -1783,15 +1793,15 @@ function distFx(p,m){if(gHas('far')&&SKCTX.r>=20)return{hit:1,mul:1};const far=M
 function missMob(p,m){m.aggro=true;p.lastCombat=NOW;floatText(m.x,m.y,'빗나감','#c8c8c8',12);sfx('evade');return 0;}
 const hitPhysA=(p,m,mult,o)=>hitPhys(p,m,mult,{...(o||{}),area:1});
 const hitMagA=(p,m,mult,color,extra)=>hitMag(p,m,mult,color,extra,{area:1});
-function hitPhys(p,m,mult,o){o=o||{};if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX&&!o.basic)mult*=trMul(p,m);if(SKCTX&&!o.basic)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const c=CLASSES[p.cls];const df=distFx(p,m);const sure=o.area||p.shadowStrike||(p.stealthStrike&&hasBuff(p,'stealth'));
+function hitPhys(p,m,mult,o){o=o||{};const m0=mult||1;if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX&&!o.basic)mult*=trMul(p,m);if(SKCTX&&!o.basic)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const c=CLASSES[p.cls];const df=distFx(p,m);const sure=o.area||p.shadowStrike||(p.stealthStrike&&hasBuff(p,'stealth'));
   if(!sure&&Math.random()>df.hit){if(!o.light)breakStealth(p);return missMob(p,m);}
   let crit=o.forceCrit||Math.random()<p.crit+buffSum(p,'critAdd')+gv('crit')/100;
   if(!o.light){if(p.stealthStrike&&hasBuff(p,'stealth')){crit=true;mult*=3;p.stealthStrike=false;}breakStealth(p);
   if(p.shadowStrike){crit=true;mult*=2;p.shadowStrike=false;}}
-  /* 전사: 기술에 쓴 체력만큼 위력이 더해짐 (한 대상 ×1.3 · 일직선 ×1.0 · 범위 ×.8 · 전체 화면 ×.6, 위력 배수와 곱함) */const hpX=(!o.basic&&SKCTX&&SKCTX.hpN)?SKCTX.hpN*({single:1.3,line:1,aoe:.8,screen:.6}[SKCTX.tr]||.8):0;
-  let d=(o.basic?pAtk(p):skBasePhys(p))*(o.basic?1:SK_DMG)*mult*df.mul*rand(.9,1.1)+((o.extra||0)+hpX)*mult*df.mul;if(crit)d*=p.critMul||c.critMul;d=Math.max(1,Math.round(d-m.def*.5));sfx(crit?'crit':'hit');
+  /* 전사: 기술에 쓴 체력만큼 위력이 더해짐 (한 대상 ×1.3 · 일직선 ×1.0 · 범위 ×.8 · 전체 화면 ×.6, 위력 배수와 곱함) */const hpX=(!o.basic&&SKCTX&&SKCTX.hpN)?SKCTX.hpN*((SP_K[p.cls]||{})[SKCTX.tr]||1.5)*spF(m):0;/* 쓴 체력 1당 대상마다 피해 (단계 위력·특성 배수 곱함) */
+  let d=(o.basic?pAtk(p):skBasePhys(p))*(o.basic?1:SK_DMG)*mult*df.mul*rand(.9,1.1)+(o.extra||0)*mult*df.mul+hpX*mult*df.mul;if(crit)d*=p.critMul||c.critMul;d=Math.max(1,Math.round(d-m.def*.5));sfx(crit?'crit':'hit');
   sparks(m.x,m.y,crit?'#ffe46a':'#fff4d8',crit?12:6,crit);if(crit)shake(4,130);return skSpecial(p,m,damageMob(p,m,d,crit?'#ffe04a':'#ffffff',crit));}
-function hitMag(p,m,mult,color,extra,o){breakStealth(p);if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX)mult*=trMul(p,m);if(SKCTX)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const df=distFx(p,m);if(!(o&&o.area)&&Math.random()>df.hit)return missMob(p,m);const sk=!!SKCTX;const d=Math.max(1,Math.round(((sk?skBaseMag(p):p.baseMag*buffMul(p,'atkMul'))*(sk?SK_DMG:1)+(extra||0))*mult*df.mul*rand(.92,1.08)-m.def*.3));sfx('magic');return skSpecial(p,m,damageMob(p,m,d,color||'#cfe0ff',false));}
+function hitMag(p,m,mult,color,extra,o){breakStealth(p);const m0=mult||1;if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX)mult*=trMul(p,m);if(SKCTX)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const df=distFx(p,m);if(!(o&&o.area)&&Math.random()>df.hit)return missMob(p,m);const sk=!!SKCTX;const d=Math.max(1,Math.round(((sk?skBaseMag(p):p.baseMag*buffMul(p,'atkMul'))*(sk?SK_DMG:1)+(extra||0))*mult*df.mul*rand(.92,1.08)+(sk&&SKCTX.mpN?SKCTX.mpN*((SP_K[p.cls]||{})[SKCTX.tr]||1)*spF(m)*mult*df.mul:0)-m.def*.3));sfx('magic');return skSpecial(p,m,damageMob(p,m,d,color||'#cfe0ff',false));}
 // 나보다 레벨이 높은 몬스터: 6레벨부터 주는 피해가 줄고, 10레벨 이상 높으면 피해 25%만 들어가고 몬스터가 더 아프게 때림 (광렙 방지)
 const upGap=(p,m)=>(p.lv||1)>=MAXLV?0:(m.lv||1)-(p.lv||1);/* 99레벨은 레벨 차이 불이익 없음 */const upDmgMul=g=>g>=10?.25:g>5?1-.1*(g-5):1;
 /* 직업 밸런스(자동 사냥 시험으로 맞춤): 주는 피해 배수 *//* 초반 주술사·도사 보정: 낮은 레벨일수록 피해가 커지고 40레벨에서 없어짐 */let CASTER_EARLY=.9;const casterEarly=p=>(p.cls==='mage'||p.cls==='priest')?1+CASTER_EARLY*Math.max(0,Math.min(1,(40-p.lv)/25)):1;
@@ -1859,7 +1869,7 @@ function die(p){p.hp=0;p.dead=true;p.mv=null;p.peakLv=Math.max(p.peakLv||0,p.lv)
 // ================= 행동 =================
 function useSkill(i){const p=P;if(!p||p.dead||uiOpen())return;if(buffSum(p,'stun')){floatText(p.x,p.y-1,'기절 중','#ffe066',12);return;}const s=SKILLS[p.cls][i];if(!s)return;if(skRank(p,i)<1){log(`[${s.name}]은(는) 아직 배우지 않았습니다. 성장 창(K)에서 배우세요.`,'c-warn');return;}
   if(NOW<p.cds[i])return;const cost=skCost(p,i);if(s.dump){if(!dumpReady(p,s)){log(s.dump==='hp'?'체력이 최대치의 30% 이상일 때 쓸 수 있습니다.':'마력이 최대치의 50% 이상일 때 쓸 수 있습니다.','c-warn');return;}}else if(cost.t==='hp'){if(p.hp<=cost.n+1){log('체력이 부족합니다.','c-warn');return;}if(p.mp<(cost.mp||0)){log('마력이 부족합니다.','c-warn');return;}}else if(p.mp<cost.n){log('마력이 부족합니다.','c-warn');return;}
-  const rk=skRank(p,i);const hpN=(p.cls==='warrior'&&cost.t==='hp'&&!s.dump&&!SUPPORT.has(s.name))?cost.n:0;SKCTX={hpN,nm:s.name,ult:!!(s.ult||s.dump),i,r:rk,pw:skPower(rk),cls:p.cls,el:SKILL_EL[s.name]||null,sup:SUPPORT.has(s.name),fin:!!s.dump,tr:SK_TRAIT[s.name]||null,p};let ok=false,whiff=false;SFX_MUTE=!!SKILL_SND[s.name];try{ok=s.run(p);whiff=!!(SKCTX&&SKCTX.whiff);}finally{SKCTX=null;SFX_MUTE=false;}if(ok)skillSound(s.name);
+  const rk=skRank(p,i);const atkSk=!s.dump&&!s.conv&&!s.hpCost&&!SUPPORT.has(s.name);const hpN=(atkSk&&cost.t==='hp')?cost.n:0,mpN=(atkSk&&cost.t==='mp')?cost.n:0;SKCTX={hpN,mpN,t:skT(s),nm:s.name,ult:!!(s.ult||s.dump),i,r:rk,pw:skPower(rk),cls:p.cls,el:SKILL_EL[s.name]||null,sup:SUPPORT.has(s.name),fin:!!s.dump,tr:SK_TRAIT[s.name]||null,p};let ok=false,whiff=false;SFX_MUTE=!!SKILL_SND[s.name];try{ok=s.run(p);whiff=!!(SKCTX&&SKCTX.whiff);}finally{SKCTX=null;SFX_MUTE=false;}if(ok)skillSound(s.name);
   /* 헛방(대상 없음)이면 체력·마력을 쓰지 않고 재사용 시간만 돎 */
   if(ok){if(!whiff){if(cost.t==='hp'){p.hp=Math.max(1,p.hp-cost.n);p.mp-=(cost.mp||0);floatText(p.x,p.y-.6,'-'+cost.n,'#ff8a7a',11);}else p.mp-=cost.n;}p.cds[i]=NOW+skCd(p,i);if(rk>=20&&!SUPPORT.has(s.name)&&(p.cls==='rogue'||p.cls==='priest')&&Math.random()<.5){p.cds[i]=NOW+300;floatText(p.x,p.y-1,p.cls==='rogue'?'연환!':'신통!','#ffe28a',15);if(p.cls==='priest')p.mp=Math.min(p.maxMp,p.mp+p.maxMp*.05);}p.lastCombat=NOW;cancelRecall();if(s.ult)floatText(p.x,p.y-1,s.name,'#ffd23a',18);}}
 function useSlot(k){if(!P||P.dead||uiOpen())return;selEnd();const i=P.slots[k];if(i==null){log(`${k>=10?'쉬프트+':''}${(k%10+1)%10}번 칸이 비어 있습니다. 성장 창(K)에서 기술을 놓으세요.`,'c-sys');return;}useSkill(i);}
@@ -2286,7 +2296,8 @@ function raidGo(i){const p=P,R=RAIDS[i];if(!p||!R||p.lv<MAXLV)return;if(raidLeft
 function raidClear(m){const p=P,R=RAIDS[m.raid-1];m.cleared=1;sfx('grade');fx('lvup',p.x,p.y,{});shake(8,500);
   const g=200000*(m.raid);p.gold+=g;log(`🏆 레이드 성공! ${R.name}을(를) 쓰러뜨렸습니다. 엽전 ${g.toLocaleString()}냥`,'c-ore');
   addItem(p,'천룡린',2+m.raid);addItem(p,'화정석',4+m.raid);log(`  · 천룡린 ${2+m.raid}개 · 화정석 ${4+m.raid}개`,'c-ore');topGem(p,2+m.raid,true);
-  addItem(p,'천룡린',1);log('  · 천룡린 1개 더','c-ore');{const rx=[30e6,50e6,80e6][m.raid-1]||30e6;gainExp(p,rx);log(`  · 경험치 +${rx.toLocaleString()}`,'c-ore');}dailyProg(p,'raid');save();}
+  addItem(p,'천룡린',1);log('  · 천룡린 1개 더','c-ore');{const rx=[30e6,50e6,80e6][m.raid-1]||30e6;gainExp(p,rx);log(`  · 경험치 +${rx.toLocaleString()}`,'c-ore');}dailyProg(p,'raid');save();
+  log('5초 뒤 마을로 돌아갑니다. 떨어진 전리품은 자동으로 챙깁니다.','c-sys');setTimeout(()=>{if(!P||P.dead||MAP!==m)return;[...m.drops].forEach(d=>pickupAt(d.x,d.y));enterMap('town',...TOWN_SPAWN,true);log('레이드를 마치고 마을로 돌아왔습니다.','c-sys');save();},5000);}
 function specialCheck(){const m=MAP;if(!m||!m.special||m.cleared||!P||P.dead)return;if(m.mobs.some(o=>!o.dead&&!o.summoned))return;if(m.tower)towerClear(m);else if(m.raid)raidClear(m);}
 /* ---- 만렙 일일 의뢰: 날마다 바뀜. 셋 다 하면 복주머니 ---- */
 const DAILY_MOBS=['cheonbyeong','wguard','cheonnyeo','magwi','btiger','skgeneral','gturtle','seasnake','pirate','ctiger','tgob','seonnyeo'].filter(k=>MOBS[k]);
@@ -2916,7 +2927,7 @@ function render(){
   drawFx();drawParts();
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],k=(NOW-f.t0)/f.dur;if(k>=1){floats.splice(i,1);continue;}const sc=k<.12?1.7-k/.12*.7:1;const yy=f.y-easeOut(k)*26;const xx=f.x+f.vx*k;
     ctx.save();ctx.globalAlpha=k>.7?1-(k-.7)/.3:1;ctx.translate(xx,yy);ctx.scale(sc,sc);ctx.font=`bold ${f.size}px "Gowun Batang",serif`;ctx.textAlign='center';ctx.lineWidth=3.2;ctx.strokeStyle='rgba(20,12,6,.9)';ctx.strokeText(f.text,0,0);ctx.fillStyle=f.color;ctx.fillText(f.text,0,0);ctx.restore();}
-  const litF=(()=>{if(!P)return 0;const lv=m.lv?m.lv[1]:mapMinLv(m.id);const g=P.lv-(lv||P.lv);return Math.max(0,Math.min(1,(g-5)/15));})();/* 나보다 5레벨 넘게 낮은 곳부터 밝아져 20레벨 차이면 거의 환함 */
+  const litF=(()=>{if(!P)return 0;if(m.tower)return 1;/* 천상탑은 늘 밝게 */const lv=m.lv?m.lv[1]:mapMinLv(m.id);const g=P.lv-(lv||P.lv);return Math.max(0,Math.min(1,(g-5)/15));})();/* 나보다 5레벨 넘게 낮은 곳부터 밝아져 20레벨 차이면 거의 환함 */
   if(litF<1&&m.depth>=2&&m.ground!==T.CAVE&&m.ground!==T.GLOOM&&m.ground!==T.ABYSS){ctx.setTransform(1,0,0,1,0,0);const px=((prx*TS+16)-camX)*s,py=((pry*TS+16)-camY)*s;const g=ctx.createRadialGradient(px,py,90*s,px,py,340*s);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(8,6,14,${(.12+.1*m.depth)*(1-litF)})`);ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);}
   if(litF<1&&(m.ground===T.CAVE||m.ground===T.GLOOM||m.ground===T.ABYSS)){ctx.setTransform(1,0,0,1,0,0);const px=((prx*TS+16)-camX)*s,py=((pry*TS+16)-camY)*s;const g=ctx.createRadialGradient(px,py,(60+200*litF)*s,px,py,(300+300*litF)*s);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(5,3,10,${.78*(1-litF*.9)})`);ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);}
   if(m.ground===T.SNOW){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<70;i++){const x=((hash(i,1,5)*W+NOW*.02*(1+hash(i,2,5)))%W)*DPR,y=((hash(i,3,5)*H+NOW*.05*(1+hash(i,4,5)))%H)*DPR;ctx.beginPath();ctx.arc(x,y,(1+hash(i,6,5)*1.5)*DPR,0,7);ctx.fill();}}
