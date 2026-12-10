@@ -2267,7 +2267,7 @@ function towerClear(m){const p=P,f=m.tower;m.cleared=1;p.towerBest=Math.max(p.to
   st(m,13,2,T.CAVEIN);st(m,14,2,T.CAVEIN);st(m,12,2,T.ROCK);st(m,15,2,T.ROCK);m.portals.push({x:13,y:2,w:2,h:1,to:'tower',tx:BR.ax,ty:BR.ay,tower:1});m.cache=null;prerender(m);
   log(`위쪽(북쪽) 계단으로 ${f+1}층에 오를 수 있습니다. 아래 돌문은 마을로 나갑니다.`,'c-sys');save();}
 /* ---- 레이드 보스: 하루 2번씩, 7분 안에 쓰러뜨려야 함 ---- */
-const RAIDS=[{boss:'bluedragon',L:110,hp:2.4,name:'각성한 청룡',desc:'바다 밑 검은 돌의 원한을 삼킨 청룡'},{boss:'demonking',L:120,hp:2.3,name:'각성한 마왕',desc:'마계의 문을 다시 열려는 마왕의 넋'},{boss:'guardian',L:130,hp:2.2,name:'각성한 수호신장',desc:'하늘 사다리를 끝까지 막아서는 수호신장'}];
+const RAIDS=[{boss:'bluedragon',L:110,hp:2.4,pow:10000,name:'각성한 청룡',desc:'바다 밑 검은 돌의 원한을 삼킨 청룡'},{boss:'demonking',L:120,hp:2.3,pow:13000,name:'각성한 마왕',desc:'마계의 문을 다시 열려는 마왕의 넋'},{boss:'guardian',L:130,hp:2.2,pow:16000,name:'각성한 수호신장',desc:'하늘 사다리를 끝까지 막아서는 수호신장'}];
 const RAID_DAY=2,RAID_MS=420000;
 const raidLeft=(p,i)=>{const d=p.raidD;return RAID_DAY-((d&&d.day===dayKey()&&d.n&&d.n[i])||0);};
 function raidGo(i){const p=P,R=RAIDS[i];if(!p||!R||p.lv<MAXLV)return;if(raidLeft(p,i)<1){log('오늘 도전 횟수를 다 썼습니다. 내일 다시 오세요.','c-warn');return;}
@@ -2293,7 +2293,7 @@ function dailyProg(p,t,mob){if(!p||p.lv<MAXLV)return;const D=dailyGet(p);D.q.for
 function endHtml(p){const D=dailyGet(p),b=p.towerBest||0,cont=Math.max(1,Math.floor(b/10)*10+1);
   return`<h3>만렙 수련장</h3><p class="sub">99레벨만 들어갈 수 있습니다. 쓰러지면 마을에서 깨어납니다.</p>
   <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><button class="b" data-end="t1">1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}">${cont}층부터</button>`:''}</span></div>
-  ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
+  ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 권장 전투력 <b>${R.pow.toLocaleString()}</b> (내 전투력 ${cpow(p).toLocaleString()} → 봉인 실패 즉사 확률 ${Math.round(Math.max(.05,Math.min(.9,.5-(cpow(p)/R.pow-1)*1.2))*100)}%) · 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
   <div class="shoprow"><div style="flex:1"><b>📜 오늘의 만렙 일일 의뢰</b><small>${D.q.map((q,i)=>`${D.got[i]?'✔':'·'} ${dailyTxt(q)} (${Math.min(q.c,q.n)}/${q.n})`).join('<br>')}<br>하나마다 수련 경험치 ${DAILY_EXP.toLocaleString()}·엽전 10만·옥 2개, 셋 다 하면 복주머니. 날마다 바뀝니다.</small></div></div>`;}
 // 만렙 수련: 99레벨부터 모은 경험치로 스탯·스킬 포인트를 산다
 const buyStatCost=p=>150000;/* 스탯은 늘 같은 값 */
@@ -2512,7 +2512,11 @@ const bigFail=m=>{const i=bIdx(m);return i<2?.5:i<4?.7:i<8?.9:1;};
 const BIG_TH=m=>bIdx(m)<2?[.66,.33]:[.75,.5,.25];
 const BIG_NAME={seq:'봉인 진법',brk:'기 모으기',safe:'멸살의 일격'};
 const mkTiles=f=>{const tl=[];const add=(x,y)=>{if(x>=0&&y>=0&&x<MAP.w&&y<MAP.h&&!SOLID.has(gt(MAP,x,y)))tl.push([x,y]);};f(add);return tl;};
-function bigHit(m,frac,what){const p=P;if(!p||p.dead)return;if(frac>=1){floatText(p.x,p.y-1,'즉사!','#ff3a3a',22);shake(14,700);fx('burst',p.x,p.y,{r:2,color:'#ff2a2a',fill:1});log(`${m.d.name}의 ${what}! 한 방에 쓰러졌습니다.`,'c-warn');p.hp=0;die(p);return;}
+/* 큰 기술 실패 즉사는 확률로: 일반 보스는 레벨 차이, 레이드는 전투력 차이로 정함 (5%~90%) */
+function killChance(m,p){if(MAP&&MAP.raid){const R=RAIDS[MAP.raid-1],r=cpow(p)/Math.max(1,R.pow);return{c:Math.max(.05,Math.min(.9,.5-(r-1)*1.2)),why:`전투력 ${cpow(p).toLocaleString()} / 권장 ${R.pow.toLocaleString()}`};}
+  const gap=(m.lv||1)-p.lv;return{c:Math.max(.05,Math.min(.9,.5+gap*.05)),why:gap>0?`보스가 ${gap}레벨 높음`:gap<0?`내가 ${-gap}레벨 높음`:'같은 레벨'};}
+function bigHit(m,frac,what){const p=P;if(!p||p.dead)return;if(frac>=1){const K=killChance(m,p);if(Math.random()>=K.c){const d=Math.min(Math.ceil(p.hp)-1,Math.round(p.maxHp*.6));p.hp-=Math.max(0,d);p.lastCombat=NOW;p.hitT=NOW;floatText(p.x,p.y-1,'버텼다!','#ffd23a',20);floatText(p.x,p.y,String(Math.max(0,d)),'#ff3a3a',20);shake(12,600);sfx('hurt');fx('burst',p.x,p.y,{r:2,color:'#ff2a2a',fill:1});log(`${m.d.name}의 ${what}! 즉사 확률 ${Math.round(K.c*100)}%(${K.why})를 버텨 냈습니다. 체력이 크게 깎였습니다.`,'c-warn');return;}
+    log(`즉사 확률 ${Math.round(K.c*100)}% (${K.why})`,'c-warn');floatText(p.x,p.y-1,'즉사!','#ff3a3a',22);shake(14,700);fx('burst',p.x,p.y,{r:2,color:'#ff2a2a',fill:1});log(`${m.d.name}의 ${what}! 한 방에 쓰러졌습니다.`,'c-warn');p.hp=0;die(p);return;}
   const d=Math.round(p.maxHp*frac);p.hp-=d;p.lastCombat=NOW;p.hitT=NOW;floatText(p.x,p.y,String(d),'#ff3a3a',22);shake(12,600);sfx('hurt');fx('burst',p.x,p.y,{r:2,color:'#ff2a2a',fill:1});log(`${m.d.name}의 ${what}! 체력 ${Math.round(frac*100)}%를 잃었습니다.`,'c-warn');if(p.hp<=0)die(p);}
 function bigWin(m,txt){const cut=Math.round(m.maxHp*.2);m.hp-=cut;m.hitT=NOW;m.myHitT=NOW;floatText(m.x,m.y,'-'+cut,'#ffe066',22);m.groggy=NOW+4500;m.stunUntil=NOW+4500;m.cast=null;
   bossBanner(txt,`${m.d.name} 체력 −20% · 4.5초 동안 무방비 (받는 피해 +30%)`);log(`${txt} ${m.d.name}의 체력이 20% 깎이고 잠시 무방비가 됩니다!`,'c-ore');sfx('grade');shake(8,500);fx('pillar',m.x,m.y,{color:'#ffe066'});
