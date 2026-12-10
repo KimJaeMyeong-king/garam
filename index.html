@@ -2252,11 +2252,16 @@ function buildSpecial(id,name,G,depth,spawns,lv){const m=newMap(id,name,BR.w,BR.
 /* ---- 무한 탑: 층마다 강해지고, 다 잡으면 위층 계단이 열림. 10층마다 수문장(보스) ---- */
 const TOWER_G=['heaven','abyss','cloud','sea','hell','volcano','snow','cave'];
 const towerTarget=f=>95+f;/* 층 몬스터 레벨 */
-function towerGo(f){const p=P;if(!p||p.lv<MAXLV)return;f=Math.max(1,f|0);const G=GROUNDS.find(g=>g.id===TOWER_G[Math.floor((f-1)/10)%TOWER_G.length]);
-  const types=G.spawns.map(s=>s.type),top=Math.min(...types.map(t=>MOBS[t].lv)),boss=f%10===0,L=towerTarget(f);
-  const n=boss?4:Math.min(16,8+Math.floor(f/5));const spawns=boss?[{type:G.boss,n:1,at:[BR.bx,BR.by]},...types.slice(0,2).map(t=>({type:t,n:2}))]:types.map((t,i)=>({type:t,n:Math.ceil(n/types.length)}));
+/* 층마다 다른 몬스터: 모든 사냥터에서 층 번호로 3곳을 골라 섞고, 수문장도 층마다 바뀜. 레벨은 층에 맞춰 다시 맞춤 */
+const towerPick=f=>{const gs=GROUNDS.filter(g=>g.spawns&&g.spawns.length);let r=(f*2654435761)>>>0;const rnd=()=>{r^=r<<13;r>>>=0;r^=r>>>17;r^=r<<5;r>>>=0;return r/4294967296;};const ord=gs.map(g=>[rnd(),g]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const pick=ord.slice(0,3);const types=[];pick.forEach(g=>{const ts=g.spawns.map(s=>s.type).filter(t=>MOBS[t]&&!MOBS[t].mid&&!MOBS[t].boss);const a=ts[Math.floor(rnd()*ts.length)],b=ts[Math.floor(rnd()*ts.length)];[a,b].forEach(t=>{if(t&&!types.includes(t))types.push(t);});});
+  const bs=gs.map(g=>g.boss).filter(b=>b&&MOBS[b]);return{G:pick[0],types,boss:bs[(Math.floor(f/10)-1+bs.length*9)%bs.length]};};
+function towerGo(f){const p=P;if(!p||p.lv<MAXLV)return;f=Math.max(1,f|0);const TP=towerPick(f),G=TP.G;
+  const types=TP.types,top=Math.min(...types.map(t=>MOBS[t].lv)),boss=f%10===0,L=towerTarget(f);
+  const n=boss?4:Math.min(16,8+Math.floor(f/5));const spawns=boss?[{type:TP.boss,n:1,at:[BR.bx,BR.by]},...types.slice(0,2).map(t=>({type:t,n:2}))]:types.map((t,i)=>({type:t,n:Math.max(1,Math.round(n/types.length))}));
   const m=buildSpecial('tower',`천상탑 ${f}층${boss?' · 수문장':''}`,G,L-top+1,spawns,[L,L]);m.tower=f;p.towerF=f;
-  enterMap('tower',BR.ax,BR.ay,true);const k=1+.05*f,ka=1+.03*f;
+  enterMap('tower',BR.ax,BR.ay,true);/* 사냥터마다 원래 레벨이 달라 층 레벨에 맞게 다시 만듦 */m.mobs=m.mobs.map(o=>{const dp=Math.max(1,L-MOBS[o.type].lv+1);if(dp===m.depth)return o;const q=makeMob(o.type,o.x,o.y,o.d.boss?[o.x,o.y]:null,dp);return q||o;});
+  /* 수문장은 어느 사냥터 보스든 같은 층의 천계 보스만큼 강하게 */{const hb=GROUNDS.find(g=>g.id==='heaven').boss;m.mobs.forEach(o=>{if(!o.d.boss||o.type===hb)return;const ref=makeMob(hb,o.x,o.y,[o.x,o.y],Math.max(1,L-MOBS[hb].lv+1));if(ref){o.maxHp=o.hp=Math.max(o.maxHp,ref.maxHp);o.atk=Math.max(o.atk,ref.atk);o.def=Math.max(o.def||0,ref.def||0);}});}const k=1+.05*f,ka=1+.03*f;
   m.mobs.forEach(o=>{o.maxHp=o.hp=Math.round(o.maxHp*k*(o.d.boss?.8:1));o.atk*=ka;if(o.d.boss)o.d={...o.d,name:`${f}층 수문장 ${o.d.name}`};});
   sfx('portal');log(`🗼 천상탑 ${f}층 (몬스터 Lv${L}). 모두 쓰러뜨리면 위층 계단이 열립니다.${boss?' 이 층은 수문장이 지킵니다!':''}`,'c-warn');}
 function towerClear(m){const p=P,f=m.tower;m.cleared=1;p.towerBest=Math.max(p.towerBest||0,f);{const tx=500000*f*(f%10===0?3:1);gainExp(p,tx);log(`🗼 층 돌파 경험치 +${tx.toLocaleString()}`,'c-ore');}
