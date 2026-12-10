@@ -642,7 +642,7 @@ async function nameTaken(nm){nm=String(nm||'').trim();if(!nm)return false;const 
 const PVP_EDGE={warrior:{mage:1.2,rogue:.85},rogue:{warrior:1.2,mage:.85},mage:{rogue:1.2,warrior:.85},priest:{}};
 const pvpMul=(a,b)=>(PVP_EDGE[a]&&PVP_EDGE[a][b])||1;
 const CLASSES={
-  warrior:{name:'전사',desc:'두꺼운 체력과 방어로 버티는 근접 직업. 기술은 체력·힘이 높을수록 강하고, 필살기 혈풍참은 체력을 깎아 휘두릅니다. 기본 공격이 옆의 적까지 베어 여럿을 한꺼번에 상대하는 데 강합니다.',
+  warrior:{name:'전사',desc:'두꺼운 체력과 방어로 버티는 근접 직업. 기술은 체력·힘이 높을수록 강하고, 모든 공격 기술이 체력을 크게 깎는 대신, 깎은 체력만큼 위력이 더해집니다. 필살기 혈풍참은 체력을 60%나 깎아 휘두릅니다. 기본 공격이 옆의 적까지 베어 여럿을 한꺼번에 상대하는 데 강합니다.',
     hp:[110,24],mp:[20,4],atk:[11,2.4],mag:[2,.4],def:[5,1.4],aspd:700,crit:.05,critMul:1.5,evade:0,move:170,mpRegen:1,phys:true,rate:{체력:5,공격:4,방어:5,속도:2,마력:1}},
   rogue:{name:'도적',desc:'빠른 손놀림과 높은 치명타·회피. 몸은 가벼운 만큼 맞으면 약합니다. 기술은 민첩·체력이 높을수록 강하고, 필살기 혈영섬은 체력을 깎아 찌릅니다. 적 하나와 맞붙는 1:1과 보스전에 가장 강합니다.',
     hp:[83,16.7],mp:[30,6],atk:[8,1.75],mag:[2,.4],def:[2.2,.65],aspd:500,crit:.22,critMul:1.8,evade:.12,move:182,mpRegen:1,phys:true,rate:{체력:2,공격:5,방어:2,속도:5,마력:2}}/* 도적: 체력·방어를 낮춰 빠른 대신 약한 몸 */,
@@ -720,8 +720,8 @@ const SKILLS0={
     {name:'광분',lv:20,mp:L=>20+.5*L,cd:45000,desc:'15초간 공격 속도 +50%, 치명타 +15%, 기본 공격 번짐이 주변 2칸까지 넓어집니다.',run:p=>{addBuff(p,'광분',15000,{aspdMul:.66,critAdd:.15});fx('burst',p.x,p.y,{r:1,color:'#ff5a3a'});sfx('buff');return true;}},
     {name:'천지진동',lv:28,ult:1,mp:L=>40+1.2*L,cd:30000,desc:`【전체 화면】 화면 안의 모든 적에게 300% 피해. 체력·힘이 높을수록 강해집니다.`,run:p=>{fx('flash',p.x,p.y,{color:'#ffcf6a'});sfx('quake');sfx('ult');shake(9,600);fx('quake',p.x,p.y,{});allMobs(p).forEach((m,i)=>later(80+i*25,()=>{if(!m.dead){hitPhysA(p,m,3.0,{extra:ultStat(p)});}}));return true;}},
     {name:'기혈전환',lv:1,conv:3,mp:L=>0,cd:6000,desc:'마력을 최대치의 60%까지 써서, 쓴 마력의 3배(단계마다 +10%)만큼 체력을 회복합니다.',run:p=>convertMp(p)},
-    {name:'혈풍참',lv:30,pre:6,dump:'hp',pct:.5,ult:1,mp:L=>0,cd:40000,desc:`【필살기】 현재 체력의 절반을 깎아 주변 3칸을 베어 냅니다. 깎은 체력×1.6 + (기술 공격+체력·힘)×2.5 피해, 1.5초 기절. 체력 30% 이상일 때.`,run:p=>{const spent=Math.floor(p.hp*.5);p.hp-=spent;floatText(p.x,p.y,'-'+spent,'#ff6b5b',16);
-      const base=(spent*1.6+(pAtk(p)+skillBonus(p)+ultStat(p))*2.5)*rankMul(p,SKILLS.warrior[8]);attackAnim(p);p.spinT=NOW;sfx('ult');sfx('quake');shake(11,700);fx('quake',p.x,p.y,{});fx('spin',p.x,p.y,{color:'#ff5040'});fx('burst',p.x,p.y,{r:3,color:'#ff3a2a',fill:1});
+    {name:'혈풍참',lv:30,pre:6,dump:'hp',pct:.6,ult:1,mp:L=>0,cd:40000,desc:`【필살기】 현재 체력의 60%를 깎아 주변 3칸을 베어 냅니다. 깎은 체력×2.2 + (기술 공격+체력·힘)×2.5 피해, 1.5초 기절. 체력 30% 이상일 때.`,run:p=>{const spent=Math.floor(p.hp*.6);p.hp-=spent;floatText(p.x,p.y,'-'+spent,'#ff6b5b',16);
+      const base=(spent*2.2+(pAtk(p)+skillBonus(p)+ultStat(p))*2.5)*rankMul(p,SKILLS.warrior[8]);attackAnim(p);p.spinT=NOW;sfx('ult');sfx('quake');shake(11,700);fx('quake',p.x,p.y,{});fx('spin',p.x,p.y,{color:'#ff5040'});fx('burst',p.x,p.y,{r:3,color:'#ff3a2a',fill:1});
       mobsNear(p.x,p.y,3).forEach((m,i)=>later(60+i*30,()=>{if(!m.dead){m.stunUntil=NOW+1500;rawHit(p,m,base*rand(.95,1.05),'#ff6a5a',true);}}));return true;}},
     {name:'천근추',lv:40,preName:'천지진동',mp:L=>30+.8*L,cd:9000,desc:'몸을 무겁게 내리꽂아 주변 3칸에 250% 피해와 1초 기절.',run:p=>{attackAnim(p);sfx('quake');shake(6,300);fx('burst',p.x,p.y,{r:3,color:'#d9a441',fill:1});mobsNear(p.x,p.y,3).forEach(m=>{m.stunUntil=Math.max(m.stunUntil,NOW+1000);hitPhysA(p,m,2.5);});return true;}},
     {name:'파진검',lv:55,preName:'천근추',mp:L=>35+.9*L,cd:10000,desc:'앞쪽 6칸을 꿰뚫는 검기, 300% 피해.',run:p=>{const[dx,dy]=DIRS[p.facing];attackAnim(p);sfx('dash');for(let i=1;i<=6+trLine();i++){const x=p.x+dx*i,y=p.y+dy*i;fx('slash',x,y,{dir:p.facing,color:'#bfe8ff',big:1,delay:i*40});const m=mobAt(x,y);if(m)later(i*40,()=>{if(!m.dead)hitPhysA(p,m,3.0);});}return true;}},
@@ -837,10 +837,10 @@ function milestoneTxt(p,i,r){const s=SKILLS[p.cls][i];const t=trTxt(p.cls,s.name
 const skRank=(p,i)=>(p.skills&&p.skills[i])||0;
 const skMp=(p,i,r)=>{const s=SKILLS[p.cls][i];r=Math.max(1,r==null?skRank(p,i):r);return Math.round(s.mp(p.lv)*Math.max(.4,1-.03*(r-1))*(1-(p.awkMp||0))*(1-(p.intMp||0))*buffMul(p,'mpMul'));};
 const usesHp=p=>!!CLASSES[p.cls].phys;
-// 기술 소모: 전사·도적은 체력(최대 체력의 7%, 전체기 12%)과 적은 마력, 주술사·도사는 마력을 많이 씀(최대 마력의 8% 이상)
+// 기술 소모: 전사는 체력(최대 체력의 11%, 전체기 17%)·도적은 체력(7%, 전체기 12%)과 적은 마력, 주술사·도사는 마력을 많이 씀(최대 마력의 8% 이상)
 function skCost(p,i,r){const s=SKILLS[p.cls][i];if(s.dump)return{t:s.dump,n:0,label:s.dump==='hp'?`현재 체력 ${s.pct*100}%`:'마력 전부'};if(s.conv)return{t:'mp',n:0};if(s.hpCost){const n=Math.max(1,Math.round(p.maxHp*Math.max(.2,s.hpCost-.005*((r==null?skRank(p,i):r)-1))));return{t:'hp',n,mp:0,label:`체력 ${n}`};}
   const sup=SUPPORT.has(s.name),base=skMp(p,i,r);
-  if(CLASSES[p.cls].phys&&!sup){const n=Math.max(1,Math.round(p.maxHp*(s.ult?.12:.07))),mp=Math.max(0,Math.round(base*.2));return{t:'hp',n,mp,label:`체력 ${n}${mp?` · 마력 ${mp}`:''}`};}
+  if(CLASSES[p.cls].phys&&!sup){const n=Math.max(1,Math.round(p.maxHp*(p.cls==='warrior'?(s.ult?.17:.11):(s.ult?.12:.07)))),mp=Math.max(0,Math.round(base*.2));return{t:'hp',n,mp,label:`체력 ${n}${mp?` · 마력 ${mp}`:''}`};}
   if(!CLASSES[p.cls].phys&&!sup)return{t:'mp',n:Math.max(Math.round(base*1.25),Math.round(p.maxMp*.08))};return{t:"mp",n:Math.round(base*1.25)};}
 const costTxt=c=>c.label||(c.n?`마력 ${c.n}`:'소모 없음');
 const dumpReady=(p,s)=>s.dump==='hp'?p.hp>=p.maxHp*.3:p.mp>=p.maxMp*.5;
@@ -987,9 +987,9 @@ const MID_NAMES={dog:['외눈 들개','누렁이 두목','칼이빨 들개','피
   skgeneral:['녹슨 장군','백골 장군','망자 기병장','해골 대장군','아홉머리 흑사'],cheonnyeo:['눈물 천녀','깃털 잃은 천녀','달빛 천녀','구슬 천녀','천녀 여왕']};
 const MID_TINT=['#ff6a3a','#4a9aff','#ffd23a','#b45aff','#3ae0a0'];
 const MID_SPR={ffox5:'phoenix',skgeneral5:'hydra'};
-for(const t of MID_OF){const b=MOBS[t];for(let k=1;k<=5;k++)MOBS[`${t}_mid${k}`]={...b,name:MID_NAMES[t][k-1],mid:1,midk:k,spr:MID_SPR[t+k]||t,tint:MID_SPR[t+k]?null:MID_TINT[k-1],aggro:1,hpMul:(b.hpMul||1)*(3.5+k*.5)*1.3,atkMul:(b.atkMul||1)*(1.3+k*.05),expMul:9,goldMul:8,q:''};}
+for(const t of MID_OF){const b=MOBS[t];for(let k=1;k<=5;k++)MOBS[`${t}_mid${k}`]={...b,name:MID_NAMES[t][k-1],mid:1,midk:k,spr:MID_SPR[t+k]||t,tint:MID_SPR[t+k]?null:MID_TINT[k-1],aggro:1,hpMul:(b.hpMul||1)*(3.5+k*.5)*1.3*1.6,atkMul:(b.atkMul||1)*(1.45+k*.06),defMul:1.3,expMul:22,goldMul:16,q:''};}
 const MID_PRE=['성난','우두머리','붉은눈','거대한','전설의'];
-for(const t of Object.keys(MOBS)){const b=MOBS[t];if(b.boss||b.mid||MID_OF.includes(t)||MOBS[`${t}_mid1`])continue;for(let k=1;k<=5;k++)MOBS[`${t}_mid${k}`]={...b,name:`${MID_PRE[k-1]} ${b.name}`,mid:1,midk:k,spr:b.spr||t,tint:MID_TINT[k-1],aggro:1,hpMul:(b.hpMul||1)*(3.5+k*.5)*1.3,atkMul:(b.atkMul||1)*(1.3+k*.05),expMul:9,goldMul:8,q:''};}
+for(const t of Object.keys(MOBS)){const b=MOBS[t];if(b.boss||b.mid||MID_OF.includes(t)||MOBS[`${t}_mid1`])continue;for(let k=1;k<=5;k++)MOBS[`${t}_mid${k}`]={...b,name:`${MID_PRE[k-1]} ${b.name}`,mid:1,midk:k,spr:b.spr||t,tint:MID_TINT[k-1],aggro:1,hpMul:(b.hpMul||1)*(3.5+k*.5)*1.3*1.6,atkMul:(b.atkMul||1)*(1.45+k*.06),defMul:1.3,expMul:22,goldMul:16,q:''};}
 // 던전 레벨 상향: 모든 몬스터 레벨 ×1.3 (레벨이 의뢰보다 빨리 올라서)
 const lvUp=v=>Math.max(1,Math.min(99,Math.round(v+.3*v*Math.max(0,100-v)/70)));// 낮은·중간 던전은 최대 약 1.3배, 끝 던전은 99를 넘지 않게
 for(const k in MOBS)MOBS[k].lv=lvUp(MOBS[k].lv);
@@ -999,7 +999,7 @@ const TYPE_KEYS=Object.keys(MOBS);const TYPE_IDX={};TYPE_KEYS.forEach((k,i)=>TYP
 /* 보스 체력 배수: 레벨이 높을수록 커짐 (Lv21 2배 → Lv63 5배 → Lv100 7.7배) — 자동 사냥 시험으로 1~2분 싸움이 되게 맞춤 */const bossHpF=L=>Math.max(1.8,.5+L/18);
 /* 후반 몬스터 체력 완화: 25레벨부터 서서히 줄어 70레벨 이후 57% — 대신 레벨업에 필요한 처치 수를 그만큼 늘림(EXP_TBL) */const mobEaseF=L=>1/(1+.75*Math.max(0,Math.min(1,(L-25)/45)));
 function mobStats(d,depth){const L=d.lv+((depth||1)-1);return{lv:L,maxHp:Math.round((20+15*L+.9*Math.min(L,40)**2+(L>40?72*(L-40):0))*(d.hpMul||1)*1.8*(d.lvHp?bossHpF(L):mobEaseF(L))),// 40레벨 넘으면 체력이 곧게 늘어 고레벨 사냥이 너무 느려지지 않게
-    atk:(5+3.2*L)*(d.atkMul||1)*1.4,def:1+L,exp:Math.round((6+4*L+1.6*L*L)*(d.expMul||1)*.7),gold:Math.round((2+2*L)*(d.goldMul||1))};}
+    atk:(5+3.2*L)*(d.atkMul||1)*1.4,def:(1+L)*(d.defMul||1),exp:Math.round((6+4*L+1.6*L*L)*(d.expMul||1)*.7),gold:Math.round((2+2*L)*(d.goldMul||1))};}
 
 // ================= 아이템 =================
 const ITEMS={
@@ -1643,10 +1643,10 @@ const BOSS_COLS=['#ff4a3a','#3a8aff','#ffd23a','#b45aff','#3ae0a0','#ff7ad8','#4
 function makeMob(type,x,y,fixed,depth){const d=MOBS[type],s=mobStats(d,depth==null?((MAP&&MAP.depth)||1):depth);const rc=d.mid?pick(BOSS_COLS):null;/* 보스는 본래 색 그대로 */return{type,d,...s,rcol:rc,hp:s.maxHp,x,y,hx:x,hy:y,facing:pick(['left','right']),mv:null,nextMove:NOW+rand(0,2000),nextAtk:0,aggro:false,slowUntil:0,stunUntil:0,poison:null,dead:false,deadT:0,hitT:0,kb:null,fixed:fixed||null,lunge:0,bornT:NOW,myHitT:-1e9,respawnAt:null};}
 function spawnMob(m,type,at){let pos=at?(freeTile(m,at[0],at[1])?at:null):randomSpot(m);
   if(!at&&MOBS[type].mid&&m.spawn){for(let i=0;i<60;i++){const c=randomSpot(m);if(c&&Math.abs(c[0]-m.spawn[0])+Math.abs(c[1]-m.spawn[1])>=16){pos=c;break;}}}if(!pos)return null;return makeMob(type,pos[0],pos[1],at,m.depth||1);}
-const MID_RESPAWN=1800000;
+const MID_RESPAWN=600000;/* 중간보스는 10분마다 다시 나타남 */
 const midWait=id=>{const t=P&&P.midKill&&P.midKill[id];return t?Math.max(0,t+MID_RESPAWN-Date.now()):0;};
 function populate(m){if(m.populated)return;m.populated=true;for(const s of m.spawns)for(let i=0;i<s.n;i++){const mob=spawnMob(m,s.type,s.at);if(mob)m.mobs.push(mob);}
-  /* 30분 안에 쓰러뜨린 중간보스는 아직 쉬는 중 */const w=midWait(m.id);if(w>0)m.mobs.forEach(o=>{if(o.d.mid){o.dead=true;o.deadT=NOW-1000;o.hp=0;o.respawnAt=NOW+w;}});}
+  /* 10분 안에 쓰러뜨린 중간보스는 아직 쉬는 중 */const w=midWait(m.id);if(w>0)m.mobs.forEach(o=>{if(o.d.mid){o.dead=true;o.deadT=NOW-1000;o.hp=0;o.respawnAt=NOW+w;}});}
 function enterMap(id,x,y,quiet){if(MAP&&MAP.id!==id)MAP.cache=null;MAP=MAPS[id];P.map=id;tutEvent('map',id);P.mapSince=Date.now();if(!MAP.cache)prerender(MAP);populate(MAP);if(x==null||y==null){const sp=MAP.spawn||TOWN_SPAWN;x=sp[0];y=sp[1];}P.x=x;P.y=y;P.mv=null;P.target=null;MAP.mobs.forEach(m=>m.aggro=false);
   NET.isHost=false;NET.mirrorKey=null;NET.hostPeer=null;
   $('mapName').textContent=MAP.lv?`${MAP.name} · Lv${MAP.lv[0]}~${MAP.lv[1]}`:MAP.name;musSet(MAPTHEME[MAP.base||id]||'field');
@@ -1687,10 +1687,10 @@ function luckBag(p,n){p.stats.luk=(p.stats.luk||0)+LUCK_PER*n;p.lukItem=(p.lukIt
 function lootAt0(type,x,y){const depth=(MAP&&MAP.depth)||1;const d=MOBS[type],s=mobStats(d,depth),boss=!!d.boss,lv=s.lv;const low=clamp(1-(lv-1)/30,0,1);
   // 옥: 던전 보스 2개 확정(+35% 확률로 한 등급 위), 중간보스 45%(+8% 한 등급 위), 일반 몬스터 0.6~1.4%(Lv40+ 던전은 1.6배)
   const tier=lv<11?0:lv<21?1:lv<31?2:lv<45?3:lv<60?4:lv<75?5:6;const gem=(up)=>dropItem(x,y,gemKey(pick(Object.keys(GEMS)),Math.min(GEMQ.length-1,tier+(up?1:0))),1);
-  if(boss){gem();gem();gem(true);if(Math.random()<.5)gem(true);dropItem(x,y,d.r,2);}/* 보스: 옥 3개(한 등급 위 1개 확정, 50% 하나 더)·희귀 재료 2개 */else if(d.mid){if(Math.random()<.45)gem();if(Math.random()<.08)gem(true);}else if(Math.random()<(.004+.002*depth)*(lv>=40?1.6:1))gem();
+  if(boss){gem();gem();gem(true);if(Math.random()<.5)gem(true);dropItem(x,y,d.r,2);}/* 보스: 옥 3개(한 등급 위 1개 확정, 50% 하나 더)·희귀 재료 2개 */else if(d.mid){gem();if(Math.random()<.5)gem();if(Math.random()<.25)gem(true);}/* 중간보스: 옥 1개 확정 + 50% 하나 더 + 25% 한 등급 위 */else if(Math.random()<(.004+.002*depth)*(lv>=40?1.6:1))gem();
   if(d.mid&&Math.random()<LUCK_DROP)dropItem(x,y,'복주머니',1);
-  if(d.mid){dropItem(x,y,d.r,1);if(lv>=5&&Math.random()<.5)dropItem(x,y,'무쇠덩이',1);if(lv>=15&&Math.random()<.3)dropItem(x,y,'정기석',1);}
-  dropItem(x,y,'gold',Math.max(1,Math.round(s.gold*rand(.7,1.3)*(boss?3:1))));
+  if(d.mid){dropItem(x,y,d.r,2);dropItem(x,y,d.c,ri(3,5));if(lv>=5)dropItem(x,y,'무쇠덩이',ri(1,2));if(lv>=15&&Math.random()<.7)dropItem(x,y,'정기석',1);if(lv>=27&&Math.random()<.4)dropItem(x,y,'용린',1);}
+  dropItem(x,y,'gold',Math.max(1,Math.round(s.gold*rand(.7,1.3)*(boss?3:d.mid?2:1))));
   if(boss||Math.random()<.55+.43*low)dropItem(x,y,d.c,boss?ri(2,3):1);
   if(boss||Math.random()<.12+.13*low)dropItem(x,y,d.r,1);
   if(lv>=5&&(boss||Math.random()<.05))dropItem(x,y,'무쇠덩이',boss?3:1);
@@ -1746,7 +1746,8 @@ function hitPhys(p,m,mult,o){o=o||{};if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCT
   let crit=o.forceCrit||Math.random()<p.crit+buffSum(p,'critAdd');
   if(!o.light){if(p.stealthStrike&&hasBuff(p,'stealth')){crit=true;mult*=3;p.stealthStrike=false;}breakStealth(p);
   if(p.shadowStrike){crit=true;mult*=2;p.shadowStrike=false;}}
-  let d=(o.basic?pAtk(p):skBasePhys(p))*(o.basic?1:SK_DMG)*mult*df.mul*rand(.9,1.1)+(o.extra||0)*mult*df.mul;if(crit)d*=p.critMul||c.critMul;d=Math.max(1,Math.round(d-m.def*.5));sfx(crit?'crit':'hit');
+  /* 전사: 기술에 쓴 체력만큼 위력이 더해짐 (한 대상 ×1.3 · 일직선 ×1.0 · 범위 ×.8 · 전체 화면 ×.6, 위력 배수와 곱함) */const hpX=(!o.basic&&SKCTX&&SKCTX.hpN)?SKCTX.hpN*({single:1.3,line:1,aoe:.8,screen:.6}[SKCTX.tr]||.8):0;
+  let d=(o.basic?pAtk(p):skBasePhys(p))*(o.basic?1:SK_DMG)*mult*df.mul*rand(.9,1.1)+((o.extra||0)+hpX)*mult*df.mul;if(crit)d*=p.critMul||c.critMul;d=Math.max(1,Math.round(d-m.def*.5));sfx(crit?'crit':'hit');
   sparks(m.x,m.y,crit?'#ffe46a':'#fff4d8',crit?12:6,crit);if(crit)shake(4,130);return skSpecial(p,m,damageMob(p,m,d,crit?'#ffe04a':'#ffffff',crit));}
 function hitMag(p,m,mult,color,extra,o){breakStealth(p);if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX)mult*=trMul(p,m);if(SKCTX)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const df=distFx(p,m);if(!(o&&o.area)&&Math.random()>df.hit)return missMob(p,m);const sk=!!SKCTX;const d=Math.max(1,Math.round(((sk?skBaseMag(p):p.baseMag*buffMul(p,'atkMul'))*(sk?SK_DMG:1)+(extra||0))*mult*df.mul*rand(.92,1.08)-m.def*.3));sfx('magic');return skSpecial(p,m,damageMob(p,m,d,color||'#cfe0ff',false));}
 // 나보다 레벨이 높은 몬스터: 6레벨부터 주는 피해가 줄고, 10레벨 이상 높으면 피해 25%만 들어가고 몬스터가 더 아프게 때림 (광렙 방지)
@@ -1769,7 +1770,7 @@ function damageMob(p,m,d,color,crit){if(m.dead||!MAP.mobs.includes(m))return 0;i
   if(m.hp<=0)killMob(m);return d;}
 // 몬스터 쓰러짐(상태) → 공동 처치 알림 → 내가 30초 안에 때린 몬스터면 각자 보상
 function killMob(m){mobDie(m);if(NET.room&&NET.isHost)netKill(m);if(NOW-m.myHitT<30000&&!m.summoned)grantKill(m.type,m.x,m.y);}
-function mobDie(m){m.dead=true;m.deadT=NOW;m.hp=0;m.respawnAt=NOW+(m.d.boss?120000:m.d.mid?MID_RESPAWN:rand(45000,70000));/* 일반 몬스터는 45~70초 뒤 다시 나타남 *//* 중간보스는 30분 뒤 다시 나타남 (껐다 켜도 실제 시각 기준) */if(m.d.mid&&!m.summoned&&MAP){if(P){P.midKill=P.midKill||{};P.midKill[MAP.id]=Date.now();}log(`⚔ 중간보스 ${m.d.name}을(를) 쓰러뜨렸습니다. 30분 뒤 다시 나타납니다.`,'c-sys');}if(P.target===m)P.target=null;sfx('kill');sparks(m.x,m.y,'#ffffff',8);if(m.d.boss)shake(8,500);if(m.d.boss&&BOSS_LORE[m.type]&&P&&!m.summoned){const L=BOSS_LORE[m.type];P.bossLore=P.bossLore||{};P.bossLore[m.type]=1;later(900,()=>{bossBanner(m.d.name,L.post);const el=$('bossBan');if(el)el.classList.add('long');log(/^\(/.test(L.post)?`${m.d.name} ${L.post}`:`${m.d.name}: "${L.post}"`,'c-npc');log(`📖 이야기책에 「${m.d.name}」의 사정이 적혔습니다.`,'c-sys');});}
+function mobDie(m){m.dead=true;m.deadT=NOW;m.hp=0;m.respawnAt=NOW+(m.d.boss?120000:m.d.mid?MID_RESPAWN:rand(45000,70000));/* 일반 몬스터는 45~70초 뒤 다시 나타남 *//* 중간보스는 10분 뒤 다시 나타남 (껐다 켜도 실제 시각 기준) */if(m.d.mid&&!m.summoned&&MAP){if(P){P.midKill=P.midKill||{};P.midKill[MAP.id]=Date.now();}log(`⚔ 중간보스 ${m.d.name}을(를) 쓰러뜨렸습니다. 10분 뒤 다시 나타납니다.`,'c-sys');}if(P.target===m)P.target=null;sfx('kill');sparks(m.x,m.y,'#ffffff',8);if(m.d.boss)shake(8,500);if(m.d.boss&&BOSS_LORE[m.type]&&P&&!m.summoned){const L=BOSS_LORE[m.type];P.bossLore=P.bossLore||{};P.bossLore[m.type]=1;later(900,()=>{bossBanner(m.d.name,L.post);const el=$('bossBan');if(el)el.classList.add('long');log(/^\(/.test(L.post)?`${m.d.name} ${L.post}`:`${m.d.name}: "${L.post}"`,'c-npc');log(`📖 이야기책에 「${m.d.name}」의 사정이 적혔습니다.`,'c-sys');});}
   // 보스·중간보스가 쓰러지면 그가 불러낸 졸개들도 연기처럼 사라짐 (보상 없음)
   if((m.d.boss||m.d.mid)&&MAP){let n=0;for(const o of MAP.mobs)if(o.summoned&&!o.dead&&(o.summoner===m||!o.summoner)){o.dead=true;o.deadT=NOW;o.hp=0;o.aggro=false;if(P.target===o)P.target=null;fx('smoke',o.x,o.y,{});n++;}if(n)log(`${m.d.name}이(가) 쓰러지자 불러낸 졸개 ${n}마리가 사라졌습니다.`,'c-sys');}}
 function grantKill(type,x,y){const p=P;if(!p||p.dead)return;tutEvent('kill');const d=MOBS[type],s=mobStats(d,(MAP&&MAP.depth)||1);
@@ -1815,7 +1816,7 @@ function die(p){p.hp=0;p.dead=true;p.mv=null;p.peakLv=Math.max(p.peakLv||0,p.lv)
 // ================= 행동 =================
 function useSkill(i){const p=P;if(!p||p.dead||uiOpen())return;if(buffSum(p,'stun')){floatText(p.x,p.y-1,'기절 중','#ffe066',12);return;}const s=SKILLS[p.cls][i];if(!s)return;if(skRank(p,i)<1){log(`[${s.name}]은(는) 아직 배우지 않았습니다. 성장 창(K)에서 배우세요.`,'c-warn');return;}
   if(NOW<p.cds[i])return;const cost=skCost(p,i);if(s.dump){if(!dumpReady(p,s)){log(s.dump==='hp'?'체력이 최대치의 30% 이상일 때 쓸 수 있습니다.':'마력이 최대치의 50% 이상일 때 쓸 수 있습니다.','c-warn');return;}}else if(cost.t==='hp'){if(p.hp<=cost.n+1){log('체력이 부족합니다.','c-warn');return;}if(p.mp<(cost.mp||0)){log('마력이 부족합니다.','c-warn');return;}}else if(p.mp<cost.n){log('마력이 부족합니다.','c-warn');return;}
-  const rk=skRank(p,i);SKCTX={i,r:rk,pw:skPower(rk),cls:p.cls,el:SKILL_EL[s.name]||null,sup:SUPPORT.has(s.name),fin:!!s.dump,tr:SK_TRAIT[s.name]||null,p};let ok=false,whiff=false;SFX_MUTE=!!SKILL_SND[s.name];try{ok=s.run(p);whiff=!!(SKCTX&&SKCTX.whiff);}finally{SKCTX=null;SFX_MUTE=false;}if(ok)skillSound(s.name);
+  const rk=skRank(p,i);const hpN=(p.cls==='warrior'&&cost.t==='hp'&&!s.dump&&!SUPPORT.has(s.name))?cost.n:0;SKCTX={hpN,i,r:rk,pw:skPower(rk),cls:p.cls,el:SKILL_EL[s.name]||null,sup:SUPPORT.has(s.name),fin:!!s.dump,tr:SK_TRAIT[s.name]||null,p};let ok=false,whiff=false;SFX_MUTE=!!SKILL_SND[s.name];try{ok=s.run(p);whiff=!!(SKCTX&&SKCTX.whiff);}finally{SKCTX=null;SFX_MUTE=false;}if(ok)skillSound(s.name);
   /* 헛방(대상 없음)이면 체력·마력을 쓰지 않고 재사용 시간만 돎 */
   if(ok){if(!whiff){if(cost.t==='hp'){p.hp=Math.max(1,p.hp-cost.n);p.mp-=(cost.mp||0);floatText(p.x,p.y-.6,'-'+cost.n,'#ff8a7a',11);}else p.mp-=cost.n;}p.cds[i]=NOW+skCd(p,i);if(rk>=20&&!SUPPORT.has(s.name)&&(p.cls==='rogue'||p.cls==='priest')&&Math.random()<.5){p.cds[i]=NOW+300;floatText(p.x,p.y-1,p.cls==='rogue'?'연환!':'신통!','#ffe28a',15);if(p.cls==='priest')p.mp=Math.min(p.maxMp,p.mp+p.maxMp*.05);}p.lastCombat=NOW;cancelRecall();if(s.ult)floatText(p.x,p.y-1,s.name,'#ffd23a',18);}}
 function useSlot(k){if(!P||P.dead||uiOpen())return;selEnd();const i=P.slots[k];if(i==null){log(`${k>=10?'쉬프트+':''}${(k%10+1)%10}번 칸이 비어 있습니다. 성장 창(K)에서 기술을 놓으세요.`,'c-sys');return;}useSkill(i);}
@@ -2535,7 +2536,7 @@ let CANDS=[];
 function buildCands(){CANDS=[];if(!P.dead)CANDS.push({x:P.x,y:P.y,me:1,st:hasBuff(P,'stealth'),lv:P.lv});if(NET.room)for(const r of NET.remote.values())if(r.mp===MAP.id&&!r.dd)CANDS.push({x:r.x,y:r.y,peer:r.peer,st:!!r.st,lv:r.lv||1});}
 function updateMob(m){
   if(m.introUntil&&NOW<m.introUntil&&!m.dead){m.nextSk=Math.max(m.nextSk||0,m.introUntil+1200);return;}/* 보스 등장 연출 중엔 가만히 */
-  if(m.dead){if(m.summoned){if(NOW-m.deadT>600)m.gone=true;return;}if(m.respawnAt==null)m.respawnAt=NOW+6000;if(m.d.mid&&midWait(MAP.id)>0)m.respawnAt=Math.max(m.respawnAt,NOW+midWait(MAP.id));if(NOW>=m.respawnAt){const n=spawnMob(MAP,m.d.mid&&MAP.midPool&&MAP.midPool.length?pick(MAP.midPool):m.type,m.fixed);if(n){Object.assign(m,n);m.cast=null;m.nextSk=0;m.enraged=false;m.big=null;m.bigN=0;m.bigN2=0;m.groggy=0;m.sigN=0;}else m.respawnAt=NOW+3000;}return;}
+  if(m.dead){if(m.summoned){if(NOW-m.deadT>600)m.gone=true;return;}if(m.respawnAt==null)m.respawnAt=NOW+6000;if(m.d.mid&&!m.summoned){/* 중간보스: 실제 시각(쓰러뜨린 때+10분)만 따름 */const w=midWait(MAP.id);if(w>0||(m.respawnAt-NOW)>MID_RESPAWN+5000||m.respawnAt>NOW+w+1000)m.respawnAt=NOW+w;}if(NOW>=m.respawnAt){const wasMid=!!m.d.mid;const n=spawnMob(MAP,m.d.mid&&MAP.midPool&&MAP.midPool.length?pick(MAP.midPool):m.type,m.fixed);if(n){Object.assign(m,n);if(wasMid&&!m.summoned){log(`⚔ 중간보스 ${m.d.name}이(가) 다시 나타났습니다! 지도(N)에 분홍색으로 표시됩니다.`,'c-warn');sfx('boss');}m.cast=null;m.nextSk=0;m.enraged=false;m.big=null;m.bigN=0;m.bigN2=0;m.groggy=0;m.sigN=0;}else m.respawnAt=NOW+3000;}return;}
   if(m.big){bigTick(m);return;}/* 대형 패턴 중: 보스는 기를 모으며 서 있음 */
   if(m.poison&&NOW>=m.poison.next){if(NOW>m.poison.until)m.poison=null;else{m.poison.next+=1000;const d=Math.max(1,Math.round(m.poison.dps));m.hp-=d;m.hitT=NOW;floatText(m.x,m.y,String(d),'#8be06b',12);m.aggro=true;if(m.hp<=0){killMob(m);return;}}}
   if(m.mv&&NOW-m.mv.t0>=m.mv.dur)m.mv=null;
