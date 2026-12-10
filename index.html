@@ -1713,13 +1713,14 @@ function expireDrops(){const m=MAP;if(m.drops.length&&NOW-m.drops[0].t0>120000)m
 // 낮은 레벨 몬스터일수록 일반 전리품이 거의 매번 나옴. 희귀품·승급 재료 확률은 낮게 유지.
 function lootAt(type,x,y){LOOTBUF={gold:0,items:[]};try{lootAt0(type,x,y);}finally{const L=LOOTBUF;LOOTBUF=null;
   if(L.items.length){const rare=L.items.some(([k])=>ITEMS[k].rare||ITEMS[k].type==='gem'||ITEMS[k].type==='ore');log(`획득: ${L.items.map(([k,n])=>ITEMS[k].name+(n>1?' ×'+n:'')).join(', ')}${L.gold?` · 엽전 ${L.gold.toLocaleString()}냥`:''}`,rare?'c-ore':'c-item');}}}
-const LUCK_DROP=.02,LUCK_PER=2;/* 복주머니: 중간보스 2% (30분마다 나오니 아주 드묾) */
+const LUCK_DROP=.02,LUCK_BOSS=.1,LUCK_PER=2;/* 복주머니: 중간보스 2% (30분마다 나오니 아주 드묾) */
 function luckBag(p,n){p.stats.luk=(p.stats.luk||0)+LUCK_PER*n;p.lukItem=(p.lukItem||0)+LUCK_PER*n;recalc(p);sfx('rare');fx('lvup',p.x,p.y,{});floatText(p.x,p.y-1,'운 +'+LUCK_PER*n+'!','#ffd76a',18);log(`🍀 복주머니를 얻었습니다! 운이 ${LUCK_PER*n} 올랐습니다. (지금 운 ${p.stats.luk})`,'c-ore');}
 function lootAt0(type,x,y){const depth=(MAP&&MAP.depth)||1;const d=MOBS[type],s=mobStats(d,depth),boss=!!d.boss,lv=s.lv;const low=clamp(1-(lv-1)/30,0,1);
   // 옥: 던전 보스 2개 확정(+35% 확률로 한 등급 위), 중간보스 45%(+8% 한 등급 위), 일반 몬스터 0.6~1.4%(Lv40+ 던전은 1.6배)
   const tier=lv<11?0:lv<21?1:lv<31?2:lv<45?3:lv<60?4:lv<75?5:6;const gem=(up)=>dropItem(x,y,gemKey(pick(Object.keys(GEMS)),Math.min(GEMQ.length-1,tier+(up?1:0))),1);
   if(boss){gem();gem();gem(true);if(Math.random()<.5)gem(true);dropItem(x,y,d.r,2);}/* 보스: 옥 3개(한 등급 위 1개 확정, 50% 하나 더)·희귀 재료 2개 */else if(d.mid){gem();if(Math.random()<.5)gem();if(Math.random()<.25)gem(true);}/* 중간보스: 옥 1개 확정 + 50% 하나 더 + 25% 한 등급 위 */else if(Math.random()<(.004+.002*depth)*(lv>=40?1.6:1))gem();
   if(d.mid&&Math.random()<LUCK_DROP)dropItem(x,y,'복주머니',1);
+  if(boss&&Math.random()<LUCK_BOSS)dropItem(x,y,'복주머니',1);/* 던전 보스: 10% */
   if(d.mid){dropItem(x,y,d.r,2);dropItem(x,y,d.c,ri(3,5));if(lv>=5)dropItem(x,y,'무쇠덩이',ri(1,2));if(lv>=15&&Math.random()<.7)dropItem(x,y,'정기석',1);if(lv>=27&&Math.random()<.4)dropItem(x,y,'용린',1);}
   dropItem(x,y,'gold',Math.max(1,Math.round(s.gold*rand(.7,1.3)*(boss?3:d.mid?2:1))));
   if(boss||Math.random()<.55+.43*low)dropItem(x,y,d.c,boss?ri(2,3):1);
