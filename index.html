@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가람전기</title>
+<meta name="claude:search" content="가람전기는 고대 한국풍 마을과 사냥터를 오가는 귀여운 2D 치비 RPG입니다. 전사·도적·주술사·도사 중 하나로 몬스터를 사냥하고, 마을 사람들의 의뢰와 연계 이야기를 풀며 장비를 키웁니다. 위에서 내려다보는 타일 지도와 픽셀풍 그림으로 된 브라우저 게임입니다.">
 <meta name="description" content="가람전기 — 고대 가람국, 솔뫼마을에서 시작하는 모험">
 <style>html,body{margin:0;height:100%;background:#120f0b}</style>
 </head>
@@ -1977,9 +1979,10 @@ function sqULv(C){const G=sqG(C);const sp=G.spawns[Math.min(C.k,G.spawns.length-
 let SQ_EXP=null;function sqExpOf(C){if(!SQ_EXP){SQ_EXP={};GROUNDS.forEach(G=>{const sum=QUESTS.filter(Q=>Q.boss?Q.boss===G.id:G.spawns.some(sp=>sp.type===Q.mob)).reduce((a,Q)=>a+(Q.exp||0),0);SQ_EXP[G.id]=Math.max(200,Math.round(sum*SQ_MUL));});}return SQ_EXP[C.g];}
 function sqStep(C,i){const[npc,kind,mob,text]=C.s[i];const d=MOBS[mob],st=mobStats(d);const item=kind==='k'?null:kind==='c'?d.c:d.r;const n=SQ_N[kind];
   return{npc,kind,mob,text,item,n,lv:st.lv,exp:Math.round(sqExpOf(C)*SQ_W[i]),gold:Math.round(st.gold*n*(kind==='r'?6:kind==='c'?2.5:2))};}
-/* 갈래마다 하나씩: 진행 중인 것이 없을 때, 아직 안 한 것 중 레벨이 맞는 가장 낮은 사냥터 (20레벨 넘게 낮은 건 건너뜀) */
-function sqOffer(p,k){if(p.commoner||p[SQK[k]])return null;const done=p.sqDone||[];return SQSETS[k].find(C=>!done.includes(C.id)&&p.lv>=sqULv(C)&&p.lv<=sqULv(C)+20)||null;}
-function sqCur(p,k){const q=p[SQK[k]];if(q){const C=sqChain(q.g);if(C&&C.k===k)return{C,k,i:q.s,S:sqStep(C,q.s),q};}const C=sqOffer(p,k);return C?{C,k,i:0,S:sqStep(C,0),q:null}:null;}
+/* 갈래마다 하나씩: 진행 중인 것이 없을 때, 아직 안 한 것 중 지금 레벨에 가장 가까운 사냥터 (SQ_LOW 레벨 넘게 낮은 건 건너뜀) */
+const SQ_LOW=15,sqTooLow=(p,C)=>sqULv(C)+SQ_LOW<p.lv;
+function sqOffer(p,k){if(p.commoner||p[SQK[k]])return null;const done=p.sqDone||[];let best=null;for(const C of SQSETS[k])if(!done.includes(C.id)&&p.lv>=sqULv(C)&&!sqTooLow(p,C)&&(!best||sqULv(C)>sqULv(best)))best=C;return best;}
+function sqCur(p,k){const q=p[SQK[k]];if(q){const C=sqChain(q.g);/* 레벨이 너무 높아져 맞지 않는 옛 의뢰는 지금 레벨에 맞는 의뢰로 바꿔 줌 */if(C&&C.k===k&&sqTooLow(p,C)){p[SQK[k]]=null;const nx=sqOffer(p,k);if(typeof log==='function')log(`${SQSETN[k]} 「${C.t}」 이야기는 지금 레벨에 비해 너무 쉬워 ${nx?`「${nx.t}」(${sqG(nx).name})로 바꿨습니다 — ${npcName(nx.s[0][0])}에게 말을 걸어 보세요.`:'내려놓았습니다.'}`,'c-npc');return nx?{C:nx,k,i:0,S:sqStep(nx,0),q:null}:null;}if(C&&C.k===k)return{C,k,i:q.s,S:sqStep(C,q.s),q};}const C=sqOffer(p,k);return C?{C,k,i:0,S:sqStep(C,0),q:null}:null;}
 const sqAll=p=>[0,1,2].map(k=>sqCur(p,k)).filter(Boolean);
 function sqHave(p,S,q){return S.kind==='k'?q.c:Math.min(S.n,p.items[S.item]||0);}
 /* 이 마을 사람에게 연계 의뢰 볼일이 있나: '!' 맡기 / '?' 보상 */
