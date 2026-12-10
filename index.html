@@ -2165,7 +2165,7 @@ function grandHtml(){const p=P,e=p.errand,nDone=p.errandN||0;const next5=5-(nDon
    <div class="btns"><button class="b" data-errand="give" ${done?'':'disabled'}>보상 받기</button>${done?'':'<button class="b alt" data-errand="drop">취소하고 다른 심부름 고르기</button>'}<button class="b alt" data-close>닫기</button></div>`;}
 // ---- 무예관 사범: Lv5 평민이 직업을 고름 ----
 function jobHtml(){const p=P;
-  if(!p.commoner)return`<h2>무예관 사범</h2><p>"${CLASSES[p.cls].name}의 길을 걷고 있구먼. 게으름 피우지 말고 정진하게. 더 높은 경지(승급)는 때가 되면 일러 주지."</p>${CLOSE}`;
+  if(!p.commoner)return`<h2>무예관 사범</h2><p>"${CLASSES[p.cls].name}의 길을 걷고 있구먼. 쌓은 경험을 내게 풀어 놓으면 몸에 새겨 주지."</p>${jobTrainHtml(p)}${CLOSE}`;
   if(p.lv<JOB_LV)return`<h2>무예관 사범</h2><p>"아직 몸이 덜 여물었네. 레벨 ${JOB_LV}이 되면 다시 찾아오게. 그때 네 가지 길 가운데 하나를 열어 주지."</p><p class="sub">지금 Lv${p.lv} · 레벨 ${JOB_LV}부터 직업을 고를 수 있습니다. 한 번 고르면 바꿀 수 없습니다.</p>${CLOSE}`;
   return`<h2>무예관 사범</h2><p>"이제 길을 고를 때가 됐네. 한 번 고르면 되돌릴 수 없으니 신중하게 고르게."</p>`+Object.entries(CLASSES).map(([k,c])=>`<div class="shoprow"><div style="flex:1"><b>${c.name}</b><small>${c.desc}</small></div><button class="b" data-job="${k}">${c.name}의 길</button></div>`).join('')+CLOSE;}
 function chooseJob(p,k){if(!p.commoner||p.lv<JOB_LV||!CLASSES[k])return;p.commoner=false;p.cls=k;p.skills={};p.slots=Array(SLOTN).fill(null);p.weps=[];p.arms=[];recalc(p);p.hp=p.maxHp;p.mp=p.maxMp;sfx('grade');fx('lvup',p.x,p.y,{});floatText(p.x,p.y-1,CLASSES[k].name+'!','#ffd23a',18);
@@ -2191,6 +2191,11 @@ function growHtml(){const p=P;const sk=SKILLS[p.cls];
     `<p class="sub">공격 ${Math.round(pAtk(p))} · 마법 공격 ${Math.round(p.baseMag)} · 방어 ${Math.round(pDef(p))} · 체력 ${p.maxHp} · 마력 ${p.maxMp} · 이동 속도 +${Math.round(moveSpd(p)*1000)/10}%${p.dexOver?` (한계 도달, 넘친 민첩 ${p.dexOver} → 공격력 +${Math.round(p.dexOver*.2)})`:''} · 갑옷 방어 +${Math.round(((p.stats||{}).str||0)*.5)}% · 명중 ${Math.round(Math.min(1,accuracy(p))*100)}% · 재사용 −${Math.round(statCdr(p)*1000)/10}% · 초당 재생 체력 ${(hpRegenRate(p)*100).toFixed(2)}%·마력 ${(mpRegenRate(p)*100).toFixed(2)}% (쉬는 중 2배) · 치명 ${Math.round(p.crit*100)}% (피해 ${Math.round((p.critMul||1.5)*100)}%) · 회피 ${Math.round(p.evade*100)}%${usesHp(p)?` · 기술 추가 위력 +${Math.round(skillBonus(p))}`:''} · 전체기·필살기 추가 위력 +${Math.round(ultStat(p))}</p>`;}
   if(growTab==='stat'&&p.lv>=MAXLV)body+=train99Html(p);
   return`<h2>성장 <small class="sub">${clsName(p)} Lv.${p.lv}</small></h2>${tabs}${body}${CLOSE}`;}
+// 무예관 사범 수련: 지금 레벨에 모은 경험치로 스탯 포인트를 삼 (레벨은 내려가지 않음). 99레벨은 만렙 수련 값 그대로, 스킬 포인트도 삼
+const trainStCost=p=>p.lv>=MAXLV?buyStatCost(p):Math.max(1,Math.round(expNeed(p.lv)*.25*(1+((p.bought&&p.bought.st)||0)*.01)));
+function jobTrainHtml(p){const e=Math.floor(p.exp),c=trainStCost(p),top=p.lv>=MAXLV;let n10=0,t=0;{const b0=(p.bought&&p.bought.st)||0;for(let i=0;i<10;i++){const ci=top?150000+2000*(b0+i):Math.max(1,Math.round(expNeed(p.lv)*.25*(1+(b0+i)*.01)));if(t+ci>e)break;t+=ci;n10++;}}
+  return`<h3>경험치로 능력치 올리기</h3><p class="sub">${top?'수련 경험치':'지금 레벨에 모은 경험치'}를 내고 스탯 포인트를 받습니다. 레벨은 내려가지 않습니다. 살 때마다 값이 조금씩 오릅니다.${top?'':' (1점 = 다음 레벨까지 필요한 경험치의 약 25%)'}<br>지금 경험치 <b>${e.toLocaleString()}</b> · 남은 스탯 포인트 <b>${p.statPts||0}</b> · 지금까지 산 스탯 ${(p.bought&&p.bought.st)||0}점</p>
+  <div class="btns"><button class="b" data-jtrain="st" ${e<c?'disabled':''}>스탯 1점 · 경험치 ${c.toLocaleString()}</button><button class="b" data-jtrain="st10" ${n10<2?'disabled':''}>스탯 ${Math.max(n10,2)}점 한꺼번에${n10>=2?' · '+t.toLocaleString():''}</button>${top?`<button class="b alt" data-jtrain="sk" ${e<buySkillCost(p)?'disabled':''}>스킬 1점 · ${buySkillCost(p).toLocaleString()}</button>`:''}<button class="b alt" data-jtrain="grow">스탯 찍기 (K)</button></div>`;}
 // 만렙 수련: 99레벨부터 모은 경험치로 스탯·스킬 포인트를 산다
 const buyStatCost=p=>150000+2000*((p.bought&&p.bought.st)||0);
 const buySkillCost=p=>1000000+50000*((p.bought&&p.bought.sk)||0);
@@ -2228,6 +2233,9 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
   if(b.dataset.qdetail){showQuestDetail();return;}
   if(b.dataset.qlist){showQuests();return;}
   if(b.dataset.qdnav){const x=questList(p).find(x=>x.t==='촌장 의뢰');if(x&&x.nav){p.nav=x.nav;log('길 안내 시작 — 노란 화살표를 따라가세요.','c-npc');}closeDlg();return;}
+  if(b.dataset.jtrain){const kind=b.dataset.jtrain;if(kind==='grow'){closeDlg();growTab='stat';showGrow();return;}if(p.commoner)return;p.bought=p.bought||{st:0,sk:0};const times=kind==='st10'?10:1;let got=0,spent=0;
+    for(let t=0;t<times;t++){const c=kind==='sk'?(p.lv>=MAXLV?buySkillCost(p):Infinity):trainStCost(p);if(p.exp<c)break;p.exp-=c;spent+=c;if(kind==='sk'){p.bought.sk++;p.skillPts=(p.skillPts||0)+1;}else{p.bought.st++;p.statPts=(p.statPts||0)+1;}got++;}
+    if(got){sfx('learn');fx('lvup',p.x,p.y,{});log(`무예관 사범의 수련: 경험치 ${spent.toLocaleString()}로 ${kind==='sk'?'스킬':'스탯'} 포인트 ${got}점을 받았습니다. K(성장 창)에서 찍으세요.`,'c-exp');save();}talk(dlgNpc,true);return;}
   if(b.dataset.jobnav){p.nav={map:'town',npc:'job'};log('길 안내 시작: 무예관 사범 — 노란 화살표를 따라가세요.','c-npc');closeDlg();return;}
   if(b.dataset.sys){const k=b.dataset.sys;
     if(k==='back'){closeDlg();return;}
