@@ -2296,12 +2296,12 @@ const dailyTxt=q=>q.t==='kill'?`${mobWhere(q.mob)}의 ${MOBS[q.mob].name} ${q.n}
 const DAILY_EXP=20000000;
 function dailyProg(p,t,mob){if(!p||p.lv<MAXLV)return;const D=dailyGet(p);D.q.forEach((q,i)=>{if(D.got[i]||q.t!==t||(t==='kill'&&q.mob!==mob))return;q.c++;if(q.c>=q.n){D.got[i]=1;p.exp+=DAILY_EXP;p.gold+=100000;sfx('rare');
     log(`📜 만렙 일일 의뢰 완료: ${dailyTxt(q)} — 수련 경험치 ${DAILY_EXP.toLocaleString()} · 엽전 100,000냥`,'c-ore');topGem(p,2);}});
-  if(!D.all&&D.got.every(Boolean)){D.all=1;luckBag(p,1);log('📜 오늘의 만렙 일일 의뢰를 모두 마쳤습니다! 복주머니 (운 +2)','c-ore');}}
+  if(!D.all&&D.got.every(Boolean)){D.all=1;addItem(p,'천룡린',2);addItem(p,'화정석',3);log('📜 오늘의 만렙 일일 의뢰를 모두 마쳤습니다! 천룡린 2개 · 화정석 3개','c-ore');}}
 function endHtml(p){const D=dailyGet(p),b=p.towerBest||0,cont=Math.max(1,Math.floor(b/10)*10+1);
   return`<h3>만렙 수련장</h3><p class="sub">99레벨이면 몇 층이든 들어갈 수 있습니다. 쓰러지면 마을에서 깨어나고, 천상탑에서는 경험치를 잃지 않습니다.</p>
   <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>몬스터는 잡템 대신 경험치 10배, 층마다 경험치 50만×층(10층마다 3배).<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><small>오늘 ${towerLeft(p)}/${TOWER_DAY}번</small><button class="b" data-end="t1" ${towerLeft(p)<1?'disabled':''}>1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}" ${towerLeft(p)<1?'disabled':''}>${cont}층부터</button>`:''}</span></div>
   ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 권장 전투력 <b>${R.pow.toLocaleString()}</b> (내 전투력 ${cpow(p).toLocaleString()} → 봉인 실패 즉사 확률 ${Math.round(Math.max(.05,Math.min(.9,.5-(cpow(p)/R.pow-1)*1.2))*100)}%) · 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 경험치 ${[3000,5000,8000][i]}만·천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
-  <div class="shoprow"><div style="flex:1"><b>📜 오늘의 만렙 일일 의뢰</b><small>${D.q.map((q,i)=>`${D.got[i]?'✔':'·'} ${dailyTxt(q)} (${Math.min(q.c,q.n)}/${q.n})`).join('<br>')}<br>하나마다 수련 경험치 ${DAILY_EXP.toLocaleString()}·엽전 10만·옥 2개, 셋 다 하면 복주머니. 날마다 바뀝니다.</small></div></div>`;}
+  <div class="shoprow"><div style="flex:1"><b>📜 오늘의 만렙 일일 의뢰</b><small>${D.q.map((q,i)=>`${D.got[i]?'✔':'·'} ${dailyTxt(q)} (${Math.min(q.c,q.n)}/${q.n})`).join('<br>')}<br>하나마다 수련 경험치 ${DAILY_EXP.toLocaleString()}·엽전 10만·옥 2개, 셋 다 하면 천룡린 2·화정석 3. 날마다 바뀝니다.</small></div></div>`;}
 // 만렙 수련: 99레벨부터 모은 경험치로 스탯·스킬 포인트를 산다
 const buyStatCost=p=>150000;/* 스탯은 늘 같은 값 */
 const buySkillCost=p=>5000000+1000000*((p.bought&&p.bought.sk)||0);/* 스킬은 아주 비싸게: 500만부터 1점마다 100만씩 오름 */
@@ -3661,7 +3661,7 @@ function updateTut(){const el=$('tut'),p=P;let h='';
   let y=8;el.style.top=y+'px';if(!el.hidden&&el.parentNode!==$('bottom')){y+=el.offsetHeight+6;}$('target').style.setProperty('top',y+'px','important');
   if(p.nav&&!p.nav.npc&&MAP.id===p.nav.map){log(`도착: ${MAP.name}`,'c-npc');p.nav=null;}}
 $('qbig').addEventListener('click',()=>{if(P&&running)showQuestDetail();});
-$('rq').addEventListener('click',e=>{const r=e.target.closest('[data-rq]');if(!r||!P||!running||uiOpen())return;if(r.dataset.rq==='e')showLetter(P);else showTavernLetter(P);});
+$('rq').addEventListener('click',e=>{const r=e.target.closest('[data-rq]');if(!r||!P||!running||uiOpen())return;if(r.dataset.rq==='d'){log('📜 만렙 일일 의뢰는 Q(퀘스트) 창과 무예관 사범 「만렙 수련장」에서 자세히 볼 수 있습니다.','c-npc');return;}if(r.dataset.rq==='e')showLetter(P);else showTavernLetter(P);});
 $('tut').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!P)return;if(b.dataset.tutskip!=null){P.tut=TUT.length;log('튜토리얼을 건너뛰었습니다. Q(퀘스트)에서 [길 안내]를 쓸 수 있습니다.','c-sys');save();}if(b.dataset.navoff!=null){P.nav=null;}if(b.dataset.hintnav!=null&&hintNav){P.nav=hintNav;}b.blur();});
 // ================= 퀘스트 창 · 지도 창 =================
 function questList(p){const out=[];const q=p.quest,Q=QUESTS[q.idx];
@@ -3676,6 +3676,7 @@ function questList(p){const out=[];const q=p.quest,Q=QUESTS[q.idx];
   if(p.commoner)out.push({t:'직업 고르기',d:p.lv>=JOB_LV?'마을 광장 왼쪽 무예관 사범에게 가서 직업을 고르세요':`레벨 ${JOB_LV}이 되면 무예관 사범에게서 직업을 고를 수 있습니다 (지금 Lv${p.lv})`,tag:p.lv>=JOB_LV?'가능':`Lv${JOB_LV}`,ok:p.lv>=JOB_LV,nav:{map:'town',npc:'job'}});
   if(!p.errand)out.push({t:'연이의 심부름',d:'맡은 심부름이 없습니다 — 전서구로 어디서든 바로 고를 수 있어요',tag:'받기 전',letter:1});
   if(p.errand){const e=p.errand,ok=e.count>=e.n;out.push({t:'연이의 심부름',d:ok?`${MOBS[e.mob].name} ${e.n}/${e.n} — 광장의 연이에게 돌아가세요`:`${MOBS[e.mob].name} 처치 ${e.count}/${e.n} · 사냥터: ${mobWhere(e.mob)||''}`,prog:Math.min(1,e.count/e.n),pl:`${e.count}/${e.n}`,tag:ok?'완료':`${e.count}/${e.n}`,ok,cnt:!ok,cancel:ok?null:'errand',nav:ok?{map:'town',npc:'grand'}:{map:mobMap(e.mob)||'town'}});}
+  if(p.lv>=MAXLV){const D=dailyGet(p);D.q.forEach((q,i)=>{const c=Math.min(q.c,q.n),ok=!!D.got[i];out.push({t:`만렙 일일 의뢰 ${i+1}`,d:`${dailyTxt(q)}${ok?' — 완료':''} · 무예관 사범 「만렙 수련장」`,prog:c/q.n,pl:`${c}/${q.n}`,tag:ok?'완료':`${c}/${q.n}`,ok});});}
   if(!p.order)out.push({t:'주모 주문',d:'맡은 주문이 없습니다 — 전서구로 어디서든 셋 중에 골라 맡을 수 있어요',tag:'받기 전',tletter:1});
    if(p.order){const o=p.order,h=p.items[o.item]||0;out.push({t:'주모 주문',d:`${o.item} ${Math.min(h,o.n)}/${o.n}개 · ${mobWhere(o.mob)||''}의 ${MOBS[o.mob].name}`,prog:Math.min(1,h/o.n),pl:`${Math.min(h,o.n)}/${o.n}`,tag:h>=o.n?'완료':`${Math.min(h,o.n)}/${o.n}`,ok:h>=o.n,cnt:h<o.n,cancel:h>=o.n?null:'order',nav:h>=o.n?{map:'town',npc:'tavern'}:{map:mobMap(o.mob)||'town'}});}
   return out;}
@@ -3691,7 +3692,7 @@ let qbigT=0;
   if(p.lv<JOB_LV){h=`<div class="r"><b>🔁 반복 의뢰</b><span>연이 심부름·주모 주문</span><small>${JOB_LV}레벨(직업)부터 받을 수 있어요</small></div>`;}
   else{const e=p.errand;h+=e?`<div class="r" data-rq="e"><b>🧒 연이 심부름<em>${Math.min(e.count,e.n)}/${e.n}</em></b><span>${MOBS[e.mob].name} · ${mobWhere(e.mob)||''}</span>${bar(e.count,e.n)}</div>`:`<div class="r" data-rq="e"><b>🧒 연이 심부름</b><span>맡은 심부름 없음</span><small>눌러서 셋 중 고르기</small></div>`;
     const o=p.order;if(o){const have=Math.min(p.items[o.item]||0,o.n);h+=`<div class="r" data-rq="t"><b>🍶 주모 주문<em>${have}/${o.n}</em></b><span>${o.item} · ${MOBS[o.mob]?MOBS[o.mob].name:''}</span>${bar(have,o.n)}</div>`;}else h+=`<div class="r" data-rq="t"><b>🍶 주모 주문</b><span>맡은 주문 없음</span><small>눌러서 셋 중 고르기</small></div>`;}
-  if(el.__h!==h){el.innerHTML=h;el.__h=h;}}
+  if(p.lv>=MAXLV){const D=dailyGet(p),done=D.got.filter(Boolean).length,q=D.q.find((x,i)=>!D.got[i]);h=`<div class="r" data-rq="d"><b>📜 만렙 일일 의뢰<em>${done}/3</em></b><span>${q?`${dailyTxt(q)} ${Math.min(q.c,q.n)}/${q.n}`:'오늘 의뢰를 모두 마쳤습니다'}</span>${q?bar(q.c,q.n):''}</div>`+h;}if(el.__h!==h){el.innerHTML=h;el.__h=h;}}
 /* 아래창 왼쪽: 지금 진행 중인 이야기 (튜토리얼이 끝나면 그 자리에 보임) */function updStoryBox(){const el=$('storyBox');if(!el)return;if(!P||!running){el.hidden=true;return;}const p=P,idx=Math.min(p.quest?p.quest.idx:0,QUESTS.length-1);const c=qChapter(idx);let t,x;
   if(p.commoner&&jobQuestOn(p)){t='제1장 · 길을 정하는 날';x=STORY_JOB;}else if(c&&c.st){t=c.st.t;const mi=qMidIdx(c.g);x=(c.st.m&&mi>=0&&idx>=mi)?c.st.m:c.st.d;}else{t=STORY_PRO.t;x=STORY_PRO.d;}
   const last=String(x).split(/\n\n+/).slice(-1)[0];const h=`<b>📖 ${t}<small>이야기책 ▸</small></b><p>${last}</p>`;if(el.__h!==h){el.innerHTML=h;el.__h=h;}el.hidden=false;/* 남는 자리가 좁으면 글만 감춤 (자리는 그대로) */el.style.visibility=el.getBoundingClientRect().width<140?'hidden':'';}
