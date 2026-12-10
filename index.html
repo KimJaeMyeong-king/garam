@@ -1809,7 +1809,7 @@ function damageMob(p,m,d,color,crit){if(m.dead||!MAP.mobs.includes(m))return 0;i
   if(m.hp<=0)killMob(m);return d;}
 // 몬스터 쓰러짐(상태) → 공동 처치 알림 → 내가 30초 안에 때린 몬스터면 각자 보상
 function killMob(m){mobDie(m);if(NET.room&&NET.isHost)netKill(m);if(NOW-m.myHitT<30000&&!m.summoned)grantKill(m.type,m.x,m.y);}
-function mobDie(m){m.dead=true;m.deadT=NOW;m.hp=0;m.respawnAt=NOW+(m.d.boss?BOSS_RESPAWN:m.d.mid?MID_RESPAWN:rand(45000,70000));if(m.d.boss&&!m.summoned&&MAP&&P){P.midKill=P.midKill||{};P.midKill[MAP.id+'#b']=Date.now();later(1500,()=>log(`👑 ${m.d.name}은(는) 15분 뒤 다시 나타납니다.`,'c-sys'));}/* 일반 몬스터는 45~70초 뒤 다시 나타남 *//* 중간보스는 10분 뒤 다시 나타남 (껐다 켜도 실제 시각 기준) */if(m.d.mid&&!m.summoned&&MAP){if(P){P.midKill=P.midKill||{};P.midKill[MAP.id]=Date.now();}log(`⚔ 중간보스 ${m.d.name}을(를) 쓰러뜨렸습니다. 10분 뒤 다시 나타납니다.`,'c-sys');}if(P.target===m)P.target=null;sfx('kill');sparks(m.x,m.y,'#ffffff',8);if(m.d.boss)shake(8,500);if(m.d.boss&&BOSS_LORE[m.type]&&P&&!m.summoned){const L=BOSS_LORE[m.type];P.bossLore=P.bossLore||{};P.bossLore[m.type]=1;later(900,()=>{bossBanner(m.d.name,L.post);const el=$('bossBan');if(el)el.classList.add('long');log(/^\(/.test(L.post)?`${m.d.name} ${L.post}`:`${m.d.name}: "${L.post}"`,'c-npc');log(`📖 이야기책에 「${m.d.name}」의 사정이 적혔습니다.`,'c-sys');});}
+function mobDie(m){if(MAP&&MAP.special&&!m.summoned)later(600,specialCheck);m.dead=true;m.deadT=NOW;m.hp=0;m.respawnAt=NOW+(m.d.boss?BOSS_RESPAWN:m.d.mid?MID_RESPAWN:rand(45000,70000));if(m.d.boss&&!m.summoned&&MAP&&!MAP.special&&P){P.midKill=P.midKill||{};P.midKill[MAP.id+'#b']=Date.now();later(1500,()=>log(`👑 ${m.d.name}은(는) 15분 뒤 다시 나타납니다.`,'c-sys'));}/* 일반 몬스터는 45~70초 뒤 다시 나타남 *//* 중간보스는 10분 뒤 다시 나타남 (껐다 켜도 실제 시각 기준) */if(m.d.mid&&!m.summoned&&MAP){if(P){P.midKill=P.midKill||{};P.midKill[MAP.id]=Date.now();}log(`⚔ 중간보스 ${m.d.name}을(를) 쓰러뜨렸습니다. 10분 뒤 다시 나타납니다.`,'c-sys');}if(P.target===m)P.target=null;sfx('kill');sparks(m.x,m.y,'#ffffff',8);if(m.d.boss)shake(8,500);if(m.d.boss&&BOSS_LORE[m.type]&&P&&!m.summoned){const L=BOSS_LORE[m.type];P.bossLore=P.bossLore||{};P.bossLore[m.type]=1;later(900,()=>{bossBanner(m.d.name,L.post);const el=$('bossBan');if(el)el.classList.add('long');log(/^\(/.test(L.post)?`${m.d.name} ${L.post}`:`${m.d.name}: "${L.post}"`,'c-npc');log(`📖 이야기책에 「${m.d.name}」의 사정이 적혔습니다.`,'c-sys');});}
   // 보스·중간보스가 쓰러지면 그가 불러낸 졸개들도 연기처럼 사라짐 (보상 없음)
   if((m.d.boss||m.d.mid)&&MAP){let n=0;for(const o of MAP.mobs)if(o.summoned&&!o.dead&&(o.summoner===m||!o.summoner)){o.dead=true;o.deadT=NOW;o.hp=0;o.aggro=false;if(P.target===o)P.target=null;fx('smoke',o.x,o.y,{});n++;}if(n)log(`${m.d.name}이(가) 쓰러지자 불러낸 졸개 ${n}마리가 사라졌습니다.`,'c-sys');}}
 function grantKill(type,x,y){const p=P;if(!p||p.dead)return;tutEvent('kill');const d=MOBS[type],s=mobStats(d,(MAP&&MAP.depth)||1);
@@ -1818,7 +1818,7 @@ function grantKill(type,x,y){const p=P;if(!p||p.dead)return;tutEvent('kill');con
   const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const top=p.lv>=MAXLV;/* 99레벨: 어떤 몬스터든 경험치 100% */const mul=d.boss||top?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=4;bossTag=' (보스 경험치 4배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';
   log(`${d.name}을(를) 쓰러뜨렸습니다. 경험치 +${p.lv<JOB_LV?Math.round(ex*3)+' (초보 3배)':ex}${capped?` (레벨 차이 ${gap}: 경험치 ${Math.round(mul*100)}%)`:''}${bossTag}${far?(top?` (만렙: 경험치·전리품 100%)`:` (레벨 차이 ${diff}: 경험치 거의 없음, 전리품 없음)`):''}`,'c-exp');
   if(!far||top){if(d.boss)log(`${d.name}이(가) 귀한 전리품을 떨궜습니다!`,'c-ore');lootAt(type,x,y);}
-  checkOrder(p);sqKill(p,type);
+  checkOrder(p);sqKill(p,type);dailyProg(p,'kill',type);
   const q=p.quest;if(q.active&&QUESTS[q.idx]&&!QUESTS[q.idx].item&&QUESTS[q.idx].mob===type&&q.count<QUESTS[q.idx].n){q.count++;if(q.count>=QUESTS[q.idx].n){log('의뢰를 마쳤습니다! 촌장의 전서구를 기다리세요.','c-npc');sfx('rare');const qIdx=q.idx;later(400,()=>{if(P!==p||p.quest.idx!==qIdx)return;const Q=QUESTS[qIdx],qi=questItems(qIdx);if(questReward(p)){log('🕊 촌장의 전서구가 날아왔습니다. 보상을 받고 다음 의뢰를 바로 맡을 수 있습니다.','c-npc');letterOrQueue(()=>showChiefLetter(p,Q,qi));save();}});}}
   const e=p.errand;if(e&&e.mob===type&&e.count<e.n){e.count++;if(e.count>=e.n){sfx('rare');later(400,()=>{if(P===p&&p.errand===e&&errandReward(p)){log('🕊 연이의 전서구가 날아왔습니다. 보상을 받고 다음 심부름을 바로 맡을 수 있습니다.','c-npc');letterOrQueue(()=>showLetter(p,true));save();}});}}
   gainExp(p,ex);}
@@ -2205,7 +2205,7 @@ function grandHtml(){const p=P,e=p.errand,nDone=p.errandN||0;const next5=5-(nDon
    <div class="btns"><button class="b" data-errand="give" ${done?'':'disabled'}>보상 받기</button>${done?'':'<button class="b alt" data-errand="drop">취소하고 다른 심부름 고르기</button>'}<button class="b alt" data-close>닫기</button></div>`;}
 // ---- 무예관 사범: Lv5 평민이 직업을 고름 ----
 function jobHtml(){const p=P;
-  if(!p.commoner)return`<h2>무예관 사범</h2><p>"${CLASSES[p.cls].name}의 길을 걷고 있구먼. 쌓은 경험을 내게 풀어 놓으면 몸에 새겨 주지."</p>${jobTrainHtml(p)}${CLOSE}`;
+  if(!p.commoner)return`<h2>무예관 사범</h2><p>"${CLASSES[p.cls].name}의 길을 걷고 있구먼. 쌓은 경험을 내게 풀어 놓으면 몸에 새겨 주지."</p>${p.lv>=MAXLV?endHtml(p):`<p class="sub">99레벨이 되면 이곳에서 천상탑·레이드·만렙 일일 의뢰가 열립니다.</p>`}${jobTrainHtml(p)}${CLOSE}`;
   if(p.lv<JOB_LV)return`<h2>무예관 사범</h2><p>"아직 몸이 덜 여물었네. 레벨 ${JOB_LV}이 되면 다시 찾아오게. 그때 네 가지 길 가운데 하나를 열어 주지."</p><p class="sub">지금 Lv${p.lv} · 레벨 ${JOB_LV}부터 직업을 고를 수 있습니다. 한 번 고르면 바꿀 수 없습니다.</p>${CLOSE}`;
   return`<h2>무예관 사범</h2><p>"이제 길을 고를 때가 됐네. 한 번 고르면 되돌릴 수 없으니 신중하게 고르게."</p>`+Object.entries(CLASSES).map(([k,c])=>`<div class="shoprow"><div style="flex:1"><b>${c.name}</b><small>${c.desc}</small></div><button class="b" data-job="${k}">${c.name}의 길</button></div>`).join('')+CLOSE;}
 function chooseJob(p,k){if(!p.commoner||p.lv<JOB_LV||!CLASSES[k])return;p.commoner=false;p.cls=k;p.skills={};p.slots=Array(SLOTN).fill(null);p.weps=[];p.arms=[];recalc(p);p.hp=p.maxHp;p.mp=p.maxMp;sfx('grade');fx('lvup',p.x,p.y,{});floatText(p.x,p.y-1,CLASSES[k].name+'!','#ffd23a',18);
@@ -2236,6 +2236,62 @@ const trainStCost=p=>p.lv>=MAXLV?buyStatCost(p):Math.max(1,Math.round(expNeed(p.
 function jobTrainHtml(p){const e=Math.floor(p.exp),c=trainStCost(p),top=p.lv>=MAXLV;let n10=0,t=0;{const b0=(p.bought&&p.bought.st)||0;for(let i=0;i<10;i++){const ci=trainStCost(p);if(t+ci>e)break;t+=ci;n10++;}}
   return`<h3>경험치로 능력치 올리기</h3><p class="sub">${top?'수련 경험치':'지금 레벨에 모은 경험치'}를 내고 스탯 포인트를 받습니다. 레벨은 내려가지 않습니다. 스탯 값은 늘 같습니다.${top?' 스킬 포인트는 아주 비싸고 살 때마다 100만씩 오릅니다.':' (1점 = 다음 레벨까지 필요한 경험치의 25%)'}<br>지금 경험치 <b>${e.toLocaleString()}</b> · 남은 스탯 포인트 <b>${p.statPts||0}</b> · 지금까지 산 스탯 ${(p.bought&&p.bought.st)||0}점</p>
   <div class="btns"><button class="b" data-jtrain="st" ${e<c?'disabled':''}>스탯 1점 · 경험치 ${c.toLocaleString()}</button><button class="b" data-jtrain="st10" ${n10<2?'disabled':''}>스탯 ${Math.max(n10,2)}점 한꺼번에${n10>=2?' · '+t.toLocaleString():''}</button>${[100,1000].map(N=>e>=c*N?`<button class="b" data-jtrain="st${N}">스탯 ${N}점 한꺼번에 · ${(c*N).toLocaleString()}</button>`:'').join('')}${top?`<button class="b alt" data-jtrain="sk" ${e<buySkillCost(p)?'disabled':''}>스킬 1점 · ${buySkillCost(p).toLocaleString()}</button>`:''}<button class="b alt" data-jtrain="grow">스탯 찍기 (K)</button></div>`;}
+
+/* ===================== 만렙(99) 콘텐츠: 무한 탑 · 레이드 보스 · 일일 의뢰 ===================== */
+const dayKey=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const topGem=(p,n,up)=>{for(let i=0;i<n;i++){const gk=gemKey(pick(Object.keys(GEMS)),Math.min(GEMQ.length-1,6-(up?0:1)+(Math.random()<.3?1:0)));addItem(p,gk,1);log(`  · ${ITEMS[gk].name}`,'c-ore');}};
+/* 특수 맵(탑·레이드) 틀: 보스방 모양 원형 방, 아래쪽 돌문은 마을로 */
+function buildSpecial(id,name,G,depth,spawns,lv){const m=newMap(id,name,BR.w,BR.h,G.ground);
+  for(let y=0;y<BR.h;y++)for(let x=0;x<BR.w;x++){const ex=(x-13.5)/12.2,ey=(y-10.5)/9.2;if(ex*ex+ey*ey>1)st(m,x,y,T.ROCK);}
+  rect(m,0,0,BR.w-1,0,G.tree);rect(m,0,BR.h-1,BR.w-1,BR.h-1,G.tree);[[7,6],[20,6],[7,15],[20,15]].forEach(([x,y])=>st(m,x,y,T.ROCK));
+  rect(m,12,18,15,19,T.PATH);rect(m,13,19,14,19,T.CAVEIN);m.portals.push({x:13,y:19,w:2,h:1,to:'town',tx:TOWN_SPAWN[0],ty:TOWN_SPAWN[1]});
+  m.lv=lv;m.depth=Math.max(1,depth);m.base=G.id;m.special=1;m.exitGate=[13,19];m.spawn=[BR.ax,BR.ay];m.spawns=spawns;floodReach(m);return m;}
+/* ---- 무한 탑: 층마다 강해지고, 다 잡으면 위층 계단이 열림. 10층마다 수문장(보스) ---- */
+const TOWER_G=['heaven','abyss','cloud','sea','hell','volcano','snow','cave'];
+const towerTarget=f=>95+f;/* 층 몬스터 레벨 */
+function towerGo(f){const p=P;if(!p||p.lv<MAXLV)return;f=Math.max(1,f|0);const G=GROUNDS.find(g=>g.id===TOWER_G[Math.floor((f-1)/10)%TOWER_G.length]);
+  const types=G.spawns.map(s=>s.type),top=Math.min(...types.map(t=>MOBS[t].lv)),boss=f%10===0,L=towerTarget(f);
+  const n=boss?4:Math.min(16,8+Math.floor(f/5));const spawns=boss?[{type:G.boss,n:1,at:[BR.bx,BR.by]},...types.slice(0,2).map(t=>({type:t,n:2}))]:types.map((t,i)=>({type:t,n:Math.ceil(n/types.length)}));
+  const m=buildSpecial('tower',`천상탑 ${f}층${boss?' · 수문장':''}`,G,L-top+1,spawns,[L,L]);m.tower=f;p.towerF=f;
+  enterMap('tower',BR.ax,BR.ay,true);const k=1+.05*f,ka=1+.03*f;
+  m.mobs.forEach(o=>{o.maxHp=o.hp=Math.round(o.maxHp*k*(o.d.boss?.8:1));o.atk*=ka;if(o.d.boss)o.d={...o.d,name:`${f}층 수문장 ${o.d.name}`};});
+  sfx('portal');log(`🗼 천상탑 ${f}층 (몬스터 Lv${L}). 모두 쓰러뜨리면 위층 계단이 열립니다.${boss?' 이 층은 수문장이 지킵니다!':''}`,'c-warn');}
+function towerClear(m){const p=P,f=m.tower;m.cleared=1;p.towerBest=Math.max(p.towerBest||0,f);
+  const g=3000*f;p.gold+=g;sfx('grade');fx('lvup',p.x,p.y,{});log(`🗼 천상탑 ${f}층 돌파! 엽전 ${g.toLocaleString()}냥 · 최고 기록 ${p.towerBest}층`,'c-ore');
+  if(f%5===0){addItem(p,'화정석',1+Math.floor(f/10));log(`  · 화정석 ${1+Math.floor(f/10)}개`,'c-ore');}
+  if(f%10===0){addItem(p,'천룡린',1+Math.floor(f/20));log(`  · 천룡린 ${1+Math.floor(f/20)}개`,'c-ore');topGem(p,2,f>=30);}
+  dailyProg(p,'tower');
+  st(m,13,2,T.CAVEIN);st(m,14,2,T.CAVEIN);st(m,12,2,T.ROCK);st(m,15,2,T.ROCK);m.portals.push({x:13,y:2,w:2,h:1,to:'tower',tx:BR.ax,ty:BR.ay,tower:1});m.cache=null;prerender(m);
+  log(`위쪽(북쪽) 계단으로 ${f+1}층에 오를 수 있습니다. 아래 돌문은 마을로 나갑니다.`,'c-sys');save();}
+/* ---- 레이드 보스: 하루 2번씩, 7분 안에 쓰러뜨려야 함 ---- */
+const RAIDS=[{boss:'bluedragon',L:110,hp:2.4,name:'각성한 청룡',desc:'바다 밑 검은 돌의 원한을 삼킨 청룡'},{boss:'demonking',L:120,hp:2.3,name:'각성한 마왕',desc:'마계의 문을 다시 열려는 마왕의 넋'},{boss:'guardian',L:130,hp:2.2,name:'각성한 수호신장',desc:'하늘 사다리를 끝까지 막아서는 수호신장'}];
+const RAID_DAY=2,RAID_MS=420000;
+const raidLeft=(p,i)=>{const d=p.raidD;return RAID_DAY-((d&&d.day===dayKey()&&d.n&&d.n[i])||0);};
+function raidGo(i){const p=P,R=RAIDS[i];if(!p||!R||p.lv<MAXLV)return;if(raidLeft(p,i)<1){log('오늘 도전 횟수를 다 썼습니다. 내일 다시 오세요.','c-warn');return;}
+  if(!p.raidD||p.raidD.day!==dayKey())p.raidD={day:dayKey(),n:{}};p.raidD.n[i]=(p.raidD.n[i]||0)+1;
+  const G=GROUNDS.find(g=>g.boss===R.boss);const m=buildSpecial('raid',`레이드 · ${R.name}`,G,R.L-MOBS[R.boss].lv+1,[{type:R.boss,n:1,at:[BR.bx,BR.by]}],[R.L,R.L]);m.raid=i+1;m.raidEnd=NOW+RAID_MS;
+  enterMap('raid',BR.ax,BR.ay,true);m.mobs.forEach(o=>{o.maxHp=o.hp=Math.round(o.maxHp*R.hp);o.atk*=1.15;o.d={...o.d,name:R.name};});save();
+  sfx('boss');log(`⚔ 레이드: ${R.name} (Lv${R.L}). 7분 안에 쓰러뜨리세요! 오늘 남은 도전 ${raidLeft(p,i)}번`,'c-warn');
+  later(RAID_MS,()=>{if(MAP===m&&!m.cleared&&P&&!P.dead){log(`⌛ 시간이 다 됐습니다. ${R.name}이(가) 사라지고 마을로 돌아갑니다.`,'c-warn');enterMap('town',...TOWN_SPAWN);}});}
+function raidClear(m){const p=P,R=RAIDS[m.raid-1];m.cleared=1;sfx('grade');fx('lvup',p.x,p.y,{});shake(8,500);
+  const g=200000*(m.raid);p.gold+=g;log(`🏆 레이드 성공! ${R.name}을(를) 쓰러뜨렸습니다. 엽전 ${g.toLocaleString()}냥`,'c-ore');
+  addItem(p,'천룡린',2+m.raid);addItem(p,'화정석',4+m.raid);log(`  · 천룡린 ${2+m.raid}개 · 화정석 ${4+m.raid}개`,'c-ore');topGem(p,2+m.raid,true);
+  luckBag(p,1);log('  · 복주머니 (운 +2)','c-ore');dailyProg(p,'raid');save();}
+function specialCheck(){const m=MAP;if(!m||!m.special||m.cleared||!P||P.dead)return;if(m.mobs.some(o=>!o.dead&&!o.summoned))return;if(m.tower)towerClear(m);else if(m.raid)raidClear(m);}
+/* ---- 만렙 일일 의뢰: 날마다 바뀜. 셋 다 하면 복주머니 ---- */
+const DAILY_MOBS=['cheonbyeong','wguard','cheonnyeo','magwi','btiger','skgeneral','gturtle','seasnake','pirate','ctiger','tgob','seonnyeo'].filter(k=>MOBS[k]);
+function dailyGet(p){const day=dayKey();if(!p.daily||p.daily.day!==day){const r=mulberry(+day.replace(/-/g,''));const mob=DAILY_MOBS[Math.floor(r()*DAILY_MOBS.length)];
+    p.daily={day,q:[{t:'kill',mob,n:150,c:0},{t:'tower',n:5+Math.floor(r()*6),c:0},{t:'raid',n:1,c:0}],got:[0,0,0],all:0};}return p.daily;}
+const dailyTxt=q=>q.t==='kill'?`${mobWhere(q.mob)}의 ${MOBS[q.mob].name} ${q.n}마리 처치`:q.t==='tower'?`천상탑 ${q.n}개 층 돌파`:`레이드 보스 ${q.n}번 쓰러뜨리기`;
+const DAILY_EXP=20000000;
+function dailyProg(p,t,mob){if(!p||p.lv<MAXLV)return;const D=dailyGet(p);D.q.forEach((q,i)=>{if(D.got[i]||q.t!==t||(t==='kill'&&q.mob!==mob))return;q.c++;if(q.c>=q.n){D.got[i]=1;p.exp+=DAILY_EXP;p.gold+=100000;sfx('rare');
+    log(`📜 만렙 일일 의뢰 완료: ${dailyTxt(q)} — 수련 경험치 ${DAILY_EXP.toLocaleString()} · 엽전 100,000냥`,'c-ore');topGem(p,2);}});
+  if(!D.all&&D.got.every(Boolean)){D.all=1;luckBag(p,1);log('📜 오늘의 만렙 일일 의뢰를 모두 마쳤습니다! 복주머니 (운 +2)','c-ore');}}
+function endHtml(p){const D=dailyGet(p),b=p.towerBest||0,cont=Math.max(1,Math.floor(b/10)*10+1);
+  return`<h3>만렙 수련장</h3><p class="sub">99레벨만 들어갈 수 있습니다. 쓰러지면 마을에서 깨어납니다.</p>
+  <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><button class="b" data-end="t1">1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}">${cont}층부터</button>`:''}</span></div>
+  ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
+  <div class="shoprow"><div style="flex:1"><b>📜 오늘의 만렙 일일 의뢰</b><small>${D.q.map((q,i)=>`${D.got[i]?'✔':'·'} ${dailyTxt(q)} (${Math.min(q.c,q.n)}/${q.n})`).join('<br>')}<br>하나마다 수련 경험치 ${DAILY_EXP.toLocaleString()}·엽전 10만·옥 2개, 셋 다 하면 복주머니. 날마다 바뀝니다.</small></div></div>`;}
 // 만렙 수련: 99레벨부터 모은 경험치로 스탯·스킬 포인트를 산다
 const buyStatCost=p=>150000;/* 스탯은 늘 같은 값 */
 const buySkillCost=p=>5000000+1000000*((p.bought&&p.bought.sk)||0);/* 스킬은 아주 비싸게: 500만부터 1점마다 100만씩 오름 */
@@ -2276,6 +2332,7 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
   if(b.dataset.jtrain){const kind=b.dataset.jtrain;if(kind==='grow'){closeDlg();growTab='stat';showGrow();return;}if(p.commoner)return;p.bought=p.bought||{st:0,sk:0};const times=kind==='st1000'?1000:kind==='st100'?100:kind==='st10'?10:1;let got=0,spent=0;
     for(let t=0;t<times;t++){const c=kind==='sk'?(p.lv>=MAXLV?buySkillCost(p):Infinity):trainStCost(p);if(p.exp<c)break;p.exp-=c;spent+=c;if(kind==='sk'){p.bought.sk++;p.skillPts=(p.skillPts||0)+1;}else{p.bought.st++;p.statPts=(p.statPts||0)+1;}got++;}
     if(got){sfx('learn');fx('lvup',p.x,p.y,{});log(`무예관 사범의 수련: 경험치 ${spent.toLocaleString()}로 ${kind==='sk'?'스킬':'스탯'} 포인트 ${got}점을 받았습니다. K(성장 창)에서 찍으세요.`,'c-exp');save();}talk(dlgNpc,true);return;}
+  if(b.dataset.end){const v=b.dataset.end;if(p.lv<MAXLV)return;closeDlg();if(v[0]==='t')towerGo(+v.slice(1));else if(v[0]==='r')raidGo(+v.slice(1));return;}
   if(b.dataset.jobnav){p.nav={map:'town',npc:'job'};log('길 안내 시작: 무예관 사범 — 노란 화살표를 따라가세요.','c-npc');closeDlg();return;}
   if(b.dataset.sys){const k=b.dataset.sys;
     if(k==='back'){closeDlg();return;}
@@ -2388,7 +2445,7 @@ function rpos(e){if(!e.mv)return[e.x,e.y];const k=clamp((NOW-e.mv.t0)/e.mv.dur,0
 const held=[];let attackHeld=false;
 function updatePlayer(){const p=P;if(p.dead)return;
   if(p.target&&(p.target.dead||!MAP.mobs.includes(p.target))){p.target=null;p.targetLocked=false;}if(!p.targetLocked&&!CLASSES[p.cls].phys)p.target=mobsNear(p.x,p.y,7).filter(m=>inCone(p,m)).sort(byDist(p))[0]||null;
-  if(p.mv&&NOW-p.mv.t0>=p.mv.dur){p.mv=null;autoPickup();const po=MAP.portals.find(o=>p.x>=o.x&&p.x<o.x+o.w&&p.y>=o.y&&p.y<o.y+o.h);if(po&&NOW>=(p.portalLock||0)){const need=mapMinLv(po.to);if(need&&p.lv<need-GATE_GAP){const[dx,dy]=DIRS[p.facing];if(freeTile(MAP,p.x-dx,p.y-dy)){p.x-=dx;p.y-=dy;}held.length=0;p.portalLock=NOW+800;floatText(p.x,p.y-1,'입장 불가','#ff8a6a',14);sfx('evade');log(`${MAPS[po.to].name}은(는) 너무 위험합니다. 레벨 ${need-GATE_GAP} 이상만 들어갈 수 있습니다 (권장 Lv${need}).`,'c-warn');return;}held.length=0;NAV_HOLD=true;enterMap(po.to,po.tx,po.ty);p.portalLock=NOW+800;faceInward(p);return;}}
+  if(p.mv&&NOW-p.mv.t0>=p.mv.dur){p.mv=null;autoPickup();const po=MAP.portals.find(o=>p.x>=o.x&&p.x<o.x+o.w&&p.y>=o.y&&p.y<o.y+o.h);if(po&&NOW>=(p.portalLock||0)){const need=mapMinLv(po.to);if(need&&p.lv<need-GATE_GAP){const[dx,dy]=DIRS[p.facing];if(freeTile(MAP,p.x-dx,p.y-dy)){p.x-=dx;p.y-=dy;}held.length=0;p.portalLock=NOW+800;floatText(p.x,p.y-1,'입장 불가','#ff8a6a',14);sfx('evade');log(`${MAPS[po.to].name}은(는) 너무 위험합니다. 레벨 ${need-GATE_GAP} 이상만 들어갈 수 있습니다 (권장 Lv${need}).`,'c-warn');return;}if(po.tower){held.length=0;p.portalLock=NOW+800;towerGo((MAP.tower||0)+1);return;}held.length=0;NAV_HOLD=true;enterMap(po.to,po.tx,po.ty);p.portalLock=NOW+800;faceInward(p);return;}}
   if(!p.mv&&(held.length||TAP_DIR)&&!uiOpen()&&!buffSum(p,'root')){const dir=held.length?held[held.length-1]:TAP_DIR;TAP_DIR=null;if(tryMove(p,dir,moveDur(p)))cancelRecall();}
   if(attackHeld)basicAttack();
   if(p.recallAt&&NOW>=p.recallAt){p.recallAt=0;p.recallCd=NOW+RECALL_CD;enterMap('town',...TOWN_SPAWN,true);log('마을로 돌아왔습니다.','c-sys');fx('recall',p.x,p.y,{});}
@@ -2575,7 +2632,7 @@ let CANDS=[];
 function buildCands(){CANDS=[];if(!P.dead)CANDS.push({x:P.x,y:P.y,me:1,st:hasBuff(P,'stealth'),lv:P.lv});if(NET.room)for(const r of NET.remote.values())if(r.mp===MAP.id&&!r.dd)CANDS.push({x:r.x,y:r.y,peer:r.peer,st:!!r.st,lv:r.lv||1});}
 function updateMob(m){
   if(m.introUntil&&NOW<m.introUntil&&!m.dead){m.nextSk=Math.max(m.nextSk||0,m.introUntil+1200);return;}/* 보스 등장 연출 중엔 가만히 */
-  if(m.dead){if(m.summoned){if(NOW-m.deadT>600)m.gone=true;return;}if(m.respawnAt==null)m.respawnAt=NOW+6000;if(m.d.mid&&!m.summoned){/* 중간보스: 실제 시각(쓰러뜨린 때+10분)만 따름 */const w=midWait(MAP.id);if(w>0||(m.respawnAt-NOW)>MID_RESPAWN+5000||m.respawnAt>NOW+w+1000)m.respawnAt=NOW+w;}if(m.d.boss&&!m.summoned){const w=bossWait(MAP.id);if(w>0||m.respawnAt>NOW+w+1000)m.respawnAt=NOW+w;}if(NOW>=m.respawnAt){const wasMid=!!m.d.mid,wasBoss=!!m.d.boss&&!m.summoned;const n=spawnMob(MAP,m.d.mid&&MAP.midPool&&MAP.midPool.length?pick(MAP.midPool):m.type,m.fixed);if(n){Object.assign(m,n);if(wasMid&&!m.summoned){log(`⚔ 중간보스 ${m.d.name}이(가) 다시 나타났습니다! 지도(N)에 분홍색으로 표시됩니다.`,'c-warn');sfx('boss');}if(wasBoss)log(`👑 ${m.d.name}이(가) 다시 나타났습니다!`,'c-warn');m.cast=null;m.nextSk=0;m.enraged=false;m.big=null;m.bigN=0;m.bigN2=0;m.groggy=0;m.sigN=0;}else m.respawnAt=NOW+3000;}return;}
+  if(m.dead){if(m.summoned){if(NOW-m.deadT>600)m.gone=true;return;}if(MAP.special)return;/* 탑·레이드는 다시 나오지 않음 */if(m.respawnAt==null)m.respawnAt=NOW+6000;if(m.d.mid&&!m.summoned){/* 중간보스: 실제 시각(쓰러뜨린 때+10분)만 따름 */const w=midWait(MAP.id);if(w>0||(m.respawnAt-NOW)>MID_RESPAWN+5000||m.respawnAt>NOW+w+1000)m.respawnAt=NOW+w;}if(m.d.boss&&!m.summoned){const w=bossWait(MAP.id);if(w>0||m.respawnAt>NOW+w+1000)m.respawnAt=NOW+w;}if(NOW>=m.respawnAt){const wasMid=!!m.d.mid,wasBoss=!!m.d.boss&&!m.summoned;const n=spawnMob(MAP,m.d.mid&&MAP.midPool&&MAP.midPool.length?pick(MAP.midPool):m.type,m.fixed);if(n){Object.assign(m,n);if(wasMid&&!m.summoned){log(`⚔ 중간보스 ${m.d.name}이(가) 다시 나타났습니다! 지도(N)에 분홍색으로 표시됩니다.`,'c-warn');sfx('boss');}if(wasBoss)log(`👑 ${m.d.name}이(가) 다시 나타났습니다!`,'c-warn');m.cast=null;m.nextSk=0;m.enraged=false;m.big=null;m.bigN=0;m.bigN2=0;m.groggy=0;m.sigN=0;}else m.respawnAt=NOW+3000;}return;}
   if(m.big){bigTick(m);return;}/* 대형 패턴 중: 보스는 기를 모으며 서 있음 */
   if(m.poison&&NOW>=m.poison.next){if(NOW>m.poison.until)m.poison=null;else{m.poison.next+=1000;const d=Math.max(1,Math.round(m.poison.dps));m.hp-=d;m.hitT=NOW;floatText(m.x,m.y,String(d),'#8be06b',12);m.aggro=true;if(m.hp<=0){killMob(m);return;}}}
   if(m.mv&&NOW-m.mv.t0>=m.mv.dur)m.mv=null;
@@ -3287,7 +3344,7 @@ const NSLOT=6;
 const cloudDoc=(n)=>{n=n==null?(P&&P._slot)||0:n;return CAPS.db.doc('data/users/'+CAPS.uid+'/character'+(n?n:''));};
 const guestKey=n=>GUESTKEY+(n?'-s'+n:'');
 function autoJoin(){if(pendingInvite)netJoin('party',pendingInvite).then(()=>{pendingInvite=null;});else netJoin('world',1);}
-function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,accs,errand,errandOffers,errandN,qv,qResume,commoner,midKill,autoSt,baseSt,sex,lukItem,sq,sq2,sq3,sqDone}=P;return{v:4,sq:sq?{g:sq.g,s:sq.s,c:sq.c,a:!!sq.a}:null,sq2:sq2?{g:sq2.g,s:sq2.s,c:sq2.c,a:!!sq2.a}:null,sq3:sq3?{g:sq3.g,s:sq3.s,c:sq3.c,a:!!sq3.a}:null,sqDone:sqDone||[],stv:4,lukItem:lukItem||0,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,accs:accs||[],bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
+function snapshotData(){if(!P)return null;const{name,cls,lv,exp,gold,hp,mp,wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought,acc,bq,tut,tutN,peakLv,weps,wq,arms,aq,accs,errand,errandOffers,errandN,qv,qResume,commoner,midKill,towerBest,raidD,daily,autoSt,baseSt,sex,lukItem,sq,sq2,sq3,sqDone}=P;return{v:4,sq:sq?{g:sq.g,s:sq.s,c:sq.c,a:!!sq.a}:null,sq2:sq2?{g:sq2.g,s:sq2.s,c:sq2.c,a:!!sq2.a}:null,sq3:sq3?{g:sq3.g,s:sq3.s,c:sq3.c,a:!!sq3.a}:null,sqDone:sqDone||[],stv:4,lukItem:lukItem||0,sex:sex==='f'?'f':'m',autoSt:autoSt||0,baseSt:baseSt?1:0,midKill:midKill||{},towerBest:towerBest||0,raidD:raidD||null,daily:daily||null,skv:2,tv:2,ts:Date.now(),commoner:!!commoner,qv,qResume,arms,aq,acc,accs:accs||[],bq,tut,tutN,peakLv,weps,wq,errand,errandOffers,errandN,name,cls,lv,exp:Math.floor(exp),gold,hp:Math.round(hp),mp:Math.round(mp),wep,arm,items,quest,order,map,x,y,skills,slots,skillPts,statPts,stats,grow,bought};}
 function localKey(mode,n){n=n==null?(P&&P._slot)||0:n;return mode==='cloud'?'garam-save-u-'+CAPS.uid+(n?'-s'+n:''):guestKey(n);}
 function loadLocal(key){try{const s=localStorage.getItem(key);return s?readBackup(JSON.parse(s)):null;}catch(e){return null;}}
 function save(){const d=snapshotData();if(!d)return false;let ok=false;try{localStorage.setItem(localKey(P._mode),JSON.stringify(d));ok=true;}catch(e){}
@@ -3331,7 +3388,10 @@ function readBackup(raw){
   const accs=[];if(Array.isArray(raw.accs))for(const e of raw.accs.slice(0,24)){if(!e||!Object.hasOwn(ACC,e.id)||!GROUNDS.some(G=>ACC_REWARD[G.id]===e.id&&bq[G.id]===3))continue;accs.push({id:e.id,sockets:Array.isArray(e.sockets)?e.sockets.slice(0,accSockN(e.id)).map(s=>s&&Object.hasOwn(GEMS,s.k)&&whole(s.q,GEMQ.length-1)&&whole(s.lv,5)?{k:s.k,q:s.q,lv:s.lv}:null):[]});}
   let order=null;if(raw.order){const{item,mob,n,gold:og,exp:oe}=raw.order;if(Object.hasOwn(ITEMS,item)&&Object.hasOwn(MOBS,mob)&&whole(n)&&n>0&&whole(og)&&whole(oe))order={item,mob,n,gold:og,exp:oe};}
   const midKill={};if(raw.midKill&&typeof raw.midKill==='object')for(const[k,v]of Object.entries(raw.midKill))if(MAPS[k.replace(/#b$/,'')]&&Number.isFinite(v)&&v>0&&v<=Date.now()+60000)midKill[k]=v;
-  const out={v:4,sex:raw.sex==='f'?'f':'m',midKill,acc,bq,tut:Number.isInteger(raw.tut)&&raw.tut>=0&&raw.tut<=TUT.length?raw.tut:TUT.length,tutN:Number.isInteger(raw.tutN)&&raw.tutN>=0&&raw.tutN<100?raw.tutN:0,name:raw.name.trim(),cls:raw.cls,map,lv,exp,gold,hp:num(raw.hp),mp:num(raw.mp),x,y,wep:(()=>{try{return gear(raw.wep||{g:0,plus:0},1);}catch(e){return{g:0,plus:0};}})(),arm:(()=>{try{return gear(raw.arm||{g:0,plus:0});}catch(e){return{g:0,plus:0};}})(),items,order,quest};
+  const okDay=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v);const towerBest=Number.isInteger(raw.towerBest)&&raw.towerBest>=0&&raw.towerBest<100000?raw.towerBest:0;
+  let raidD=null;if(raw.raidD&&okDay(raw.raidD.day)&&raw.raidD.n&&typeof raw.raidD.n==='object'){raidD={day:raw.raidD.day,n:{}};for(let i=0;i<3;i++){const v=raw.raidD.n[i];if(Number.isInteger(v)&&v>=0&&v<=9)raidD.n[i]=v;}}
+  let daily=null;{const D=raw.daily;if(D&&okDay(D.day)&&Array.isArray(D.q)&&D.q.length===3&&Array.isArray(D.got)){const q=D.q.map((x,i)=>({t:['kill','tower','raid'][i],mob:i===0&&MOBS[x&&x.mob]?x.mob:undefined,n:Number.isInteger(x&&x.n)&&x.n>0&&x.n<1000?x.n:1,c:Number.isInteger(x&&x.c)&&x.c>=0&&x.c<100000?x.c:0}));if(q[0].mob)daily={day:D.day,q,got:D.got.slice(0,3).map(v=>v?1:0),all:D.all?1:0};}}
+  const out={v:4,sex:raw.sex==='f'?'f':'m',midKill,towerBest,raidD,daily,acc,bq,tut:Number.isInteger(raw.tut)&&raw.tut>=0&&raw.tut<=TUT.length?raw.tut:TUT.length,tutN:Number.isInteger(raw.tutN)&&raw.tutN>=0&&raw.tutN<100?raw.tutN:0,name:raw.name.trim(),cls:raw.cls,map,lv,exp,gold,hp:num(raw.hp),mp:num(raw.mp),x,y,wep:(()=>{try{return gear(raw.wep||{g:0,plus:0},1);}catch(e){return{g:0,plus:0};}})(),arm:(()=>{try{return gear(raw.arm||{g:0,plus:0});}catch(e){return{g:0,plus:0};}})(),items,order,quest};
   const softGear=(w,isW)=>{try{return gear(w,isW);}catch(e){return null;}};out.accs=accs;if(Array.isArray(raw.weps))out.weps=raw.weps.slice(0,12).map(w=>softGear(w,1)).filter(Boolean);if(Array.isArray(raw.arms))out.arms=raw.arms.slice(0,12).map(w=>softGear(w)).filter(Boolean);if(whole(raw.aq,(1<<(TOPG+1))-1))out.aq=raw.aq;if(whole(raw.wq,(1<<(TOPG+1))-1))out.wq=raw.wq;
   const errOk=e=>e&&Object.hasOwn(MOBS,e.mob)&&whole(e.n)&&e.n>0&&whole(e.count)&&e.count<=e.n&&whole(e.gold)&&whole(e.exp)?{mob:e.mob,n:e.n,count:e.count,gold:e.gold,exp:e.exp,lv:whole(e.lv)?e.lv:1}:null;
   if(raw.errand)out.errand=errOk(raw.errand);[0,1,2].forEach(k=>{const sq=raw[SQK[k]],C=sq&&typeof sq==='object'&&typeof sq.g==='string'&&SQSETS[k].find(c=>c.id===sq.g);if(C&&whole(sq.s,C.s.length-1)&&whole(sq.c,SQ_N.k)&&typeof sq.a==='boolean')out[SQK[k]]={g:sq.g,s:sq.s,c:sq.c,a:sq.a};});if(Array.isArray(raw.sqDone))out.sqDone=[...new Set(raw.sqDone.filter(g=>typeof g==='string'&&sqChain(g)))];if(Array.isArray(raw.errandOffers)){const L=raw.errandOffers.slice(0,3).map(errOk).filter(Boolean);if(L.length)out.errandOffers=L;}if(whole(raw.errandN))out.errandN=raw.errandN;if(raw.qv===2||raw.qv===3)out.qv=raw.qv;if(raw.commoner===true)out.commoner=true;if(Number.isFinite(raw.ts))out.ts=raw.ts;if(whole(raw.qResume,QUESTS.length))out.qResume=raw.qResume;
