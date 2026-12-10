@@ -2323,6 +2323,7 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
   if(b.dataset.artab){AR.tab=b.dataset.artab;showArena();return;}
   if(b.dataset.arq!==undefined){const m=+b.dataset.arq;if(m)arQueue(m);else arCancel();return;}
   if(b.dataset.arbot){arPractice(+b.dataset.arbot);return;}
+  if(b.dataset.arai){arAI(+b.dataset.arai);return;}
   if(b.dataset.arbuy){arBuy(b.dataset.arbuy);return;}
   if(b.dataset.arskip!==undefined){if(AR.speedUp)AR.speedUp();return;}
   if(b.dataset.quitok){closeDlg();showTitle();return;}
@@ -3230,9 +3231,10 @@ function arAura(p,cx,by){const A=p.arena;if(!A||!(arUseW(p)||arUseA(p)))return;c
   ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const q=(T*.7+i*.21)%1;ctx.globalAlpha=(1-q)*.8;ctx.fillStyle=col;ctx.beginPath();ctx.arc(cx+Math.sin(i*2.1+T*2)*12,by-q*40,1.4,0,7);ctx.fill();}ctx.restore();}
 /* ---- 전투 계산 (양쪽 화면이 같은 씨앗으로 같은 결과) ---- */
 function arRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function arSnap(p){return{n:String(p.name||'나그네').slice(0,8),c:p.cls,l:p.lv,a:Math.round(CLASSES[p.cls].phys?pAtk(p):p.baseMag),d:Math.round(pDef(p)),h:p.maxHp,cr:Math.round((p.crit||0)*1000)/1000,cm:Math.round((p.critMul||1.5)*100)/100,e:Math.round(Math.min(.35,p.evade||0)*1000)/1000,bh:p.cls==='priest'&&skRank(p,14)>=1?1:0,sx:p.sex||'m',wg:arLookW(p),ag:arLookA(p),cp:cpow(p)};}
+function arSnap(p){return{n:String(p.name||'나그네').slice(0,8),c:p.cls,l:p.lv,a:Math.round(CLASSES[p.cls].phys?pAtk(p):p.baseMag),d:Math.round(pDef(p)),h:p.maxHp,cr:Math.round((p.crit||0)*1000)/1000,cm:Math.round((p.critMul||1.5)*100)/100,e:Math.round(Math.min(.35,p.evade||0)*1000)/1000,bh:p.cls==='priest'&&skRank(p,14)>=1?1:0,lk:((p.stats||{}).luk)||0,sx:p.sex||'m',wg:arLookW(p),ag:arLookA(p),cp:cpow(p)};}
 /* 직업별 결투 보정: 주술사는 멀리서 먼저 치고, 도사는 부적으로 버티는 것을 셈에 넣음 *//* 자동 대전 시험으로 맞춘 값 (30·60·90레벨, 사이는 이어 붙임): 상성 유리 쪽 약 80% 승, 도사 약 70% 승 */const AR_CFT={warrior:[[1,1],[1,1],[1,1]],rogue:[[1.05,1.1],[.82,1.16],[.91,.97]],mage:[[1.55,2.52],[1.38,2.6],[1.26,2.59]],priest:[[.84,2.99],[.84,2.82],[.75,3.04]]};
 const arCf=(c,l)=>{const T=AR_CFT[c]||AR_CFT.warrior,x=Math.max(0,Math.min(2,((l||30)-30)/30)),i=Math.min(1,Math.floor(x)),k=x-i;return{a:T[i][0]+(T[i+1][0]-T[i][0])*k,h:T[i][1]+(T[i+1][1]-T[i][1])*k};};let AR_CF=null;
+/* 운 즉사: 운 20부터 큰 기술을 쓸 때 확률이 생김 (운 1당 +0.25%, 최대 10% · 운 60), 도사에겐 절반 */const AR_DEATH_LK=20;const arDeath=lk=>lk>=AR_DEATH_LK?Math.min(.1,(lk-AR_DEATH_LK+1)*.0025):0;
 let AR_K=.55;/* 결투장 피해 배율: 한 판 20~40초 */
 function arSim(A,B,seed){const R=arRng(seed);const F=[...A.map(s=>({...s,t:0})),...B.map(s=>({...s,t:1}))];
   F.forEach((f,i)=>{const cf=AR_CF?AR_CF[f.c]:arCf(f.c,f.l);f.cd=.82+R()*.36;/* 그날의 컨디션 */f.a*=cf.a*f.cd;f.h=Math.round(f.h*cf.h);f.i=i;f.hp=f.h;f.na=300+R()*700;f.k=0;f.seal=0;f.nh=3000+R()*1500;f.ns=1200;});
@@ -3246,17 +3248,25 @@ function arSim(A,B,seed){const R=arRng(seed);const F=[...A.map(s=>({...s,t:0})),
       if(f.bh&&T>=f.ns){const g=tgt(f);if(g){g.seal=T+6000;ev.push([T,'seal',f.i,g.i,0]);}f.ns=T+7000;}
       if(T>=f.na){const g=tgt(f);f.na=T+sp(f.c);if(!g)continue;f.k++;const sk=f.k%4===0;
         if(R()<g.e){ev.push([T,'miss',f.i,g.i,0]);continue;}
+        if(sk&&!f.kd&&R()<arDeath(f.lk)*(g.c==='priest'?.5:1)){f.kd=1;const d=Math.ceil(g.hp);g.hp=0;ev.push([T,'death',f.i,g.i,d]);ev.push([T,'down',f.i,g.i,0]);continue;}/* 운 즉사: 한 판에 한 번 */
         const cr=R()<f.cr;let d=f.a*(.8+R()*.4)*(sk?2.2:1)*(cr?f.cm:1)-g.d*.5;d=Math.max(f.a*.12,d)*arEdge(f.c,g.c)*(g.c==='priest'?.8:1)*(f.c==='priest'?.92:1)*AR_K;d=Math.round(d);g.hp-=d;
         ev.push([T,cr?'crit':sk?'skill':'hit',f.i,g.i,d]);if(g.hp<=0){g.hp=0;ev.push([T,'down',f.i,g.i,0]);}}}
     if(!alive(0).length||!alive(1).length)break;}
   const r=t=>{const L=F.filter(f=>f.t===t);return L.reduce((s,f)=>s+Math.max(0,f.hp),0)/L.reduce((s,f)=>s+f.h,0);};let win;
   if(!alive(1).length&&alive(0).length)win=0;else if(!alive(0).length&&alive(1).length)win=1;else if(!alive(0).length&&!alive(1).length)win=-1;
   else{const df=r(0)-r(1),lose=df>0?1:0,hasP=F.some(f=>f.t===lose&&f.c==='priest'&&f.hp>0);win=Math.abs(df)<.05||(hasP&&Math.abs(df)<.15)?-1:df>0?0:1;}/* 시간이 다 되면 남은 체력 비율로, 도사가 버티는 쪽은 15% 차이까지 무승부 */
-  return{F:F.map(f=>({n:f.n,c:f.c,l:f.l,h:f.h,t:f.t,sx:f.sx,wg:f.wg,ag:f.ag,bh:f.bh,cp:f.cp})),ev,win,dur:Math.min(T,60000)};}
+  return{F:F.map(f=>({n:f.n,c:f.c,l:f.l,h:f.h,t:f.t,lk:f.lk||0,sx:f.sx,wg:f.wg,ag:f.ag,bh:f.bh,cp:f.cp})),ev,win,dur:Math.min(T,60000)};}
 /* ---- 연습 상대 (같은 레벨대의 가상 결투사) ---- */
 const AR_NAMES=['검객 한월','떠돌이 무영','붉은 소매','청풍객','흑룡단 칼잡이','백운 도인','야차 손','무명 검사','달빛 주술사','산길 도사','철벽 장수','그림자 손','불꽃 술사','구름 나그네','은빛 비수'];
 function arBot(p,cls){const t={...p,cls,commoner:false,name:pick(AR_NAMES),buffs:[],stats:{...(p.stats||{})},acc:{},wep:{...p.wep},arm:{...p.arm},arena:{...(p.arena||{})},skills:{14:1}};
   try{recalc(t);}catch(e){}const s=arSnap(t);const k=rand(.86,1.1);s.a=Math.round(s.a*k);s.h=Math.round(s.h*rand(.88,1.1));s.d=Math.round(s.d*k);s.bh=cls==='priest'?1:0;s.n=t.name;s.cp=Math.round(s.cp*k);s.bot=1;return s;}
+/* ---- AI 결투: 「보통 99레벨」 결투사 (장비 에픽 +6 · 스탯을 직업에 맞게 고르게 찍음) ---- */
+const AR_STD={warrior:{str:250,vit:240},rogue:{str:250,dex:240},mage:{int:290,mana:200},priest:{int:250,vit:240}};
+const AR_AI_NAMES=['수련관 교두 천무','은거 고수 백야','관문지기 철산','무림 낭인 서풍','도관 진인 청허','흑풍 자객 묵영'];
+function arStd99(cls){const st={...emptyStats()};for(const k in st)st[k]=5;for(const[k,v]of Object.entries(AR_STD[cls]))st[k]+=v;st.luk=ri(0,30);
+  const t={...P,cls,lv:MAXLV,commoner:false,name:pick(AR_AI_NAMES),buffs:[],stats:st,acc:{},accs:[],wep:{g:TOPG-1,plus:6},arm:{g:TOPG-1,plus:6},weps:[],arms:[],arena:{w:0,a:0},skills:{14:1},awk:{},gems:{}};
+  try{recalc(t);}catch(e){}const s=arSnap(t);s.n=t.name;s.bot=1;s.ai=1;s.bh=cls==='priest'?1:0;return s;}
+function arAI(m){const p=P;if(!p||p.lv<AR_LV)return;const cl=Object.keys(CLASSES);const A=[arSnap(p)],B=[];for(let i=1;i<m;i++)A.push(arStd99(pick(cl)));for(let i=0;i<m;i++)B.push(arStd99(pick(cl)));arPlay(arSim(A,B,(Math.random()*4294967295)>>>0),0,'ai');AR.busy=true;}
 /* ---- 결투장 서버 (실시간 방) ---- */
 const AR={room:null,me:null,peers:new Map(),q:null,mk:null,mkT:0,busy:false,done:new Set(),unsub:null,tab:'fight',err:''};
 async function arConnect(){if(AR.room)return true;if(!CAPS.room){AR.err='결투장 서버는 claude.ai에 로그인해 초대받은 계정으로 들어와야 연결됩니다. 지금은 연습 결투만 할 수 있습니다.';return false;}
@@ -3275,8 +3285,8 @@ function arCheck(){if(!AR.room||AR.busy)return;
 function arStart(mk,mine){AR.busy=true;AR.done.add(mk.id);AR.q=null;arPres();mk={...mk,A:mk.A.map(arClean),B:mk.B.map(arClean)};const side=mk.A.some(s=>s.p===AR.me)?0:1;const res=arSim(mk.A,mk.B,mk.s);arPlay(res,side,'real');}
 /* ---- 결과와 승점 ---- */
 const arToday=()=>new Date().toISOString().slice(0,10);
-function arReward(res,side,kind){const A=arInit(P);if(A.day!==arToday()){A.day=arToday();A.dp=0;A.pp=0;}const r=res.win===-1?'draw':res.win===side?'win':'lose';let pt=0;
-  if(kind==='real'){pt=r==='win'?3:r==='draw'?1:0;pt=Math.min(pt,Math.max(0,60-A.dp));A.dp+=pt;}else{pt=r==='win'?1:0;pt=Math.min(pt,Math.max(0,15-A.pp));A.pp+=pt;}
+function arReward(res,side,kind){const A=arInit(P);if(A.day!==arToday()){A.day=arToday();A.dp=0;A.pp=0;A.aiD=0;}const r=res.win===-1?'draw':res.win===side?'win':'lose';let pt=0;
+  if(kind==='real'){pt=r==='win'?3:r==='draw'?1:0;pt=Math.min(pt,Math.max(0,60-A.dp));A.dp+=pt;}else if(kind==='ai'){A.aiD=A.day===arToday()?(A.aiD||0):0;pt=r==='win'?2:0;pt=Math.min(pt,Math.max(0,20-A.aiD));A.aiD+=pt;}else{pt=r==='win'?1:0;pt=Math.min(pt,Math.max(0,15-A.pp));A.pp+=pt;}
   A.pt+=pt;A[r]++;save();pushRecord(true);return{r,pt};}
 /* ---- 결투 화면 ---- */
 function arPortrait(cv,s,face){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);const sv=ctx;try{ctx=c;ctx.save();ctx.scale(cv.width/56,cv.width/56);drawHeroSpr(s.c,face,28,62,{sex:s.sx||'m',ag:s.ag|0,wg:s.wg|0,glow:s.wg>=2?GRADES[s.wg].glow:null});ctx.restore();}catch(e){}finally{ctx=sv;}}
@@ -3284,7 +3294,7 @@ let AR_PLAY=null;
 function arPlay(res,side,kind){dlgKind='arena-fight';const F=res.F;const col=t=>F.map((f,i)=>[f,i]).filter(([f])=>f.t===t);
   const card=([f,i])=>`<div class="arc t${f.t}${f.t===side?' mine':''}" id="arc${i}"><canvas width="84" height="96" data-ar="${i}"></canvas><div class="arn">${esc(f.n)}</div><div class="arcl">${CLASSES[f.c].name} · Lv${f.l}${f.bh?' · <b class="seal">봉혈부</b>':''}</div><div class="bar hp"><i id="arh${i}" style="width:100%"></i></div><span class="arf" id="arf${i}"></span></div>`;
   const tn=t=>t===side?'우리 편':'상대 편';
-  dlg(`<div class="arena"><h2>⚔ 결투장 <small>${kind==='real'?'실전':'연습'} ${F.length/2}:${F.length/2}</small></h2><div class="arstage"><div class="arteam"><div class="art">${tn(0)}</div>${col(0).map(card).join('')}</div><div class="arvs"><b>VS</b><span id="arT">0.0초</span></div><div class="arteam"><div class="art">${tn(1)}</div>${col(1).map(card).join('')}</div></div><div class="arlog" id="arLog"></div><div class="arres" id="arRes" hidden></div><div class="btns"><button class="b alt" data-arskip>빨리 보기 ▶▶</button></div></div>`);
+  dlg(`<div class="arena"><h2>⚔ 결투장 <small>${kind==='real'?'실전':kind==='ai'?'AI 결투':'연습'} ${F.length/2}:${F.length/2}</small></h2><div class="arstage"><div class="arteam"><div class="art">${tn(0)}</div>${col(0).map(card).join('')}</div><div class="arvs"><b>VS</b><span id="arT">0.0초</span></div><div class="arteam"><div class="art">${tn(1)}</div>${col(1).map(card).join('')}</div></div><div class="arlog" id="arLog"></div><div class="arres" id="arRes" hidden></div><div class="btns"><button class="b alt" data-arskip>빨리 보기 ▶▶</button></div></div>`);
   document.querySelectorAll('canvas[data-ar]').forEach(cv=>{const i=+cv.dataset.ar;arPortrait(cv,F[i],F[i].t===0?'right':'left');});
   const hp=F.map(f=>f.h);let k=0,t0=performance.now(),speed=2;const lines=[];
   const step=()=>{if(dlgKind!=='arena-fight'){AR_PLAY=null;AR.busy=false;return;}const tt=(performance.now()-t0)*speed;
@@ -3292,6 +3302,7 @@ function arPlay(res,side,kind){dlgKind='arena-fight';const F=res.F;const col=t=>
       if(ty==='heal'||ty==='pot'){hp[b]=Math.min(F[b].h,hp[b]+v);if(fl){fl.textContent='+'+v;fl.className='arf heal on';}}
       else if(ty==='seal'){lines.push(`<span class="s">${esc(A.n)}의 봉혈부 — ${esc(B.n)}의 회복이 6초 동안 막힘</span>`);if(fl){fl.textContent='봉혈!';fl.className='arf seal on';}}
       else if(ty==='miss'){if(fl){fl.textContent='회피';fl.className='arf miss on';}}
+      else if(ty==='death'){hp[b]=0;lines.push(`<span class="d">☠ ${esc(A.n)}의 운이 하늘에 닿았다! 즉사 일격 → ${esc(B.n)}</span>`);if(fl){fl.textContent='즉사!';fl.className='arf crit on';}if(cd){cd.classList.remove('hit');void cd.offsetWidth;cd.classList.add('hit');}shake(6,300);}
       else if(ty==='down'){lines.push(`<span class="d">${esc(B.n)} 쓰러짐!</span>`);if(cd)cd.classList.add('down');}
       else{hp[b]=Math.max(0,hp[b]-v);if(fl){fl.textContent=(ty==='crit'?'치명 ':ty==='skill'?'기술 ':'')+v;fl.className='arf '+ty+' on';}if(cd){cd.classList.remove('hit');void cd.offsetWidth;cd.classList.add('hit');}
         if(ty!=='hit'){const ed=arEdge(A.c,B.c);lines.push(`${esc(A.n)}의 ${ty==='crit'?'치명타':'기술'} → ${esc(B.n)} ${v}${ed>1?' <i>(상성 유리)</i>':ed<1?' <i>(상성 불리)</i>':''}`);}}
@@ -3301,7 +3312,7 @@ function arPlay(res,side,kind){dlgKind='arena-fight';const F=res.F;const col=t=>
   AR.speedUp=()=>{speed=12;};AR_PLAY=requestAnimationFrame(step);sfx('boss');}
 function arEnd(res,side,kind){AR_PLAY=null;AR.busy=false;const{r,pt}=arReward(res,side,kind);const el=$('arRes');const txt={win:'승리!',lose:'패배',draw:'무승부'}[r];
   if(el){el.hidden=false;el.className='arres '+r;el.innerHTML=`<b>${txt}</b><span>${res.dur>=60000?'시간 종료 — 남은 체력으로 판정':''}</span><small>승점 +${pt} · 보유 승점 ${P.arena.pt.toLocaleString()}${pt===0&&r!=='lose'?' (오늘 받을 수 있는 승점을 다 받았습니다)':''}</small>`;}
-  sfx(r==='win'?'grade':r==='draw'?'ui':'hurt');log(`결투장 ${kind==='real'?'실전':'연습'} ${txt} 승점 +${pt}`,'c-exp');
+  sfx(r==='win'?'grade':r==='draw'?'ui':'hurt');log(`결투장 ${kind==='real'?'실전':kind==='ai'?'AI 결투':'연습'} ${txt} 승점 +${pt}`,'c-exp');
   const bt=document.querySelector('.arena .btns');if(bt)bt.innerHTML='<button class="b" data-artab="fight">다시 결투장으로</button><button class="b alt" data-close>닫기</button>';}
 /* ---- 결투장 창 ---- */
 function arRefresh(){if(dlgKind==='arena')showArena(true);}
@@ -3312,8 +3323,9 @@ function showArena(keep){const p=P;if(!p)return;dlgKind='arena';arInit(p);
   let h=`<div class="arena"><h2>⚔ 결투장</h2><p class="sub">보유 승점 <b class="arpt">${A.pt.toLocaleString()}</b> · 전적 ${A.win}승 ${A.draw}무 ${A.lose}패 · 내 전투력 ${cpow(p).toLocaleString()}</p><div class="tabs">${tabs.map(([k,n])=>`<button class="b ${AR.tab===k?'on':'alt'}" data-artab="${k}">${n}</button>`).join('')}</div>`;
   if(AR.tab==='fight'){const on=!!AR.room;const cnt=m=>arQueued(m).length;
     h+=`<div class="arbox"><b>결투장 서버</b> <span class="sub">${on?`연결됨 · 지금 결투장에 ${AR.peers.size+1}명`:esc(AR.err||'연결 중…')}</span></div>`;
-    h+=`<div class="armodes">${[1,2,3].map(m=>{const q=AR.q&&AR.q.m===m;return`<div class="armode${q?' on':''}"><b>${m} : ${m}</b><small>${m===1?'단판 승부':'팀전 — 전투력이 고르게 편이 나뉨'}</small><span class="sub">대기 ${cnt(m)}/${m*2}명</span>${on?(q?'<button class="b alt sm" data-arq="0">대기 취소</button>':`<button class="b sm" data-arq="${m}" ${AR.q?'disabled':''}>실전 참가</button>`):''}<button class="b alt sm" data-arbot="${m}">연습 결투</button></div>`;}).join('')}</div>`;
-    h+=`<details class="gemguide"><summary><b>결투 규칙</b></summary><div class="sub" style="line-height:1.7">· 승부는 <b>전투력</b>(공격·방어·체력·치명·회피·공격 속도)과 <b>직업 상성</b>으로 정해집니다. 4기술마다 한 번 큰 기술(220%).<br>· 상성: <b>전사 &lt; 도적 &lt; 주술사 &lt; 전사</b>. 유리하면 주는 피해 +18%, 불리하면 −13% — 같은 레벨·장비면 유리한 쪽이 열에 여덟 번 이깁니다. 레벨·장비·스탯 차이로 뒤집을 수 있고, 판마다 컨디션(공격 ±18%)이 달라 이변도 납니다.<br>· <b>도사</b>는 상성이 없고 받는 피해 −20%, 아군을 치유해 누구와 붙어도 잘 지지 않습니다(같은 조건에서 약 열에 일곱 번 승리). 시간이 다 되면 15% 차이까지 무승부로 버팁니다. 30레벨 기술 <b>「봉혈부」</b>(강화 없이 배우기만)는 상대의 회복을 막습니다.<br>· 60초 안에 끝나지 않으면 남은 체력 비율로 판정합니다.<br>· 실전 승점: 승리 3 · 무승부 1 (하루 60점까지). 연습 결투: 승리 1 (하루 15점까지).</div></details>`;}
+    h+=`<div class="armodes">${[1,2,3].map(m=>{const q=AR.q&&AR.q.m===m;return`<div class="armode${q?' on':''}"><b>${m} : ${m}</b><small>${m===1?'단판 승부':'팀전 — 전투력이 고르게 편이 나뉨'}</small><span class="sub">대기 ${cnt(m)}/${m*2}명</span>${on?(q?'<button class="b alt sm" data-arq="0">대기 취소</button>':`<button class="b sm" data-arq="${m}" ${AR.q?'disabled':''}>실전 참가</button>`):''}<button class="b alt sm" data-arbot="${m}">연습 결투</button><button class="b alt sm" data-arai="${m}">AI 결투 (99 표준)</button></div>`;}).join('')}</div>
+    <p class="sub">AI 결투: 99레벨 보통 결투사(에픽 +6 장비 · 직업에 맞게 찍은 스탯)와 겨룹니다. 승리 2점 (하루 20점까지). 내 운 ${(p.stats||{}).luk||0} → 즉사 확률 ${(arDeath((p.stats||{}).luk||0)*100).toFixed(2)}%${((p.stats||{}).luk||0)<AR_DEATH_LK?` (운 ${AR_DEATH_LK}부터)`:''}</p>`;
+    h+=`<details class="gemguide"><summary><b>결투 규칙</b></summary><div class="sub" style="line-height:1.7">· 승부는 <b>전투력</b>(공격·방어·체력·치명·회피·공격 속도)과 <b>직업 상성</b>으로 정해집니다. 4기술마다 한 번 큰 기술(220%).<br>· 상성: <b>전사 &lt; 도적 &lt; 주술사 &lt; 전사</b>. 유리하면 주는 피해 +18%, 불리하면 −13% — 같은 레벨·장비면 유리한 쪽이 열에 여덟 번 이깁니다. 레벨·장비·스탯 차이로 뒤집을 수 있고, 판마다 컨디션(공격 ±18%)이 달라 이변도 납니다.<br>· <b>도사</b>는 상성이 없고 받는 피해 −20%, 아군을 치유해 누구와 붙어도 잘 지지 않습니다(같은 조건에서 약 열에 일곱 번 승리). 시간이 다 되면 15% 차이까지 무승부로 버팁니다. 30레벨 기술 <b>「봉혈부」</b>(강화 없이 배우기만)는 상대의 회복을 막습니다.<br>· 60초 안에 끝나지 않으면 남은 체력 비율로 판정합니다.<br>· <b>운 즉사</b>: 운이 ${AR_DEATH_LK} 이상이면 큰 기술을 쓸 때 상대를 한 번에 쓰러뜨릴 수 있습니다(운 1당 +0.25%, 최대 10%, 한 판에 한 번, 도사에겐 절반).<br>· 실전 승점: 승리 3 · 무승부 1 (하루 60점까지). 연습 결투: 승리 1 (하루 15점까지).</div></details>`;}
   else if(AR.tab==='shop'){h+=`<p class="sub">결투장 장비는 같은 급 일반 장비를 <b>+9까지 강화한 것보다 25% 더 강합니다</b>(무쌍은 레전드 +9보다 20%). 사면 일반 장비보다 셀 때 자동으로 그쪽 능력치가 쓰이고, 발밑에 금빛 문양이 생깁니다.</p><div class="argear">`;
     AR_TIERS.forEach((T,i)=>{for(const sl of['w','a']){const own=(sl==='w'?A.w:A.a)>i,cost=sl==='w'?T.cw:T.ca,nm=AR_GEAR[p.cls][sl][i];const st=sl==='w'?`${CLASSES[p.cls].phys?'공격':'마법'} +${Math.round(wPow({g:T.eq,plus:9})*arMul(i+1))}`:`방어 +${Math.round(aDef({g:T.eq,plus:9})*arMul(i+1))} · 체력 +${Math.round(aHp({g:T.eq,plus:9})*arMul(i+1))}`;
       const cmp=sl==='w'?`일반 ${GRADES[T.eq].n} +9: ${Math.round(wPow({g:T.eq,plus:9}))}`:`일반 ${GRADES[T.eq].n} +9: 방어 ${Math.round(aDef({g:T.eq,plus:9}))}`;
@@ -3325,7 +3337,7 @@ function arBuy(code){const p=P,A=arInit(p),sl=code[0],i=+code.slice(1),T=AR_TIER
   A.pt-=cost;if(sl==='w')A.w=i+1;else A.a=i+1;recalc(p);sfx('grade');fx('lvup',p.x,p.y,{});log(`결투장 장비 [${AR_GEAR[p.cls][sl][i]}]을(를) 얻었습니다! 발밑에 ${T.n}의 문양이 빛납니다.`,'c-ore');save();pushRecord(true);showArena(true);}
 function arPractice(m){const p=P;if(!p||p.lv<AR_LV)return;const cl=Object.keys(CLASSES);const me=arSnap(p);const A=[me],B=[];for(let i=1;i<m;i++)A.push(arBot(p,pick(cl)));for(let i=0;i<m;i++)B.push(arBot(p,pick(cl)));arPlay(arSim(A,B,(Math.random()*4294967295)>>>0),0,'bot');AR.busy=true;}
 /* 다른 사람이 보낸 능력치는 믿을 만한 범위로 자름 */
-const arClean=s=>{const n=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;};const c=CLASSES[s&&s.c]?s.c:'warrior';return{p:String((s&&s.p)||''),n:String((s&&s.n)||'나그네').slice(0,8),c,l:n(s.l,1,MAXLV,1)|0,a:n(s.a,1,99999,10),d:n(s.d,0,99999,0),h:n(s.h,1,999999,100),cr:n(s.cr,0,.7,.05),cm:n(s.cm,1,4,1.5),e:n(s.e,0,.35,0),bh:c==='priest'&&s.bh?1:0,sx:s.sx==='f'?'f':'m',wg:n(s.wg,0,TOPG,0)|0,ag:n(s.ag,0,TOPG,0)|0,cp:n(s.cp,0,1e8,0)};};
+const arClean=s=>{const n=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;};const c=CLASSES[s&&s.c]?s.c:'warrior';return{p:String((s&&s.p)||''),n:String((s&&s.n)||'나그네').slice(0,8),c,l:n(s.l,1,MAXLV,1)|0,a:n(s.a,1,99999,10),d:n(s.d,0,99999,0),h:n(s.h,1,999999,100),cr:n(s.cr,0,.7,.05),cm:n(s.cm,1,4,1.5),e:n(s.e,0,.35,0),bh:c==='priest'&&s.bh?1:0,lk:n(s.lk,0,999,0)|0,sx:s.sx==='f'?'f':'m',wg:n(s.wg,0,TOPG,0)|0,ag:n(s.ag,0,TOPG,0)|0,cp:n(s.cp,0,1e8,0)};};
 setInterval(()=>{if(AR.room&&P&&running)arPres();},8000);
 
 // ================= 저장 (게스트: 이 브라우저 · 계정: claude.ai 클라우드) =================
