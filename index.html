@@ -1849,6 +1849,7 @@ function mobHitMe(raw,m){const p=P;if(!p||p.dead)return;if(uiOpen()||NOW<(p.uiGr
   if(p.hp<=0)die(p);}
 function die(p){p.hp=0;p.dead=true;p.mv=null;p.peakLv=Math.max(p.peakLv||0,p.lv);let msg;
   if(p.lv<EARLY_LV){const loss=Math.round(expNeed(p.lv)*.05);p.exp=Math.max(0,p.exp-loss);msg=`경험치 ${loss.toLocaleString()}만 잃었습니다 (${EARLY_LV}레벨 전 초보 보호: 엽전·레벨은 그대로).`;}
+  else if(MAP&&MAP.tower){const g=Math.floor(p.gold*.1);p.gold-=g;msg=`천상탑에서는 경험치를 잃지 않습니다. 엽전 ${g.toLocaleString()}냥만 잃었습니다.`;}
   else if(p.lv>=MAXLV){const loss=Math.floor(p.exp*.05);p.exp-=loss;const g=Math.floor(p.gold*.1);p.gold-=g;msg=`수련 경험치 ${loss.toLocaleString()}와 엽전 ${g.toLocaleString()}냥을 잃었습니다.`;}
   else{const loss=Math.round(expNeed(p.lv)*.2);p.exp-=loss;let down=false;if(p.exp<0){p.lv--;p.exp=Math.max(0,expNeed(p.lv)+p.exp);down=true;recalc(p);}
     const g=Math.floor(p.gold*.1);p.gold-=g;msg=`경험치 ${loss.toLocaleString()}와 엽전 ${g.toLocaleString()}냥을 잃었습니다.${down?` 레벨이 ${p.lv}(으)로 떨어졌습니다! (다시 오를 때 포인트는 또 주지 않음)`:''}`;}
@@ -2296,7 +2297,7 @@ function dailyProg(p,t,mob){if(!p||p.lv<MAXLV)return;const D=dailyGet(p);D.q.for
     log(`📜 만렙 일일 의뢰 완료: ${dailyTxt(q)} — 수련 경험치 ${DAILY_EXP.toLocaleString()} · 엽전 100,000냥`,'c-ore');topGem(p,2);}});
   if(!D.all&&D.got.every(Boolean)){D.all=1;luckBag(p,1);log('📜 오늘의 만렙 일일 의뢰를 모두 마쳤습니다! 복주머니 (운 +2)','c-ore');}}
 function endHtml(p){const D=dailyGet(p),b=p.towerBest||0,cont=Math.max(1,Math.floor(b/10)*10+1);
-  return`<h3>만렙 수련장</h3><p class="sub">99레벨만 들어갈 수 있습니다. 쓰러지면 마을에서 깨어납니다.</p>
+  return`<h3>만렙 수련장</h3><p class="sub">99레벨이면 몇 층이든 들어갈 수 있습니다. 쓰러지면 마을에서 깨어나고, 천상탑에서는 경험치를 잃지 않습니다.</p>
   <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>층마다 경험치 50만×층(10층마다 3배).<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><button class="b" data-end="t1">1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}">${cont}층부터</button>`:''}</span></div>
   ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 권장 전투력 <b>${R.pow.toLocaleString()}</b> (내 전투력 ${cpow(p).toLocaleString()} → 봉인 실패 즉사 확률 ${Math.round(Math.max(.05,Math.min(.9,.5-(cpow(p)/R.pow-1)*1.2))*100)}%) · 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 경험치 ${[3000,5000,8000][i]}만·천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
   <div class="shoprow"><div style="flex:1"><b>📜 오늘의 만렙 일일 의뢰</b><small>${D.q.map((q,i)=>`${D.got[i]?'✔':'·'} ${dailyTxt(q)} (${Math.min(q.c,q.n)}/${q.n})`).join('<br>')}<br>하나마다 수련 경험치 ${DAILY_EXP.toLocaleString()}·엽전 10만·옥 2개, 셋 다 하면 복주머니. 날마다 바뀝니다.</small></div></div>`;}
@@ -2635,7 +2636,7 @@ function drawCasts(m){for(const o of m.mobs){if(o.big&&!o.dead)drawBig(o);if(!o.
 // 나보다 20레벨 이상 낮은 몬스터는 공격하지 않고, 잡아도 경험치는 아주 적고 전리품이 없음
 const GAP_IGNORE=20;
 // 권장 레벨보다 10 넘게 낮으면 그 사냥터·굴·보스방에 못 들어감
-const GATE_GAP=10;function mapMinLv(id){const m=MAPS[id];if(!m)return 0;if(m.lv)return m.lv[0];const G=/-boss$/.test(id)&&GROUNDS.find(g=>g.id+'-boss'===id);return G?bossLv(G):0;}
+const GATE_GAP=10;function mapMinLv(id){const m=MAPS[id];if(!m)return 0;if(m.special)return 0;/* 천상탑·레이드는 99레벨이면 층·레벨 상관없이 들어감 (입장 제한·고레벨 즉사 없음) */if(m.lv)return m.lv[0];const G=/-boss$/.test(id)&&GROUNDS.find(g=>g.id+'-boss'===id);return G?bossLv(G):0;}
 // 나보다 5레벨 이상 낮은 몬스터는 먼저 덤비지 않음. 내가 때리면 반격함 (20레벨 이상 차이는 아예 안 싸움)
 const GAP_PEACE=5;
 // 나보다 5레벨 이상 높은 몬스터는 은신 같은 숨는 기술을 꿰뚫어 보고 계속 공격함
