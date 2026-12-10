@@ -1818,7 +1818,7 @@ function mobDie(m){if(MAP&&MAP.special&&!m.summoned)later(600,specialCheck);m.de
 function grantKill(type,x,y){const p=P;if(!p||p.dead)return;tutEvent('kill');const d=MOBS[type],s=mobStats(d,(MAP&&MAP.depth)||1);
   if(d.boss&&false){const G=GROUNDS.find(g=>g.boss===type);p.bq=p.bq||{};if(G&&(p.bq[G.id]===1||!p.bq[G.id])){p.bq[G.id]=3;sfx('grade');fx('lvup',p.x,p.y,{});log(`보스 토벌 완료! ${d.name}을(를) 쓰러뜨려 장신구 보상을 받았습니다.`,'c-ore');equipAcc(p,ACC_REWARD[G.id]);if(p.nav&&p.nav.npc==='chief')p.nav=null;save();}}
   /* 레벨 차이: 위아래 5레벨까지는 그대로, 그보다 벌어지면 1레벨마다 −15% (최소 10%), 20레벨 넘게 낮은 몬스터는 거의 없음. 보스는 예외: 차이와 상관없이 다 받고 2배 */
-  const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const top=p.lv>=MAXLV;/* 99레벨: 어떤 몬스터든 경험치 100% */const mul=d.boss||top?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=4;bossTag=' (보스 경험치 4배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';
+  const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const top=p.lv>=MAXLV;/* 99레벨: 어떤 몬스터든 경험치 100% */const mul=d.boss||top?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=4;bossTag=' (보스 경험치 4배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';if(top){const sp=MAP&&MAP.special;ex*=sp?5:2;bossTag+=sp?' (만렙 수련장 5배)':' (만렙 2배)';}
   log(`${d.name}을(를) 쓰러뜨렸습니다. 경험치 +${p.lv<JOB_LV?Math.round(ex*3)+' (초보 3배)':ex}${capped?` (레벨 차이 ${gap}: 경험치 ${Math.round(mul*100)}%)`:''}${bossTag}${far?(top?` (만렙: 경험치·전리품 100%)`:` (레벨 차이 ${diff}: 경험치 거의 없음, 전리품 없음)`):''}`,'c-exp');
   if(!far||top){if(d.boss)log(`${d.name}이(가) 귀한 전리품을 떨궜습니다!`,'c-ore');lootAt(type,x,y);}
   checkOrder(p);sqKill(p,type);dailyProg(p,'kill',type);
@@ -2259,7 +2259,7 @@ function towerGo(f){const p=P;if(!p||p.lv<MAXLV)return;f=Math.max(1,f|0);const G
   enterMap('tower',BR.ax,BR.ay,true);const k=1+.05*f,ka=1+.03*f;
   m.mobs.forEach(o=>{o.maxHp=o.hp=Math.round(o.maxHp*k*(o.d.boss?.8:1));o.atk*=ka;if(o.d.boss)o.d={...o.d,name:`${f}층 수문장 ${o.d.name}`};});
   sfx('portal');log(`🗼 천상탑 ${f}층 (몬스터 Lv${L}). 모두 쓰러뜨리면 위층 계단이 열립니다.${boss?' 이 층은 수문장이 지킵니다!':''}`,'c-warn');}
-function towerClear(m){const p=P,f=m.tower;m.cleared=1;p.towerBest=Math.max(p.towerBest||0,f);
+function towerClear(m){const p=P,f=m.tower;m.cleared=1;p.towerBest=Math.max(p.towerBest||0,f);{const tx=500000*f*(f%10===0?3:1);gainExp(p,tx);log(`🗼 층 돌파 경험치 +${tx.toLocaleString()}`,'c-ore');}
   const g=3000*f;p.gold+=g;sfx('grade');fx('lvup',p.x,p.y,{});log(`🗼 천상탑 ${f}층 돌파! 엽전 ${g.toLocaleString()}냥 · 최고 기록 ${p.towerBest}층`,'c-ore');
   if(f%5===0){addItem(p,'화정석',1+Math.floor(f/10));log(`  · 화정석 ${1+Math.floor(f/10)}개`,'c-ore');}
   if(f%10===0){addItem(p,'천룡린',1+Math.floor(f/20));log(`  · 천룡린 ${1+Math.floor(f/20)}개`,'c-ore');topGem(p,2,f>=30);}
@@ -2279,7 +2279,7 @@ function raidGo(i){const p=P,R=RAIDS[i];if(!p||!R||p.lv<MAXLV)return;if(raidLeft
 function raidClear(m){const p=P,R=RAIDS[m.raid-1];m.cleared=1;sfx('grade');fx('lvup',p.x,p.y,{});shake(8,500);
   const g=200000*(m.raid);p.gold+=g;log(`🏆 레이드 성공! ${R.name}을(를) 쓰러뜨렸습니다. 엽전 ${g.toLocaleString()}냥`,'c-ore');
   addItem(p,'천룡린',2+m.raid);addItem(p,'화정석',4+m.raid);log(`  · 천룡린 ${2+m.raid}개 · 화정석 ${4+m.raid}개`,'c-ore');topGem(p,2+m.raid,true);
-  luckBag(p,1);log('  · 복주머니 (운 +2)','c-ore');dailyProg(p,'raid');save();}
+  luckBag(p,1);log('  · 복주머니 (운 +2)','c-ore');{const rx=[30e6,50e6,80e6][m.raid-1]||30e6;gainExp(p,rx);log(`  · 경험치 +${rx.toLocaleString()}`,'c-ore');}dailyProg(p,'raid');save();}
 function specialCheck(){const m=MAP;if(!m||!m.special||m.cleared||!P||P.dead)return;if(m.mobs.some(o=>!o.dead&&!o.summoned))return;if(m.tower)towerClear(m);else if(m.raid)raidClear(m);}
 /* ---- 만렙 일일 의뢰: 날마다 바뀜. 셋 다 하면 복주머니 ---- */
 const DAILY_MOBS=['cheonbyeong','wguard','cheonnyeo','magwi','btiger','skgeneral','gturtle','seasnake','pirate','ctiger','tgob','seonnyeo'].filter(k=>MOBS[k]);
@@ -2292,8 +2292,8 @@ function dailyProg(p,t,mob){if(!p||p.lv<MAXLV)return;const D=dailyGet(p);D.q.for
   if(!D.all&&D.got.every(Boolean)){D.all=1;luckBag(p,1);log('📜 오늘의 만렙 일일 의뢰를 모두 마쳤습니다! 복주머니 (운 +2)','c-ore');}}
 function endHtml(p){const D=dailyGet(p),b=p.towerBest||0,cont=Math.max(1,Math.floor(b/10)*10+1);
   return`<h3>만렙 수련장</h3><p class="sub">99레벨만 들어갈 수 있습니다. 쓰러지면 마을에서 깨어납니다.</p>
-  <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><button class="b" data-end="t1">1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}">${cont}층부터</button>`:''}</span></div>
-  ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 권장 전투력 <b>${R.pow.toLocaleString()}</b> (내 전투력 ${cpow(p).toLocaleString()} → 봉인 실패 즉사 확률 ${Math.round(Math.max(.05,Math.min(.9,.5-(cpow(p)/R.pow-1)*1.2))*100)}%) · 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
+  <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>층마다 경험치 50만×층(10층마다 3배).<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><button class="b" data-end="t1">1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}">${cont}층부터</button>`:''}</span></div>
+  ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 권장 전투력 <b>${R.pow.toLocaleString()}</b> (내 전투력 ${cpow(p).toLocaleString()} → 봉인 실패 즉사 확률 ${Math.round(Math.max(.05,Math.min(.9,.5-(cpow(p)/R.pow-1)*1.2))*100)}%) · 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 경험치 ${[3000,5000,8000][i]}만·천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
   <div class="shoprow"><div style="flex:1"><b>📜 오늘의 만렙 일일 의뢰</b><small>${D.q.map((q,i)=>`${D.got[i]?'✔':'·'} ${dailyTxt(q)} (${Math.min(q.c,q.n)}/${q.n})`).join('<br>')}<br>하나마다 수련 경험치 ${DAILY_EXP.toLocaleString()}·엽전 10만·옥 2개, 셋 다 하면 복주머니. 날마다 바뀝니다.</small></div></div>`;}
 // 만렙 수련: 99레벨부터 모은 경험치로 스탯·스킬 포인트를 산다
 const buyStatCost=p=>150000;/* 스탯은 늘 같은 값 */
