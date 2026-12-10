@@ -2192,15 +2192,15 @@ function growHtml(){const p=P;const sk=SKILLS[p.cls];
   if(growTab==='stat'&&p.lv>=MAXLV)body+=train99Html(p);
   return`<h2>성장 <small class="sub">${clsName(p)} Lv.${p.lv}</small></h2>${tabs}${body}${CLOSE}`;}
 // 무예관 사범 수련: 지금 레벨에 모은 경험치로 스탯 포인트를 삼 (레벨은 내려가지 않음). 99레벨은 만렙 수련 값 그대로, 스킬 포인트도 삼
-const trainStCost=p=>p.lv>=MAXLV?buyStatCost(p):Math.max(1,Math.round(expNeed(p.lv)*.25*(1+((p.bought&&p.bought.st)||0)*.01)));
-function jobTrainHtml(p){const e=Math.floor(p.exp),c=trainStCost(p),top=p.lv>=MAXLV;let n10=0,t=0;{const b0=(p.bought&&p.bought.st)||0;for(let i=0;i<10;i++){const ci=top?150000+2000*(b0+i):Math.max(1,Math.round(expNeed(p.lv)*.25*(1+(b0+i)*.01)));if(t+ci>e)break;t+=ci;n10++;}}
-  return`<h3>경험치로 능력치 올리기</h3><p class="sub">${top?'수련 경험치':'지금 레벨에 모은 경험치'}를 내고 스탯 포인트를 받습니다. 레벨은 내려가지 않습니다. 살 때마다 값이 조금씩 오릅니다.${top?'':' (1점 = 다음 레벨까지 필요한 경험치의 약 25%)'}<br>지금 경험치 <b>${e.toLocaleString()}</b> · 남은 스탯 포인트 <b>${p.statPts||0}</b> · 지금까지 산 스탯 ${(p.bought&&p.bought.st)||0}점</p>
+const trainStCost=p=>p.lv>=MAXLV?buyStatCost(p):Math.max(1,Math.round(expNeed(p.lv)*.25));
+function jobTrainHtml(p){const e=Math.floor(p.exp),c=trainStCost(p),top=p.lv>=MAXLV;let n10=0,t=0;{const b0=(p.bought&&p.bought.st)||0;for(let i=0;i<10;i++){const ci=trainStCost(p);if(t+ci>e)break;t+=ci;n10++;}}
+  return`<h3>경험치로 능력치 올리기</h3><p class="sub">${top?'수련 경험치':'지금 레벨에 모은 경험치'}를 내고 스탯 포인트를 받습니다. 레벨은 내려가지 않습니다. 스탯 값은 늘 같습니다.${top?' 스킬 포인트는 아주 비싸고 살 때마다 100만씩 오릅니다.':' (1점 = 다음 레벨까지 필요한 경험치의 25%)'}<br>지금 경험치 <b>${e.toLocaleString()}</b> · 남은 스탯 포인트 <b>${p.statPts||0}</b> · 지금까지 산 스탯 ${(p.bought&&p.bought.st)||0}점</p>
   <div class="btns"><button class="b" data-jtrain="st" ${e<c?'disabled':''}>스탯 1점 · 경험치 ${c.toLocaleString()}</button><button class="b" data-jtrain="st10" ${n10<2?'disabled':''}>스탯 ${Math.max(n10,2)}점 한꺼번에${n10>=2?' · '+t.toLocaleString():''}</button>${top?`<button class="b alt" data-jtrain="sk" ${e<buySkillCost(p)?'disabled':''}>스킬 1점 · ${buySkillCost(p).toLocaleString()}</button>`:''}<button class="b alt" data-jtrain="grow">스탯 찍기 (K)</button></div>`;}
 // 만렙 수련: 99레벨부터 모은 경험치로 스탯·스킬 포인트를 산다
-const buyStatCost=p=>150000+2000*((p.bought&&p.bought.st)||0);
-const buySkillCost=p=>1000000+50000*((p.bought&&p.bought.sk)||0);
-function train99Html(p){const e=Math.floor(p.exp);return`<h3>만렙 수련 · 경험치로 능력치 사기</h3><p class="sub">99레벨이 되면 경험치가 수련 경험치로 쌓입니다. 살 때마다 값이 조금씩 오릅니다. 지금 수련 경험치 <b>${e.toLocaleString()}</b> · 지금까지 산 스탯 ${(p.bought&&p.bought.st)||0}점 · 스킬 ${(p.bought&&p.bought.sk)||0}점</p>
-  <div class="btns"><button class="b" data-buy99="st" ${e<buyStatCost(p)?'disabled':''}>스탯 포인트 1점 · ${buyStatCost(p).toLocaleString()}</button><button class="b" data-buy99="st10" ${e<buyStatCost(p)*10+90000?'disabled':''}>스탯 10점 한꺼번에</button><button class="b alt" data-buy99="sk" ${e<buySkillCost(p)?'disabled':''}>스킬 포인트 1점 · ${buySkillCost(p).toLocaleString()}</button></div>`;}
+const buyStatCost=p=>150000;/* 스탯은 늘 같은 값 */
+const buySkillCost=p=>5000000+1000000*((p.bought&&p.bought.sk)||0);/* 스킬은 아주 비싸게: 500만부터 1점마다 100만씩 오름 */
+function train99Html(p){const e=Math.floor(p.exp);return`<h3>만렙 수련 · 경험치로 능력치 사기</h3><p class="sub">99레벨이 되면 경험치가 수련 경험치로 쌓입니다. 스탯은 늘 같은 값, 스킬은 아주 비싸고 살 때마다 값이 오릅니다. 지금 수련 경험치 <b>${e.toLocaleString()}</b> · 지금까지 산 스탯 ${(p.bought&&p.bought.st)||0}점 · 스킬 ${(p.bought&&p.bought.sk)||0}점</p>
+  <div class="btns"><button class="b" data-buy99="st" ${e<buyStatCost(p)?'disabled':''}>스탯 포인트 1점 · ${buyStatCost(p).toLocaleString()}</button><button class="b" data-buy99="st10" ${e<buyStatCost(p)*10?'disabled':''}>스탯 10점 한꺼번에</button><button class="b alt" data-buy99="sk" ${e<buySkillCost(p)?'disabled':''}>스킬 포인트 1점 · ${buySkillCost(p).toLocaleString()}</button></div>`;}
 // ---- Esc 시스템 메뉴: 계속하기 · 저장 · 설정 · 단축키 · 랭킹 · 시작 화면 · 종료 ----
 function showSys(){dlgKind='sys';held.length=0;attackHeld=false;const where=P&&P._mode==='cloud'?'claude.ai 계정':'이 브라우저';
   dlg(`<h2>⚙ 시스템 메뉴</h2><p class="sub">${esc(P?P.name:'')} · Lv${P?P.lv:''} · 저장 위치: ${where} (자동 저장)</p>
@@ -2421,7 +2421,11 @@ const freeMe=p=>{p.buffs=p.buffs.filter(b=>!(b.debuff&&(b.stun||b.root||b.slow))
 function bigStart(m,T){const i=bIdx(m),magic=BOSS_MAGIC.has(m.type);m.bigN2=(m.bigN2||0)+1;const n=m.bigN2;
   const k=i<2?'brk':(magic?(n%2===1?'seq':'safe'):(n%2===1?'brk':'safe'));m.cast=null;freeMe(P);faceTo(m,T);if(k!=='brk'){let c=0;for(const o of MAP.mobs)if(o.summoned&&!o.dead){o.dead=true;o.deadT=NOW;o.hp=0;o.aggro=false;if(P.target===o)P.target=null;fx('smoke',o.x,o.y,{});c++;}if(c)log('봉인의 기운에 졸개들이 흩어졌습니다.','c-sys');}
   if(k==='seq'){/* 봉인석: 앞 칸에서 2~4칸 떨어진 곳에 차례로 놓임 */const cnt=3+Math.floor(i/3);const tiles=[];let px=P.x,py=P.y,need=1800;const used=new Set([P.x+','+P.y,m.x+','+m.y]);
-    for(let c=0;c<cnt;c++){let ok=null;for(let tr=0;tr<80&&!ok;tr++){const dx=ri(-4,4),dy=ri(-4,4),md=Math.abs(dx)+Math.abs(dy);if(md<2||md>4)continue;const x=px+dx,y=py+dy;if(used.has(x+','+y)||!freeTile(MAP,x,y,P)||(MAP.reach&&!MAP.reach[y*MAP.w+x]))continue;if(Math.abs(x-m.x)+Math.abs(y-m.y)>10)continue;if(tiles.some(([a,b])=>Math.abs(a-x)+Math.abs(b-y)<2))continue;ok=[x,y];need+=md*CLASSES[P.cls].move*1.25+650-i*22;}
+    /* 보이지 않는 자리 빼기: 보스 몸(큰 그림)에 가리는 칸·보스 바로 곁, 돌문 그림, 화면 가장자리(위 보스 체력줄·아래 단축칸) */
+    const vwT=W/ZOOM/TS,vhT=H/ZOOM/TS,sx0=P.x,sy0=P.y;const hidden=(x,y)=>{const bx=Math.abs(x-m.x),by=m.y-y;if(bx<=2&&by>=-1&&by<=4)return true;if(Math.abs(x-m.x)+Math.abs(y-m.y)<4)return true;
+      for(const g of[MAP.gate,MAP.exitGate])if(g&&Math.abs(x-g[0]-.5)<=2&&y<=g[1]+1&&y>=g[1]-3)return true;
+      if(Math.abs(x-sx0)>vwT/2-2||y-sy0<-(vhT/2-3)||y-sy0>vhT/2-3)return true;/* 왼쪽 아래 대화 기록·왼쪽 위 작은 지도에 가리는 곳 */const L=x-sx0+vwT/2;if(L<13&&y-sy0>0)return true;if(L<7&&y-sy0<-(vhT/2-6))return true;return false;};
+    for(let c=0;c<cnt;c++){let ok=null;for(let tr=0;tr<160&&!ok;tr++){const R=tr<120?4:5,dx=ri(-R,R),dy=ri(-R,R),md=Math.abs(dx)+Math.abs(dy);if(md<2||md>R)continue;const x=px+dx,y=py+dy;if(used.has(x+','+y)||hidden(x,y)||!freeTile(MAP,x,y,P)||(MAP.reach&&!MAP.reach[y*MAP.w+x]))continue;if(Math.abs(x-m.x)+Math.abs(y-m.y)>10)continue;if(tiles.some(([a,b])=>Math.abs(a-x)+Math.abs(b-y)<2))continue;ok=[x,y];need+=md*CLASSES[P.cls].move*1.25+650-i*22;}
       if(!ok)break;tiles.push(ok);used.add(ok[0]+','+ok[1]);px=ok[0];py=ok[1];}
     if(tiles.length<2)return bigStartAlt(m,T);
     m.big={k,tiles,i:0,t0:NOW,until:NOW+need,lastT:NOW,nx:NOW+2200};bossBanner('「봉인 진법」','빛나는 봉인석을 숫자 순서대로 밟으세요! 순서를 틀리거나 시간이 지나면 강력한 반격');
@@ -2448,6 +2452,10 @@ function bigTick(m){const b=m.big,p=P;if(!p||p.dead||NOW-b.lastT>1500){m.big=nul
     if(NOW>b.until){m.big=null;bossBanner('끊기 실패!',`${m.d.name}의 한 방`);fx('burst',m.x,m.y,{r:4,color:m.d.color,fill:1});bigHit(m,bigFail(m),'모은 힘을 터뜨린 일격');}return;}
   if(b.k==='safe'){if(NOW>=b.until){const onSafe=b.safe.some(([x,y])=>x===p.x&&y===p.y),inZone=m.cast&&m.cast.tiles.some(([x,y])=>x===p.x&&y===p.y);m.cast=null;m.big=null;fx('burst',m.x,m.y,{r:5,color:'#ff3a20',fill:1});shake(10,500);sfx('quake');
     if(!onSafe&&inZone)bigHit(m,Math.max(.4,bigFail(m)*.85),'멸살의 일격');else{m.groggy=NOW+2500;m.stunUntil=NOW+2500;floatText(m.x,m.y-1,'헛힘! 무방비','#ffe066',16);log(`${m.d.name}이(가) 헛힘을 써서 잠시 무방비가 됩니다.`,'c-ore');}}}}
+/* 봉인석 숫자는 보스·사람 그림 위에도 다시 그려 가려지지 않게 */
+function drawSealTop(m){for(const o of m.mobs){const b=o.big;if(!b||o.dead||b.k!=='seq')continue;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 17px "Gowun Dodum",sans-serif';
+  for(let j=b.i;j<b.tiles.length;j++){const[x,y]=b.tiles[j],X=x*TS,Y=y*TS,cur=j===b.i;ctx.globalAlpha=cur?1:.85;ctx.lineWidth=cur?2.5:1.5;ctx.strokeStyle=cur?'#fff6c0':'#c0c8ff';ctx.strokeRect(X+3,Y+3,TS-6,TS-6);ctx.lineWidth=3.5;ctx.strokeStyle='#000';ctx.strokeText(String(j+1),X+16,Y+16);ctx.fillStyle=cur?'#ffe066':'#e0e4ff';ctx.fillText(String(j+1),X+16,Y+16);}
+  ctx.restore();}}
 function drawBig(o){const b=o.big;if(!b)return;ctx.save();const t=NOW/1000;
   if(b.k==='seq'){ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 17px "Gowun Dodum",sans-serif';
     for(let j=b.tiles.length-1;j>=0;j--){const[x,y]=b.tiles[j],X=x*TS,Y=y*TS,cur=j===b.i,done=j<b.i;
@@ -2790,6 +2798,7 @@ function render(){
   if(NET.room)for(const r of NET.remote.values()){if(r.mp!==m.id||r.dd)continue;const[x,y]=rpos(r);if(!inView(x,y))continue;ents.push({y,draw:()=>drawRemote(r,x,y)});}
   if(!P.dead){const[kx,ky]=kbOff(P);let lx=0,ly=0;ents.push({y:pry,draw:()=>drawPlayerEnt(prx*TS+16+kx+lx,pry*TS+28+ky+ly)});}
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
+  drawSealTop(m);
   drawNav(prx,pry);
   drawFx();drawParts();
   for(let i=floats.length-1;i>=0;i--){const f=floats[i],k=(NOW-f.t0)/f.dur;if(k>=1){floats.splice(i,1);continue;}const sc=k<.12?1.7-k/.12*.7:1;const yy=f.y-easeOut(k)*26;const xx=f.x+f.vx*k;
