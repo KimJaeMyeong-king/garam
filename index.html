@@ -1902,7 +1902,12 @@ function showNewItems(){if(!NEWIT.length||!P)return;const L=NEWIT.splice(0);dlgK
 const GROUND_MOBS={};
 const questLv=Q=>{if(Q.boss)return bossLv(GROUNDS.find(G=>G.id===Q.boss));const mid=MOB_MAP[Q.mob];return mobStats(MOBS[Q.mob],mid&&MAPS[mid]?MAPS[mid].depth||1:1).lv;};
 const bossLv=G=>mobStats(MOBS[G.boss],CAVES).lv;
-const qMap=Q=>Q.boss?Q.boss+'-boss':(MOB_MAP[Q.mob]||'town');
+/* 그 몬스터가 나오는 굴 중 지금 레벨에 맞는 가장 깊은 굴 (예전엔 늘 처음 나오는 굴 = 입구 쪽으로 안내했음) */
+let MOB_MAPS=null;function mobMap(type,lv){if(!MOB_MAPS){MOB_MAPS={};for(const id in MAPS){const m=MAPS[id];if(id==='town'||m.bossRoom)continue;(m.spawns||[]).forEach(s=>{const L=MOB_MAPS[s.type]=MOB_MAPS[s.type]||[];if(!L.includes(id))L.push(id);});}for(const k in MOB_MAPS)MOB_MAPS[k].sort((a,b)=>mapDepth(a)-mapDepth(b));}
+  const L=MOB_MAPS[type];if(!L||!L.length)return MOB_MAP[type]||'town';if(lv==null)lv=P?P.lv:1;let best=L[0];for(const id of L){const r=MAPS[id].lv;if(r&&r[0]<=lv+2)best=id;}return best;}
+const mobWhere=(type,lv)=>{const id=mobMap(type,lv);return MAPS[id]&&id!=='town'?MAPS[id].name:(MOB_WHERE[type]||'');};
+const qMap=Q=>Q.boss?Q.boss+'-boss':mobMap(Q.mob);
+const qWhere=Q=>Q.boss?Q.where:mobWhere(Q.mob);const qText=Q=>Q.boss?Q.text:String(Q.text).split(Q.where).join(qWhere(Q));
 const bossDone=(p,Q)=>Q&&Q.boss&&((p.bq||{})[Q.boss]===3);
 // 다음 의뢰 번호: 예전 저장에서 건너뛴 보스 의뢰가 있으면 그것부터, 끝나면 원래 자리로. 이미 잡은 보스 의뢰는 건너뜀
 function nextQIdx(p,cur){let i=cur+1;if(p.qResume!=null){const back=QUESTS.findIndex((Q,j)=>j!==cur&&j<p.qResume&&Q.boss&&!bossDone(p,Q));if(back>=0)return back;i=Math.max(i,p.qResume);p.qResume=null;}
@@ -2040,9 +2045,9 @@ function talk(n,keep){faceTo(n,P);const p=P;dlgNpc=n;dlgKind='npc';if(!keep){if(
   else if(n.id==='chief'){const q=p.quest,Q=QUESTS[q.idx];const nm=Q&&MOBS[Q.mob].name;
     const BQ='';
     if(!Q)dlg(`<h2>촌장</h2><p>"모든 사냥터의 의뢰를 마치다니, 자네는 가람국의 전설일세. 남은 던전 보스들을 부탁하네."</p>${BQ}${CLOSE}`);
-    else if(!q.active)dlg(`<h2>촌장의 부탁 ${q.idx+1}/${QUESTS.length}</h2>${p.lv<JOB_LV?`<p class="sub" style="color:#ffd77a">💡 초보 혜택: ${JOB_LV}레벨 전까지 경험치 3배·처치 수 절반 — 촌장 의뢰를 이어서 하면 가장 빨리 성장합니다.</p>`:''}${storyHead(q.idx)}${qStory(Q)}<p>"${Q.text}"</p><p class="sub">목표: ${Q.item?qQty(Q)+' ('+nm+')':nm+' '+Q.n+'마리'} · 사냥터: ${Q.where} · ${lvTxt(questLv(Q))}<br>보상: 경험치 ${Q.exp.toLocaleString()}, 엽전 ${Q.gold.toLocaleString()}냥 + ${questItemTxt(q.idx)}</p><div class="btns"><button class="b" data-quest="accept">맡겠습니다</button><button class="b alt" data-close>다음에</button></div>${BQ}`);
+    else if(!q.active)dlg(`<h2>촌장의 부탁 ${q.idx+1}/${QUESTS.length}</h2>${p.lv<JOB_LV?`<p class="sub" style="color:#ffd77a">💡 초보 혜택: ${JOB_LV}레벨 전까지 경험치 3배·처치 수 절반 — 촌장 의뢰를 이어서 하면 가장 빨리 성장합니다.</p>`:''}${storyHead(q.idx)}${qStory(Q)}<p>"${qText(Q)}"</p><p class="sub">목표: ${Q.item?qQty(Q)+' ('+nm+')':nm+' '+Q.n+'마리'} · 사냥터: ${qWhere(Q)} · ${lvTxt(questLv(Q))}<br>보상: 경험치 ${Q.exp.toLocaleString()}, 엽전 ${Q.gold.toLocaleString()}냥 + ${questItemTxt(q.idx)}</p><div class="btns"><button class="b" data-quest="accept">맡겠습니다</button><button class="b alt" data-close>다음에</button></div>${BQ}`);
     else if(q.count>=Q.n)dlg(`<h2>촌장</h2><p>"정말 해냈구먼! 약소하지만 받아 두게."</p><p class="sub">보상: 경험치 ${Q.exp.toLocaleString()}, 엽전 ${Q.gold.toLocaleString()}냥 + ${questItemTxt(q.idx)}</p><div class="btns"><button class="b" data-quest="done">보상 받기</button></div>${BQ}`);
-    else dlg(`<h2>촌장</h2><p>"${nm}은(는) 아직인가? 서두르지 말고 몸 조심하게."</p><p class="sub">목표: ${nm} ${q.count}/${Q.n} · 사냥터: ${Q.where}</p><div class="btns"><button class="b" data-close>알겠습니다</button><button class="b alt" data-quest="drop">의뢰 포기</button></div>${BQ}`);}
+    else dlg(`<h2>촌장</h2><p>"${nm}은(는) 아직인가? 서두르지 말고 몸 조심하게."</p><p class="sub">목표: ${nm} ${q.count}/${Q.n} · 사냥터: ${qWhere(Q)}</p><div class="btns"><button class="b" data-close>알겠습니다</button><button class="b alt" data-quest="drop">의뢰 포기</button></div>${BQ}`);}
 }
 const fmt=v=>(Math.round(v*10)/10).toString();
 function smithRow(slot){const p=P,e=p[slot],c=CLASSES[p.cls];const isW=slot==='wep';const names=GEAR[p.cls][isW?'w':'a'];
@@ -2096,7 +2101,7 @@ function makeOrder(p){const pool=Object.entries(MOBS).filter(([k,d])=>!d.boss&&!
 // 주모 주문은 셋 중에서 골라 맡음 (서로 다른 전리품)
 function makeOrderOffers(p){const out=[],seen=new Set();for(let t=0;t<30&&out.length<3;t++){const o=makeOrder(p);if(seen.has(o.item))continue;seen.add(o.item);out.push(o);}while(out.length<3)out.push(makeOrder(p));return out;}
 const orderOffers=p=>{if(!Array.isArray(p.orderOffers)||!p.orderOffers.length||p.orderOffersLv!==p.lv){p.orderOffers=makeOrderOffers(p);p.orderOffersLv=p.lv;}return p.orderOffers;};
-function orderChoiceHtml(p){return`<div class="echoice">${orderOffers(p).map((o,i)=>{const h=p.items[o.item]||0;return`<div class="eopt"><div><b>${o.item}</b> ${o.n}개 <small>${MOBS[o.mob].name} Lv${MOBS[o.mob].lv} · ${MOB_WHERE[o.mob]||''}${h?` · 가진 것 ${h}개`:''}</small><br><small>경험치 ${o.exp.toLocaleString()} · 엽전 ${o.gold.toLocaleString()}냥</small></div><button class="b" data-order="take" data-oi="${i}">맡기</button></div>`;}).join('')}</div>`;}
+function orderChoiceHtml(p){return`<div class="echoice">${orderOffers(p).map((o,i)=>{const h=p.items[o.item]||0;return`<div class="eopt"><div><b>${o.item}</b> ${o.n}개 <small>${MOBS[o.mob].name} Lv${MOBS[o.mob].lv} · ${mobWhere(o.mob)||''}${h?` · 가진 것 ${h}개`:''}</small><br><small>경험치 ${o.exp.toLocaleString()} · 엽전 ${o.gold.toLocaleString()}냥</small></div><button class="b" data-order="take" data-oi="${i}">맡기</button></div>`;}).join('')}</div>`;}
 // ---- 촌장 손녀 연이: 반복 심부름 (사냥) ----
 const mobLvAt=k=>mobStats(MOBS[k],(MAPS[MOB_MAP[k]]||{}).depth||1).lv;
 function makeErrand(p,k){if(!k){const pool=Object.keys(MOBS).filter(k=>{const d=MOBS[k];return!d.boss&&!d.mid&&MOB_MAP[k]&&d.lv<=p.lv+1&&d.lv>=p.lv-5;});k=pool.length?pick(pool):'squirrel';}const d=MOBS[k];const n=ri(24,40);const s=mobStats(d);
@@ -2106,7 +2111,7 @@ function makeErrandOffers(p){const ok=k=>{const d=MOBS[k];return!d.boss&&!d.mid&
   let pool=[];for(const [lo,hi] of [[4,2],[6,3],[9,4],[15,5],[99,99]]){pool=all.filter(k=>{const L=mobLvAt(k);return L>=p.lv-lo&&L<=p.lv+hi;});if(pool.length>=3)break;}
   if(!pool.length)pool=['squirrel'];pool=pool.slice().sort(()=>Math.random()-.5).slice(0,3).sort((a,b)=>mobLvAt(a)-mobLvAt(b));return pool.map(k=>makeErrand(p,k));}
 const errandOffers=p=>{if(!Array.isArray(p.errandOffers)||!p.errandOffers.length||p.errandOffersLv!==p.lv){p.errandOffers=makeErrandOffers(p);p.errandOffersLv=p.lv;}return p.errandOffers;};
-function errandChoiceHtml(p){return`<div class="echoice">${errandOffers(p).map((o,i)=>`<div class="eopt"><div><b>${MOBS[o.mob].name}</b> ${o.n}마리 <small>Lv${o.lv} · ${MOB_WHERE[o.mob]||''}</small><br><small>경험치 ${o.exp.toLocaleString()} · 엽전 ${o.gold.toLocaleString()}냥 · 물약</small></div><button class="b" data-errand="take" data-ei="${i}">맡기</button></div>`).join('')}</div>`;}
+function errandChoiceHtml(p){return`<div class="echoice">${errandOffers(p).map((o,i)=>`<div class="eopt"><div><b>${MOBS[o.mob].name}</b> ${o.n}마리 <small>Lv${o.lv} · ${mobWhere(o.mob)||''}</small><br><small>경험치 ${o.exp.toLocaleString()} · 엽전 ${o.gold.toLocaleString()}냥 · 물약</small></div><button class="b" data-errand="take" data-ei="${i}">맡기</button></div>`).join('')}</div>`;}
 function errandReward(p){const e=p.errand;if(!e||e.count<e.n)return false;p.errand=null;p.errandN=(p.errandN||0)+1;p.gold+=e.gold;sfx('coin');gainExp(p,e.exp);
   const pot=p.lv<30?'ssuk':'insam',mp=p.lv<30?'cheong':'nok';p.items[pot]=(p.items[pot]||0)+3;p.items[mp]=(p.items[mp]||0)+3;
   log(`연이의 심부름 완료! 엽전 +${e.gold.toLocaleString()}, 경험치 +${e.exp.toLocaleString()}, ${ITEMS[pot].name}·${ITEMS[mp].name} 3개씩`,'c-exp');
@@ -2120,12 +2125,12 @@ function questReward(p){const Q=QUESTS[p.quest.idx];if(!Q||p.quest.count<Q.n)ret
 // 촌장의 전서구: 던전에서 의뢰를 마치면 보상을 바로 보내고 다음 의뢰를 물어 봄
 function showChiefLetter(p,Q,qi){const N=QUESTS[p.quest.idx];dlgKind='cletter';const gq=gearOfQuest(QUESTS.indexOf(Q));
   dlg(`<h2>🕊 촌장의 전서구</h2><p class="sub">"수고했네! ${MOBS[Q.mob].name} 일은 잘 들었네. 보상은 전서구에 실어 보냈네."</p><p class="sub">받은 보상: ${Q.boss?`<b style="color:#b03a20">장신구 [${accOf(p.cls,ACC_REWARD[Q.boss]).n}]</b>, `:''}${gq?`<b class="g${gq.g}">${SLOTN_KO[gq.slot]} ${gearNameG(p.cls,gq.slot,gq.g)}</b>, `:''}경험치 ${Q.exp.toLocaleString()}, 엽전 ${Q.gold.toLocaleString()}냥, ${qi.map(([k,n])=>k.startsWith('옥_')?GEMQ[+k.split('_')[2]]+' 옥':ITEMS[k].name+(n>1?' ×'+n:'')).join(', ')}</p>`+
-   storyTail(Q)+(N?`${storyHead(p.quest.idx)}${qStory(N)}<p>"다음 일도 부탁하네. ${N.text}"</p><p class="sub">${lvTxt(questLv(N))} · 보상: 경험치 ${N.exp.toLocaleString()}, 엽전 ${N.gold.toLocaleString()}냥, ${questItemTxt(p.quest.idx)}</p><div class="btns"><button class="b" data-quest="accept">맡겠습니다</button><button class="b alt" data-close>나중에</button></div>`
+   storyTail(Q)+(N?`${storyHead(p.quest.idx)}${qStory(N)}<p>"다음 일도 부탁하네. ${qText(N)}"</p><p class="sub">${lvTxt(questLv(N))} · 보상: 경험치 ${N.exp.toLocaleString()}, 엽전 ${N.gold.toLocaleString()}냥, ${questItemTxt(p.quest.idx)}</p><div class="btns"><button class="b" data-quest="accept">맡겠습니다</button><button class="b alt" data-close>나중에</button></div>`
      :`<p>"자네 덕에 마을이 평안해졌네. 더 부탁할 일이 없구먼."</p><div class="btns"><button class="b" data-close>닫기</button></div>`));}
 function showChiefOffer(p){const q=p.quest,Q=QUESTS[q.idx];dlgKind='cletter';dlgNpc=null;
   if(p.commoner&&jobQuestOn(p)){dlg(`<h2>🕊 촌장의 전서구</h2><p>"먼저 무예관 사범에게 가서 직업을 고르게. 길을 정해야 다음 일을 맡길 수 있네."</p><div class="btns"><button class="b" data-jobnav="1">무예관 사범에게 길 안내</button><button class="b alt" data-close>닫기</button></div>`);return;}
   if(!Q||q.active){showQuests();return;}const nm=MOBS[Q.mob].name;
-  dlg(`<h2>🕊 촌장의 전서구 · 부탁 ${q.idx+1}/${QUESTS.length}</h2>${storyHead(q.idx)}${qStory(Q)}<p>"${Q.text}"</p><p class="sub">목표: ${Q.item?qQty(Q)+' ('+nm+')':nm+' '+Q.n+'마리'} · 사냥터: ${Q.where} · ${lvTxt(questLv(Q))}<br>보상: 경험치 ${Q.exp.toLocaleString()}, 엽전 ${Q.gold.toLocaleString()}냥 + ${questItemTxt(q.idx)}<br>다 하면 전서구로 보상이 옵니다.</p><div class="btns"><button class="b" data-quest="accept">맡겠습니다</button><button class="b alt" data-close>나중에</button></div>`);}
+  dlg(`<h2>🕊 촌장의 전서구 · 부탁 ${q.idx+1}/${QUESTS.length}</h2>${storyHead(q.idx)}${qStory(Q)}<p>"${qText(Q)}"</p><p class="sub">목표: ${Q.item?qQty(Q)+' ('+nm+')':nm+' '+Q.n+'마리'} · 사냥터: ${qWhere(Q)} · ${lvTxt(questLv(Q))}<br>보상: 경험치 ${Q.exp.toLocaleString()}, 엽전 ${Q.gold.toLocaleString()}냥 + ${questItemTxt(q.idx)}<br>다 하면 전서구로 보상이 옵니다.</p><div class="btns"><button class="b" data-quest="accept">맡겠습니다</button><button class="b alt" data-close>나중에</button></div>`);}
 let ORDER_PEND=0;
 // 주모 주문: 전리품을 줍는 순간 바로 완료되도록 늘 확인함
 function checkOrder(p){if(!p||p.dead)return;const od=p.order;if(od&&!ORDER_PEND&&(p.items[od.item]||0)>=od.n){ORDER_PEND=1;sfx('rare');log(`주모의 주문(${od.item} ${od.n}개)을 다 모았습니다! 주모의 전서구를 기다리세요.`,'c-npc');later(150,()=>{ORDER_PEND=0;if(P!==p||p.order!==od)return;const done={...od};if(orderReward(p)){log('🕊 주모의 전서구가 날아와 물건을 가져가고 값을 두고 갔습니다.','c-npc');letterOrQueue(()=>showTavernLetter(p,done));save();}});}}
@@ -2138,7 +2143,7 @@ setInterval(()=>{try{if(P){checkOrder(P);sqCheckItems(P);if(MAP&&MAP.drops&&MAP.
 function orderReward(p){const o=p.order;if(!o||(p.items[o.item]||0)<o.n)return false;p.items[o.item]-=o.n;p.gold+=o.gold;sfx('coin');log(`주모에게 ${o.item} ${o.n}개를 납품했습니다. 엽전 +${o.gold.toLocaleString()}`,'c-npc');gainExp(p,o.exp);log(`경험치 +${o.exp.toLocaleString()}`,'c-exp');p.order=null;p.orderOffers=null;return true;}
 // 주모의 전서구: 주문한 전리품이 다 모이면 전서구가 물건을 가져가고 값을 보내 줌
 function showTavernLetter(p,done){dlgKind='tletter';const o=p.order;
-  dlg(`<h2>🕊 주모의 전서구</h2>${done?`<p class="sub">"물건 잘 받았다오! ${done.item} ${done.n}개, 값은 전서구에 실어 보냈소."</p><p class="sub">받은 보상: 경험치 ${done.exp.toLocaleString()}, 엽전 ${done.gold.toLocaleString()}냥</p>`:''}${o?`<p>"맡은 주문: <b>${o.item}</b> ${o.n}개 (${MOBS[o.mob].name} · ${MOB_WHERE[o.mob]||''})"</p><p class="sub">다 모이면 전서구가 알아서 가지러 옵니다</p><div class="btns"><button class="b" data-close>좋소</button><button class="b alt" data-order="new">취소하고 다른 주문 고르기</button></div>`:`<p>"다음 주문도 부탁하오. 셋 중에 편한 걸 골라 주시오."</p>${orderChoiceHtml(p)}<p class="sub">마을에 돌아가지 않아도 여기서 바로 맡을 수 있습니다 · 다 모이면 전서구가 가지러 옵니다</p><div class="btns"><button class="b alt" data-order="reroll">다른 주문 보기</button><button class="b alt" data-close>나중에</button></div>`}`);}
+  dlg(`<h2>🕊 주모의 전서구</h2>${done?`<p class="sub">"물건 잘 받았다오! ${done.item} ${done.n}개, 값은 전서구에 실어 보냈소."</p><p class="sub">받은 보상: 경험치 ${done.exp.toLocaleString()}, 엽전 ${done.gold.toLocaleString()}냥</p>`:''}${o?`<p>"맡은 주문: <b>${o.item}</b> ${o.n}개 (${MOBS[o.mob].name} · ${mobWhere(o.mob)||''})"</p><p class="sub">다 모이면 전서구가 알아서 가지러 옵니다</p><div class="btns"><button class="b" data-close>좋소</button><button class="b alt" data-order="new">취소하고 다른 주문 고르기</button></div>`:`<p>"다음 주문도 부탁하오. 셋 중에 편한 걸 골라 주시오."</p>${orderChoiceHtml(p)}<p class="sub">마을에 돌아가지 않아도 여기서 바로 맡을 수 있습니다 · 다 모이면 전서구가 가지러 옵니다</p><div class="btns"><button class="b alt" data-order="reroll">다른 주문 보기</button><button class="b alt" data-close>나중에</button></div>`}`);}
 // 전서구(편지 비둘기): 던전에서 심부름을 마치면 연이가 바로 보상을 보내고 다음 심부름을 물어 봄
 function showLetter(p,done){dlgKind='letter';
   dlg(`<h2>🕊 연이의 전서구</h2>${done?`<p class="sub">"고마워요! 보상은 전서구에 실어 보냈어요."</p>`:''}<p>"또 부탁해도 될까요? 셋 중에 편한 걸 골라 주세요!"</p>${errandChoiceHtml(p)}<p class="sub">마을에 돌아가지 않아도 여기서 바로 맡을 수 있습니다 · 다 잡으면 또 전서구가 날아옵니다</p><div class="btns"><button class="b alt" data-errand="new">다른 심부름 보기</button><button class="b alt" data-close>나중에</button></div>`);}
@@ -2149,7 +2154,7 @@ function grandHtml(){const p=P,e=p.errand,nDone=p.errandN||0;const next5=5-(nDon
     <p class="sub">반복 심부름 · 내 레벨과 비슷한 몬스터들 · 다 잡으면 던전에서 바로 전서구로 보상이 오고 다음 심부름을 고를 수 있습니다 · ${next5}번 더 하면 옥 선물</p>
     <div class="btns"><button class="b alt" data-errand="new">다른 심부름 보기</button><button class="b alt" data-close>닫기</button></div>`;}
   const done=e.count>=e.n;
-  return`<h2>촌장 손녀 연이</h2><p>"${done?'와, 정말 해 주셨네요! 고마워요, 이거 받으세요!':`${MOBS[e.mob].name}은(는) ${MOB_WHERE[e.mob]||''}에 있어요. 조심하세요!`}"</p>
+  return`<h2>촌장 손녀 연이</h2><p>"${done?'와, 정말 해 주셨네요! 고마워요, 이거 받으세요!':`${MOBS[e.mob].name}은(는) ${mobWhere(e.mob)||''}에 있어요. 조심하세요!`}"</p>
    <p class="sub">진행: ${MOBS[e.mob].name} ${e.count}/${e.n} · 지금까지 ${nDone}번 도와줌<br>보상: 경험치 ${e.exp.toLocaleString()}, 엽전 ${e.gold.toLocaleString()}냥, 물약${next5===1?' + <b>옥 선물</b>':''}</p>
    <div class="btns"><button class="b" data-errand="give" ${done?'':'disabled'}>보상 받기</button>${done?'':'<button class="b alt" data-errand="drop">취소하고 다른 심부름 고르기</button>'}<button class="b alt" data-close>닫기</button></div>`;}
 // ---- 무예관 사범: Lv5 평민이 직업을 고름 ----
@@ -2161,7 +2166,7 @@ function chooseJob(p,k){if(!p.commoner||p.lv<JOB_LV||!CLASSES[k])return;p.common
   log(`${CLASSES[k].name}의 길에 들어섰습니다! 성장(K)에서 첫 기술을 배우세요. (기술 포인트 ${p.skillPts||0}점)`,'c-exp');save();if(p._mode==='cloud')saveCloud(true);}
 function tavernHtml(){const p=P;const o=p.order;
   if(!o)return`<h2>주모</h2><p>"어서 오시게. 주막 손님들 상 차릴 거리가 모자라다오. 셋 가운데 편한 걸 골라 주시게. 값은 후하게 쳐 드리지."</p>${orderChoiceHtml(p)}<p class="sub">다 모이면 던전에서도 전서구가 가지러 와서 값을 바로 줍니다 (잡화상 값의 2배 이상)</p><div class="btns"><button class="b alt" data-order="reroll">다른 주문 보기</button><button class="b alt" data-close>닫기</button></div>`;
-  const have=p.items[o.item]||0;const where=MOB_WHERE[o.mob];
+  const have=p.items[o.item]||0;const where=mobWhere(o.mob);
   return`<h2>주모</h2><p>"${MOBS[o.mob].name}한테서 나오는 <b>${o.item}</b> ${o.n}개, 잊지 마시게."</p>    <p class="sub">목표: ${o.item} ${have}/${o.n} · 사냥터: ${where}<br>보상: 경험치 ${o.exp.toLocaleString()}, 엽전 ${o.gold.toLocaleString()}냥 (잡화상 값의 2배 이상)</p>    <div class="btns"><button class="b" data-order="give" ${have>=o.n?'':'disabled'}>납품하기</button><button class="b alt" data-order="new">취소하고 다른 주문 고르기</button><button class="b alt" data-close>닫기</button></div>`;}
 // ---- 성장 창 (기술 트리 · 단축키 · 스탯) ----
 let growTab='skill';
@@ -2262,7 +2267,7 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
   if(b.dataset.sellall!==undefined){let g=0,c=0;for(const k of Object.keys(p.items))if(ITEMS[k]&&ITEMS[k].type==='mat'&&p.items[k]>0){g+=ITEMS[k].sell*p.items[k];c+=p.items[k];p.items[k]=0;}if(g){tutEvent('sell');p.gold+=g;sfx('sell');log(`전리품 ${c}개를 팔아 ${g.toLocaleString()}냥을 받았습니다.`,'c-item');}talk(dlgNpc,true);save();}
   if(b.dataset.order==='give'){if(!orderReward(p))return;talk(dlgNpc,true);save();}
   if(b.dataset.errand){const a=b.dataset.errand;
-     if(a==='take'){const L=errandOffers(p);p.errand=L[+b.dataset.ei||0]||makeErrand(p);p.errandOffers=null;log(`연이의 심부름: ${MOBS[p.errand.mob].name} ${p.errand.n}마리 (${MOB_WHERE[p.errand.mob]||''})`,'c-npc');}
+     if(a==='take'){const L=errandOffers(p);p.errand=L[+b.dataset.ei||0]||makeErrand(p);p.errandOffers=null;log(`연이의 심부름: ${MOBS[p.errand.mob].name} ${p.errand.n}마리 (${mobWhere(p.errand.mob)||''})`,'c-npc');}
      if(a==='new'){p.errandOffers=makeErrandOffers(p);p.errandOffersLv=p.lv;}
      if(a==='drop'){p.errand=null;p.errandOffers=makeErrandOffers(p);p.errandOffersLv=p.lv;log('연이의 심부름을 취소했습니다. 다른 심부름을 고르세요.','c-sys');}
      if(a==='give'){if(!errandReward(p))return;}
@@ -2281,7 +2286,7 @@ $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(e.ta
     if(act==='a'&&st===0&&bqUnlocked(p,i)){p.bq[g]=1;sfx('quest');log(`보스 토벌을 맡았습니다: ${MOBS[G.boss].name} (${G.name} 5굴 돌문 너머 보스방)`,'c-npc');}
     else if(act==='c'&&st===2){p.bq[g]=3;sfx('grade');fx('lvup',p.x,p.y,{});equipAcc(p,ACC_REWARD[G.id]);p.nav=null;}
     talk(dlgNpc,true);save();return;}
-  if(b.dataset.quest==='accept'){if(p.commoner&&jobQuestOn(p)){log('먼저 무예관 사범에게 가서 직업을 고르세요. 길을 정해야 다음 장이 열립니다.','c-warn');p.nav={map:'town',npc:'job'};closeDlg();return;}tutEvent('accept');p.quest.active=true;p.quest.count=0;p.quest.easy=p.lv<JOB_LV;const Q=QUESTS[p.quest.idx];log(`의뢰를 맡았습니다: ${MOBS[Q.mob].name} ${Q.n}마리 (${Q.where})`,'c-npc');closeDlg();save();}
+  if(b.dataset.quest==='accept'){if(p.commoner&&jobQuestOn(p)){log('먼저 무예관 사범에게 가서 직업을 고르세요. 길을 정해야 다음 장이 열립니다.','c-warn');p.nav={map:'town',npc:'job'};closeDlg();return;}tutEvent('accept');p.quest.active=true;p.quest.count=0;p.quest.easy=p.lv<JOB_LV;const Q=QUESTS[p.quest.idx];log(`의뢰를 맡았습니다: ${MOBS[Q.mob].name} ${Q.n}마리 (${qWhere(Q)})`,'c-npc');closeDlg();save();}
   if(b.dataset.quest==='drop'){p.quest.active=false;p.quest.count=0;log('의뢰를 내려놓았습니다.','c-sys');closeDlg();save();}
   if(b.dataset.quest==='done'){if(questReward(P))talk(dlgNpc,true);save();}
   if(b.dataset.party){partyAction(b.dataset.party);}
@@ -3486,8 +3491,8 @@ function nextHint(p){const q=p.quest,Q=QUESTS[q.idx];
   const ob=null;// 보스 의뢰는 촌장 의뢰에 이어서 나오므로 따로 안내하지 않음
   if(ob&&!(Q&&q.active&&q.count<Q.n))return{t:'보스 토벌에 도전할 수 있습니다!',d:`${ob.name} 5굴에 들어가면 ${MOBS[ob.boss].name} 토벌 퀘스트를 바로 받습니다 (적정 Lv${bossLv(ob)}+${p.lv<bossLv(ob)?' · 지금은 조금 버거울 수 있음':''}).`,nav:{map:caveId(ob.id,CAVES)}};
   const act=null;
-  if(Q&&q.active&&ob)return{prog:q.count/Q.n,pl:`${q.count}/${Q.n}`,t:`진행 중 · 보스 토벌 의뢰도 받을 수 있음`,d:`${MOBS[Q.mob].name} ${q.count}/${Q.n} · ${Q.where} — 마을에 가면 촌장에게 ${MOBS[ob.boss].name} 토벌도 받으세요.`,nav:{map:qMap(Q)}};
-  if(Q&&q.active)return{prog:q.count/Q.n,pl:`${q.count}/${Q.n}`,t:'진행 중',d:`${MOBS[Q.mob].name} ${q.count}/${Q.n} · ${Q.where} (${lvTxt(questLv(Q))})`,nav:{map:qMap(Q)}};
+  if(Q&&q.active&&ob)return{prog:q.count/Q.n,pl:`${q.count}/${Q.n}`,t:`진행 중 · 보스 토벌 의뢰도 받을 수 있음`,d:`${MOBS[Q.mob].name} ${q.count}/${Q.n} · ${qWhere(Q)} — 마을에 가면 촌장에게 ${MOBS[ob.boss].name} 토벌도 받으세요.`,nav:{map:qMap(Q)}};
+  if(Q&&q.active)return{prog:q.count/Q.n,pl:`${q.count}/${Q.n}`,t:'진행 중',d:`${MOBS[Q.mob].name} ${q.count}/${Q.n} · ${qWhere(Q)} (${lvTxt(questLv(Q))})`,nav:{map:qMap(Q)}};
   if(act)return{prog:0,pl:'0/1',t:'보스 토벌 중',d:`${MOBS[act.boss].name} — ${act.name} 5굴 보스방 (적정 Lv${bossLv(act)}+)`,nav:{map:act.id+'-boss'}};
   return null;}
 let hintNav=null;
@@ -3505,19 +3510,19 @@ $('rq').addEventListener('click',e=>{const r=e.target.closest('[data-rq]');if(!r
 $('tut').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!P)return;if(b.dataset.tutskip!=null){P.tut=TUT.length;log('튜토리얼을 건너뛰었습니다. Q(퀘스트)에서 [길 안내]를 쓸 수 있습니다.','c-sys');save();}if(b.dataset.navoff!=null){P.nav=null;}if(b.dataset.hintnav!=null&&hintNav){P.nav=hintNav;}b.blur();});
 // ================= 퀘스트 창 · 지도 창 =================
 function questList(p){const out=[];const q=p.quest,Q=QUESTS[q.idx];
-  if(Q){const nm=MOBS[Q.mob].name;const goal=Q.item?`${Q.item} ${Q.n}개 모으기`:`${nm} ${Q.n}마리`;if(!q.active)out.push({t:'촌장 의뢰',lv:questLv(Q),d:`새 의뢰: ${goal} (${Q.where}) — 촌장에게 가거나 전서구로 맡으세요`,tag:'받기 전',cletter:1});
+  if(Q){const nm=MOBS[Q.mob].name;const goal=Q.item?`${Q.item} ${Q.n}개 모으기`:`${nm} ${Q.n}마리`;if(!q.active)out.push({t:'촌장 의뢰',lv:questLv(Q),d:`새 의뢰: ${goal} (${qWhere(Q)}) — 촌장에게 가거나 전서구로 맡으세요`,tag:'받기 전',cletter:1});
     else if(q.count>=Q.n)out.push({prog:1,pl:`${Q.n}/${Q.n}`,t:'촌장 의뢰',d:`${nm} ${q.count}/${Q.n} — 곧 촌장의 전서구가 보상을 가져옵니다`,tag:'완료',ok:1});
-    else out.push({prog:q.count/Q.n,pl:`${q.count}/${Q.n}`,t:'촌장 의뢰',lv:questLv(Q),d:`${Q.item?Q.item+' 모으기':nm+' 처치'} ${q.count}/${Q.n} · 사냥터: ${Q.where}`,tag:`${q.count}/${Q.n}`,cnt:1,nav:{map:qMap(Q)}});
+    else out.push({prog:q.count/Q.n,pl:`${q.count}/${Q.n}`,t:'촌장 의뢰',lv:questLv(Q),d:`${Q.item?Q.item+' 모으기':nm+' 처치'} ${q.count}/${Q.n} · 사냥터: ${qWhere(Q)}`,tag:`${q.count}/${Q.n}`,cnt:1,nav:{map:qMap(Q)}});
     if(!q.active||q.count>=Q.n)out[out.length-1].nav={map:'town',npc:'chief'};}
   GROUNDS.forEach(G=>{const st=(p.bq||{})[G.id]||0;const bn=MOBS[G.boss].name;if(st===1)out.push({prog:0,pl:'0/1',t:'보스 토벌',lv:bossLv(G),d:`${bn} — ${G.name} 5굴 돌문 너머 보스방`,tag:'진행 중',cnt:1,nav:{map:G.id+'-boss'}});if(st===2)out.push({prog:1,pl:'1/1',t:'보스 토벌',d:`${bn} 처치! 촌장에게 장신구 보상을 받으세요`,tag:'완료',ok:1,nav:{map:'town',npc:'chief'}});});
   for(const x of sqAll(p)){{const{C,k,i,S,q}=x,G=sqG(C),who=npcName(S.npc),tt=`${SQSETN[k]} 「${C.t}」 ${i+1}/${C.s.length}`;
     if(!q||!q.a)out.push({t:tt,lv:S.lv,d:`${who}의 부탁: ${sqGoal(S)} (${G.name}) — ${who}에게 가거나 전서구로 맡으세요`,tag:'받기 전',nav:{map:'town',npc:S.npc},sqletter:''+k});
-    else{const h=sqHave(p,S,q),ok=h>=S.n;out.push({t:tt,lv:ok?null:S.lv,d:ok?`${sqGoal(S)} ${S.n}/${S.n} — 곧 ${who}의 전서구가 보상을 가져옵니다`:`${sqGoal(S)} ${h}/${S.n} · 사냥터: ${G.name}`,prog:Math.min(1,h/S.n),pl:`${h}/${S.n}`,tag:ok?'완료':`${h}/${S.n}`,ok,cnt:!ok,cancel:ok?null:'sq'+k,nav:ok?{map:'town',npc:S.npc}:{map:MOB_MAP[S.mob]||'town'}});}}}
+    else{const h=sqHave(p,S,q),ok=h>=S.n;out.push({t:tt,lv:ok?null:S.lv,d:ok?`${sqGoal(S)} ${S.n}/${S.n} — 곧 ${who}의 전서구가 보상을 가져옵니다`:`${sqGoal(S)} ${h}/${S.n} · 사냥터: ${G.name}`,prog:Math.min(1,h/S.n),pl:`${h}/${S.n}`,tag:ok?'완료':`${h}/${S.n}`,ok,cnt:!ok,cancel:ok?null:'sq'+k,nav:ok?{map:'town',npc:S.npc}:{map:mobMap(S.mob)||'town'}});}}}
   if(p.commoner)out.push({t:'직업 고르기',d:p.lv>=JOB_LV?'마을 광장 왼쪽 무예관 사범에게 가서 직업을 고르세요':`레벨 ${JOB_LV}이 되면 무예관 사범에게서 직업을 고를 수 있습니다 (지금 Lv${p.lv})`,tag:p.lv>=JOB_LV?'가능':`Lv${JOB_LV}`,ok:p.lv>=JOB_LV,nav:{map:'town',npc:'job'}});
   if(!p.errand)out.push({t:'연이의 심부름',d:'맡은 심부름이 없습니다 — 전서구로 어디서든 바로 고를 수 있어요',tag:'받기 전',letter:1});
-  if(p.errand){const e=p.errand,ok=e.count>=e.n;out.push({t:'연이의 심부름',d:ok?`${MOBS[e.mob].name} ${e.n}/${e.n} — 광장의 연이에게 돌아가세요`:`${MOBS[e.mob].name} 처치 ${e.count}/${e.n} · 사냥터: ${MOB_WHERE[e.mob]||''}`,prog:Math.min(1,e.count/e.n),pl:`${e.count}/${e.n}`,tag:ok?'완료':`${e.count}/${e.n}`,ok,cnt:!ok,cancel:ok?null:'errand',nav:ok?{map:'town',npc:'grand'}:{map:MOB_MAP[e.mob]||'town'}});}
+  if(p.errand){const e=p.errand,ok=e.count>=e.n;out.push({t:'연이의 심부름',d:ok?`${MOBS[e.mob].name} ${e.n}/${e.n} — 광장의 연이에게 돌아가세요`:`${MOBS[e.mob].name} 처치 ${e.count}/${e.n} · 사냥터: ${mobWhere(e.mob)||''}`,prog:Math.min(1,e.count/e.n),pl:`${e.count}/${e.n}`,tag:ok?'완료':`${e.count}/${e.n}`,ok,cnt:!ok,cancel:ok?null:'errand',nav:ok?{map:'town',npc:'grand'}:{map:mobMap(e.mob)||'town'}});}
   if(!p.order)out.push({t:'주모 주문',d:'맡은 주문이 없습니다 — 전서구로 어디서든 셋 중에 골라 맡을 수 있어요',tag:'받기 전',tletter:1});
-   if(p.order){const o=p.order,h=p.items[o.item]||0;out.push({t:'주모 주문',d:`${o.item} ${Math.min(h,o.n)}/${o.n}개 · ${MOB_WHERE[o.mob]||''}의 ${MOBS[o.mob].name}`,prog:Math.min(1,h/o.n),pl:`${Math.min(h,o.n)}/${o.n}`,tag:h>=o.n?'완료':`${Math.min(h,o.n)}/${o.n}`,ok:h>=o.n,cnt:h<o.n,cancel:h>=o.n?null:'order',nav:h>=o.n?{map:'town',npc:'tavern'}:{map:MOB_MAP[o.mob]||'town'}});}
+   if(p.order){const o=p.order,h=p.items[o.item]||0;out.push({t:'주모 주문',d:`${o.item} ${Math.min(h,o.n)}/${o.n}개 · ${mobWhere(o.mob)||''}의 ${MOBS[o.mob].name}`,prog:Math.min(1,h/o.n),pl:`${Math.min(h,o.n)}/${o.n}`,tag:h>=o.n?'완료':`${Math.min(h,o.n)}/${o.n}`,ok:h>=o.n,cnt:h<o.n,cancel:h>=o.n?null:'order',nav:h>=o.n?{map:'town',npc:'tavern'}:{map:mobMap(o.mob)||'town'}});}
   return out;}
 let qtrackKey='';
 function updateQTrack(){const el=$('qtrack');const L=questList(P);const key=JSON.stringify(L);if(key===qtrackKey)return;qtrackKey=key;el.hidden=!L.length;
@@ -3529,7 +3534,7 @@ let qbigT=0;
 /* 반복 의뢰 창(단축키 옆): 연이 심부름 · 주모 주문 */function updRQ(){const el=$('rq');if(!el)return;if(!P||!running){el.hidden=true;return;}el.hidden=false;const p=P;let h='';
   const bar=(c,n)=>`<div class="qb"><i style="width:${Math.round(Math.min(1,c/Math.max(1,n))*100)}%"></i></div>`;
   if(p.lv<JOB_LV){h=`<div class="r"><b>🔁 반복 의뢰</b><span>연이 심부름·주모 주문</span><small>${JOB_LV}레벨(직업)부터 받을 수 있어요</small></div>`;}
-  else{const e=p.errand;h+=e?`<div class="r" data-rq="e"><b>🧒 연이 심부름<em>${Math.min(e.count,e.n)}/${e.n}</em></b><span>${MOBS[e.mob].name} · ${MOB_WHERE[e.mob]||''}</span>${bar(e.count,e.n)}</div>`:`<div class="r" data-rq="e"><b>🧒 연이 심부름</b><span>맡은 심부름 없음</span><small>눌러서 셋 중 고르기</small></div>`;
+  else{const e=p.errand;h+=e?`<div class="r" data-rq="e"><b>🧒 연이 심부름<em>${Math.min(e.count,e.n)}/${e.n}</em></b><span>${MOBS[e.mob].name} · ${mobWhere(e.mob)||''}</span>${bar(e.count,e.n)}</div>`:`<div class="r" data-rq="e"><b>🧒 연이 심부름</b><span>맡은 심부름 없음</span><small>눌러서 셋 중 고르기</small></div>`;
     const o=p.order;if(o){const have=Math.min(p.items[o.item]||0,o.n);h+=`<div class="r" data-rq="t"><b>🍶 주모 주문<em>${have}/${o.n}</em></b><span>${o.item} · ${MOBS[o.mob]?MOBS[o.mob].name:''}</span>${bar(have,o.n)}</div>`;}else h+=`<div class="r" data-rq="t"><b>🍶 주모 주문</b><span>맡은 주문 없음</span><small>눌러서 셋 중 고르기</small></div>`;}
   if(el.__h!==h){el.innerHTML=h;el.__h=h;}}
 /* 아래창 왼쪽: 지금 진행 중인 이야기 (튜토리얼이 끝나면 그 자리에 보임) */function updStoryBox(){const el=$('storyBox');if(!el)return;if(!P||!running){el.hidden=true;return;}const p=P,idx=Math.min(p.quest?p.quest.idx:0,QUESTS.length-1);const c=qChapter(idx);let t,x;
@@ -3548,8 +3553,8 @@ function showQuestDetail(){dlgKind='qdetail';const p=P,q=p.quest,Q=QUESTS[q.idx]
   if(!Q){dlg(`<h2>촌장 의뢰</h2><p>모든 의뢰를 마쳤습니다.</p>${CLOSE}`);return;}
   const nm=MOBS[Q.mob].name;const c=qChapter(q.idx);const goal=Q.item?`${Q.item} ${Q.n}개 모으기 (${nm}에게서 나옴)`:Q.boss?`${nm} 쓰러뜨리기`:`${nm} ${Q.n}마리 처치`;
   const st=q.active?(q.count>=Q.n?'완료 — 촌장에게 보상을 받으세요':`진행 중 ${Math.min(q.count,Q.n)}/${Q.n}`):'아직 맡지 않음 — 촌장에게 가서 맡으세요';
-  dlg(`<h2>📜 촌장 의뢰 ${q.idx+1}/${QUESTS.length}</h2>${c&&c.st?`<p class="sub" style="color:#8a5a2a"><b>${c.st.t}</b></p>`:''}${qStory(Q)}<p>"${Q.text}"</p>
-   <div class="shoprow" style="display:block"><p style="margin:2px 0"><b>할 일</b>: ${goal}</p><p style="margin:2px 0"><b>사냥터</b>: ${Q.where} · ${lvTxt(questLv(Q))}</p><p style="margin:2px 0"><b>상태</b>: ${st}</p><p style="margin:2px 0"><b>보상</b>: 경험치 ${(p.lv<JOB_LV?Q.exp*3:Q.exp).toLocaleString()}${p.lv<JOB_LV?' (초보 3배)':''}, 엽전 ${Q.gold.toLocaleString()}냥 + ${questItemTxt(q.idx)}</p></div>
+  dlg(`<h2>📜 촌장 의뢰 ${q.idx+1}/${QUESTS.length}</h2>${c&&c.st?`<p class="sub" style="color:#8a5a2a"><b>${c.st.t}</b></p>`:''}${qStory(Q)}<p>"${qText(Q)}"</p>
+   <div class="shoprow" style="display:block"><p style="margin:2px 0"><b>할 일</b>: ${goal}</p><p style="margin:2px 0"><b>사냥터</b>: ${qWhere(Q)} · ${lvTxt(questLv(Q))}</p><p style="margin:2px 0"><b>상태</b>: ${st}</p><p style="margin:2px 0"><b>보상</b>: 경험치 ${(p.lv<JOB_LV?Q.exp*3:Q.exp).toLocaleString()}${p.lv<JOB_LV?' (초보 3배)':''}, 엽전 ${Q.gold.toLocaleString()}냥 + ${questItemTxt(q.idx)}</p></div>
    <div class="btns"><button class="b" data-qdnav="1">길 안내</button><button class="b alt" data-qlist="1">퀘스트 목록</button><button class="b alt" data-close>닫기</button></div>`);}
 function showQuests(){dlgKind='quest';const p=P;const L=questList(p);const q=p.quest;
   const rows=L.length?L.map((x,i)=>`<div class="qrow ${x.prog>=1?'qdone':''}" style="padding:6px 6px"><div style="flex:1"><b>${x.t}${x.lv?` <span style="color:#b03a20;font-size:12px">${lvTxt(x.lv)}</span>`:''}</b><small>${esc(x.d)}</small>${x.prog!=null?`<div class="qbar"><i style="width:${Math.round(x.prog*100)}%"></i><span>${x.pl} · ${Math.round(x.prog*100)}%</span></div>`:''}</div><span style="text-align:right"><span class="tag" style="color:${x.ok?'#2f6b4f':'#b03a20'}">${x.tag}</span>${x.t==='촌장 의뢰'?`<br><button class="b sm" data-qdetail="1">📖 내용 보기</button>`:''}${x.nav?`<br><button class="b sm" data-nav="${i}">길 안내 ➜</button>`:''}${x.letter?`<br><button class="b sm" data-eletter="1">🕊 전서구로 고르기</button>`:''}${x.tletter?`<br><button class="b sm" data-tletter="1">🕊 전서구로 고르기</button>`:''}${x.cletter?`<br><button class="b sm" data-cletter="1">🕊 전서구로 맡기</button>`:''}${x.sqletter?`<br><button class="b sm" data-sqletter="${x.sqletter}">🕊 전서구로 맡기</button>`:''}${x.cancel?`<br><button class="b sm alt" data-qcancel="${x.cancel}">취소하고 다른 것 고르기</button>`:''}</span></div>`).join(''):'<p class="sub">받은 퀘스트가 없습니다. 마을의 촌장과 주모에게 말을 걸어 보세요.</p>';
