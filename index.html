@@ -1721,7 +1721,7 @@ function autoPickup(){pickupAt(P.x,P.y);}
 function gatherNear(){if(!P||P.dead||uiOpen())return;let any=false;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(pickupAt(P.x+dx,P.y+dy))any=true;}
 function expireDrops(){const m=MAP;if(m.drops.length&&NOW-m.drops[0].t0>120000)m.drops=m.drops.filter(d=>NOW-d.t0<=120000);}
 // 낮은 레벨 몬스터일수록 일반 전리품이 거의 매번 나옴. 희귀품·승급 재료 확률은 낮게 유지.
-function lootAt(type,x,y){LOOTBUF={gold:0,items:[]};try{lootAt0(type,x,y);}finally{const L=LOOTBUF;LOOTBUF=null;
+function lootAt(type,x,y){if(MAP&&MAP.tower)return;/* 천상탑 몬스터는 잡템·엽전 없이 경험치를 더 줌 */LOOTBUF={gold:0,items:[]};try{lootAt0(type,x,y);}finally{const L=LOOTBUF;LOOTBUF=null;
   if(L.items.length){const rare=L.items.some(([k])=>ITEMS[k].rare||ITEMS[k].type==='gem'||ITEMS[k].type==='ore');log(`획득: ${L.items.map(([k,n])=>ITEMS[k].name+(n>1?' ×'+n:'')).join(', ')}${L.gold?` · 엽전 ${L.gold.toLocaleString()}냥`:''}`,rare?'c-ore':'c-item');}}}
 const LUCK_DROP=.02,LUCK_BOSS=.3,LUCK_PER=2;/* 복주머니: 중간보스 2% (30분마다 나오니 아주 드묾) */
 function luckBag(p,n){p.stats.luk=(p.stats.luk||0)+LUCK_PER*n;p.lukItem=(p.lukItem||0)+LUCK_PER*n;recalc(p);sfx('rare');fx('lvup',p.x,p.y,{});floatText(p.x,p.y-1,'운 +'+LUCK_PER*n+'!','#ffd76a',18);log(`🍀 복주머니를 얻었습니다! 운이 ${LUCK_PER*n} 올랐습니다. (지금 운 ${p.stats.luk})`,'c-ore');}
@@ -1793,7 +1793,7 @@ function hitPhys(p,m,mult,o){o=o||{};if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCT
   sparks(m.x,m.y,crit?'#ffe46a':'#fff4d8',crit?12:6,crit);if(crit)shake(4,130);return skSpecial(p,m,damageMob(p,m,d,crit?'#ffe04a':'#ffffff',crit));}
 function hitMag(p,m,mult,color,extra,o){breakStealth(p);if(SKCTX&&!SKCTX.fin)mult*=SKCTX.pw;if(SKCTX)mult*=trMul(p,m);if(SKCTX)mult*=buffMul(p,'skMul');/* 기술 위력 버프 */const df=distFx(p,m);if(!(o&&o.area)&&Math.random()>df.hit)return missMob(p,m);const sk=!!SKCTX;const d=Math.max(1,Math.round(((sk?skBaseMag(p):p.baseMag*buffMul(p,'atkMul'))*(sk?SK_DMG:1)+(extra||0))*mult*df.mul*rand(.92,1.08)-m.def*.3));sfx('magic');return skSpecial(p,m,damageMob(p,m,d,color||'#cfe0ff',false));}
 // 나보다 레벨이 높은 몬스터: 6레벨부터 주는 피해가 줄고, 10레벨 이상 높으면 피해 25%만 들어가고 몬스터가 더 아프게 때림 (광렙 방지)
-const upGap=(p,m)=>(m.lv||1)-(p.lv||1);const upDmgMul=g=>g>=10?.25:g>5?1-.1*(g-5):1;
+const upGap=(p,m)=>(p.lv||1)>=MAXLV?0:(m.lv||1)-(p.lv||1);/* 99레벨은 레벨 차이 불이익 없음 */const upDmgMul=g=>g>=10?.25:g>5?1-.1*(g-5):1;
 /* 직업 밸런스(자동 사냥 시험으로 맞춤): 주는 피해 배수 *//* 초반 주술사·도사 보정: 낮은 레벨일수록 피해가 커지고 40레벨에서 없어짐 */let CASTER_EARLY=.9;const casterEarly=p=>(p.cls==='mage'||p.cls==='priest')?1+CASTER_EARLY*Math.max(0,Math.min(1,(40-p.lv)/25)):1;
 const CLS_DMG={warrior:1.3,rogue:.88,mage:.82,priest:1.12};
 function damageMob(p,m,d,color,crit){if(m.dead||!MAP.mobs.includes(m))return 0;if(p===P&&!p.commoner)d=Math.max(1,Math.round(d*(CLS_DMG[p.cls]||1)*casterEarly(p)));if(p===P&&earlyT(p)>0)d=Math.max(1,Math.round(d*(1+.5*earlyT(p))));/* 초보 보호: 주는 피해 최대 1.5배 */
@@ -1818,7 +1818,7 @@ function mobDie(m){if(MAP&&MAP.special&&!m.summoned)later(600,specialCheck);m.de
 function grantKill(type,x,y){const p=P;if(!p||p.dead)return;tutEvent('kill');const d=MOBS[type],s=mobStats(d,(MAP&&MAP.depth)||1);
   if(d.boss&&false){const G=GROUNDS.find(g=>g.boss===type);p.bq=p.bq||{};if(G&&(p.bq[G.id]===1||!p.bq[G.id])){p.bq[G.id]=3;sfx('grade');fx('lvup',p.x,p.y,{});log(`보스 토벌 완료! ${d.name}을(를) 쓰러뜨려 장신구 보상을 받았습니다.`,'c-ore');equipAcc(p,ACC_REWARD[G.id]);if(p.nav&&p.nav.npc==='chief')p.nav=null;save();}}
   /* 레벨 차이: 위아래 5레벨까지는 그대로, 그보다 벌어지면 1레벨마다 −15% (최소 10%), 20레벨 넘게 낮은 몬스터는 거의 없음. 보스는 예외: 차이와 상관없이 다 받고 2배 */
-  const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const top=p.lv>=MAXLV;/* 99레벨: 어떤 몬스터든 경험치 100% */const mul=d.boss||top?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=4;bossTag=' (보스 경험치 4배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';if(top){const sp=MAP&&MAP.special;ex*=sp?5:2;bossTag+=sp?' (만렙 수련장 5배)':' (만렙 2배)';}
+  const diff=p.lv-s.lv,far=!d.boss&&diff>=GAP_IGNORE,gap=Math.abs(diff);const top=p.lv>=MAXLV;/* 99레벨: 어떤 몬스터든 경험치 100% */const mul=d.boss||top?1:far?.02:gap>5?Math.max(.1,1-(gap-5)*.15):1;let ex=Math.max(1,Math.round(s.exp*mul));const capped=!d.boss&&mul<1&&!far;let bossTag='';if(d.boss){ex*=4;bossTag=' (보스 경험치 4배 · 레벨 차이 없음)';}else if(d.mid&&!far)bossTag=' (중간보스)';if(top){const sp=MAP&&MAP.special,tw=MAP&&MAP.tower;ex*=tw?10:sp?5:2;bossTag+=tw?' (천상탑 10배 · 전리품 대신 경험치)':sp?' (만렙 수련장 5배)':' (만렙 2배)';}
   log(`${d.name}을(를) 쓰러뜨렸습니다. 경험치 +${p.lv<JOB_LV?Math.round(ex*3)+' (초보 3배)':ex}${capped?` (레벨 차이 ${gap}: 경험치 ${Math.round(mul*100)}%)`:''}${bossTag}${far?(top?` (만렙: 경험치·전리품 100%)`:` (레벨 차이 ${diff}: 경험치 거의 없음, 전리품 없음)`):''}`,'c-exp');
   if(!far||top){if(d.boss)log(`${d.name}이(가) 귀한 전리품을 떨궜습니다!`,'c-ore');lootAt(type,x,y);}
   checkOrder(p);sqKill(p,type);dailyProg(p,'kill',type);
@@ -1841,7 +1841,7 @@ function mobHitMe(raw,m){const p=P;if(!p||p.dead)return;if(uiOpen()||NOW<(p.uiGr
   let d=Math.max(1,Math.round((raw*buffMul(p,'dmgTaken')-pDef(p)*.6)*(1-(p.awkDmgRed||0))*(p.cls==='priest'?.88:1)*(priestAura()?.9:1)*(1-.5*earlyT(p))));/* 초보 보호: 받는 피해 최대 절반 · 도사: 받는 피해 12% 감소 · 동행 중 도사 곁이면 10% 더 감소 */
   const sb=p.buffs.find(b=>b.shield>0&&b.until>NOW);if(sb){const ab=Math.min(sb.shield,d);sb.shield-=ab;d-=ab;if(ab)floatText(p.x,p.y,'흡수 '+ab,'#ffe9a0',12);if(sb.shield<=0)sb.until=0;}
   // 나보다 7레벨 이상 높은 던전: 맞을 때마다 즉사 확률 (7레벨 3%, 1레벨마다 +1%, 최대 15%)
-  const dgap=MAP&&!MAP.safe?mapMinLv(MAP.id)-p.lv:0;if(d>0&&dgap>=7&&Math.random()<Math.min(.15,.03+.01*(dgap-7))){d=Math.ceil(p.hp);floatText(p.x,p.y-1,'즉사!','#ff3a3a',18);shake(8,300);log(`${m?m.d.name+'의 ':''}치명적인 일격! 이 던전은 나보다 ${dgap}레벨 높아 한 방에 쓰러질 수 있습니다.`,'c-warn');}
+  const dgap=MAP&&!MAP.safe&&p.lv<MAXLV?mapMinLv(MAP.id)-p.lv:0;if(d>0&&dgap>=7&&Math.random()<Math.min(.15,.03+.01*(dgap-7))){d=Math.ceil(p.hp);floatText(p.x,p.y-1,'즉사!','#ff3a3a',18);shake(8,300);log(`${m?m.d.name+'의 ':''}치명적인 일격! 이 던전은 나보다 ${dgap}레벨 높아 한 방에 쓰러질 수 있습니다.`,'c-warn');}
   if(m&&m.d.boss)d=Math.min(d,Math.round(p.maxHp*(m._cap||.6)));/* 보스 한 방은 최대 체력의 60%까지 (한 방에 죽지 않게) */
   if(d<=0)return;p.hp-=d;p.lastCombat=NOW;p.hitT=NOW;if(m)p.kb={dx:Math.sign(p.x-m.x),dy:Math.sign(p.y-m.y),t0:NOW,amp:3};floatText(p.x,p.y,String(d),'#ff6b5b');sfx('hurt');sparks(p.x,p.y,'#ff8070',4);
   if(p.recallAt){p.recallAt=0;log('공격받아 귀환이 끊겼습니다.','c-warn');}
@@ -2298,7 +2298,7 @@ function dailyProg(p,t,mob){if(!p||p.lv<MAXLV)return;const D=dailyGet(p);D.q.for
   if(!D.all&&D.got.every(Boolean)){D.all=1;luckBag(p,1);log('📜 오늘의 만렙 일일 의뢰를 모두 마쳤습니다! 복주머니 (운 +2)','c-ore');}}
 function endHtml(p){const D=dailyGet(p),b=p.towerBest||0,cont=Math.max(1,Math.floor(b/10)*10+1);
   return`<h3>만렙 수련장</h3><p class="sub">99레벨이면 몇 층이든 들어갈 수 있습니다. 쓰러지면 마을에서 깨어나고, 천상탑에서는 경험치를 잃지 않습니다.</p>
-  <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>층마다 경험치 50만×층(10층마다 3배).<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><button class="b" data-end="t1">1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}">${cont}층부터</button>`:''}</span></div>
+  <div class="shoprow"><div style="flex:1"><b>🗼 천상탑 (무한 탑)</b><small>층마다 몬스터가 1레벨씩 강해지고(1층 Lv96), 다 잡으면 위층 계단이 열립니다. 10층마다 수문장. 5층마다 화정석, 10층마다 천룡린·성품 옥.<br>몬스터는 잡템 대신 경험치 10배, 층마다 경험치 50만×층(10층마다 3배).<br>최고 기록 <b>${b}층</b></small></div><span class="btns"><button class="b" data-end="t1">1층부터</button>${cont>1?`<button class="b alt" data-end="t${cont}">${cont}층부터</button>`:''}</span></div>
   ${RAIDS.map((R,i)=>`<div class="shoprow"><div style="flex:1"><b>⚔ 레이드 · ${R.name} (Lv${R.L})</b><small>${R.desc}. 권장 전투력 <b>${R.pow.toLocaleString()}</b> (내 전투력 ${cpow(p).toLocaleString()} → 봉인 실패 즉사 확률 ${Math.round(Math.max(.05,Math.min(.9,.5-(cpow(p)/R.pow-1)*1.2))*100)}%) · 7분 제한 · 하루 ${RAID_DAY}번 · 보상: 경험치 ${[3000,5000,8000][i]}만·천룡린 ${3+i}·화정석 ${5+i}·성품 옥 ${3+i}·복주머니·엽전 ${(200000*(i+1)).toLocaleString()}냥</small></div><button class="b" data-end="r${i}" ${raidLeft(p,i)<1?'disabled':''}>도전 (오늘 ${raidLeft(p,i)}번)</button></div>`).join('')}
   <div class="shoprow"><div style="flex:1"><b>📜 오늘의 만렙 일일 의뢰</b><small>${D.q.map((q,i)=>`${D.got[i]?'✔':'·'} ${dailyTxt(q)} (${Math.min(q.c,q.n)}/${q.n})`).join('<br>')}<br>하나마다 수련 경험치 ${DAILY_EXP.toLocaleString()}·엽전 10만·옥 2개, 셋 다 하면 복주머니. 날마다 바뀝니다.</small></div></div>`;}
 // 만렙 수련: 99레벨부터 모은 경험치로 스탯·스킬 포인트를 산다
@@ -2455,7 +2455,7 @@ function rpos(e){if(!e.mv)return[e.x,e.y];const k=clamp((NOW-e.mv.t0)/e.mv.dur,0
 const held=[];let attackHeld=false;
 function updatePlayer(){const p=P;if(p.dead)return;
   if(p.target&&(p.target.dead||!MAP.mobs.includes(p.target))){p.target=null;p.targetLocked=false;}if(!p.targetLocked&&!CLASSES[p.cls].phys)p.target=mobsNear(p.x,p.y,7).filter(m=>inCone(p,m)).sort(byDist(p))[0]||null;
-  if(p.mv&&NOW-p.mv.t0>=p.mv.dur){p.mv=null;autoPickup();const po=MAP.portals.find(o=>p.x>=o.x&&p.x<o.x+o.w&&p.y>=o.y&&p.y<o.y+o.h);if(po&&NOW>=(p.portalLock||0)){const need=mapMinLv(po.to);if(need&&p.lv<need-GATE_GAP){const[dx,dy]=DIRS[p.facing];if(freeTile(MAP,p.x-dx,p.y-dy)){p.x-=dx;p.y-=dy;}held.length=0;p.portalLock=NOW+800;floatText(p.x,p.y-1,'입장 불가','#ff8a6a',14);sfx('evade');log(`${MAPS[po.to].name}은(는) 너무 위험합니다. 레벨 ${need-GATE_GAP} 이상만 들어갈 수 있습니다 (권장 Lv${need}).`,'c-warn');return;}if(po.tower){held.length=0;p.portalLock=NOW+800;towerGo((MAP.tower||0)+1);return;}held.length=0;NAV_HOLD=true;enterMap(po.to,po.tx,po.ty);p.portalLock=NOW+800;faceInward(p);return;}}
+  if(p.mv&&NOW-p.mv.t0>=p.mv.dur){p.mv=null;autoPickup();const po=MAP.portals.find(o=>p.x>=o.x&&p.x<o.x+o.w&&p.y>=o.y&&p.y<o.y+o.h);if(po&&NOW>=(p.portalLock||0)){const need=mapMinLv(po.to);if(need&&p.lv<MAXLV&&p.lv<need-GATE_GAP){const[dx,dy]=DIRS[p.facing];if(freeTile(MAP,p.x-dx,p.y-dy)){p.x-=dx;p.y-=dy;}held.length=0;p.portalLock=NOW+800;floatText(p.x,p.y-1,'입장 불가','#ff8a6a',14);sfx('evade');log(`${MAPS[po.to].name}은(는) 너무 위험합니다. 레벨 ${need-GATE_GAP} 이상만 들어갈 수 있습니다 (권장 Lv${need}).`,'c-warn');return;}if(po.tower){held.length=0;p.portalLock=NOW+800;towerGo((MAP.tower||0)+1);return;}held.length=0;NAV_HOLD=true;enterMap(po.to,po.tx,po.ty);p.portalLock=NOW+800;faceInward(p);return;}}
   if(!p.mv&&(held.length||TAP_DIR)&&!uiOpen()&&!buffSum(p,'root')){const dir=held.length?held[held.length-1]:TAP_DIR;TAP_DIR=null;if(tryMove(p,dir,moveDur(p)))cancelRecall();}
   if(attackHeld)basicAttack();
   if(p.recallAt&&NOW>=p.recallAt){p.recallAt=0;p.recallCd=NOW+RECALL_CD;enterMap('town',...TOWN_SPAWN,true);log('마을로 돌아왔습니다.','c-sys');fx('recall',p.x,p.y,{});}
@@ -2520,7 +2520,7 @@ const BIG_NAME={seq:'봉인 진법',brk:'기 모으기',safe:'멸살의 일격'}
 const mkTiles=f=>{const tl=[];const add=(x,y)=>{if(x>=0&&y>=0&&x<MAP.w&&y<MAP.h&&!SOLID.has(gt(MAP,x,y)))tl.push([x,y]);};f(add);return tl;};
 /* 큰 기술 실패 즉사는 확률로: 일반 보스는 레벨 차이, 레이드는 전투력 차이로 정함 (5%~90%) */
 function killChance(m,p){if(MAP&&MAP.raid){const R=RAIDS[MAP.raid-1],r=cpow(p)/Math.max(1,R.pow);return{c:Math.max(.05,Math.min(.9,.5-(r-1)*1.2)),why:`전투력 ${cpow(p).toLocaleString()} / 권장 ${R.pow.toLocaleString()}`};}
-  const gap=(m.lv||1)-p.lv;return{c:Math.max(.05,Math.min(.9,.5+gap*.05)),why:gap>0?`보스가 ${gap}레벨 높음`:gap<0?`내가 ${-gap}레벨 높음`:'같은 레벨'};}
+  const gap=p.lv>=MAXLV?Math.min(0,(m.lv||1)-p.lv):(m.lv||1)-p.lv;return{c:Math.max(.05,Math.min(.9,.5+gap*.05)),why:gap>0?`보스가 ${gap}레벨 높음`:gap<0?`내가 ${-gap}레벨 높음`:'같은 레벨'};}
 function bigHit(m,frac,what){const p=P;if(!p||p.dead)return;if(frac>=1){const K=killChance(m,p);if(Math.random()>=K.c){const d=Math.min(Math.ceil(p.hp)-1,Math.round(p.maxHp*.6));p.hp-=Math.max(0,d);p.lastCombat=NOW;p.hitT=NOW;floatText(p.x,p.y-1,'버텼다!','#ffd23a',20);floatText(p.x,p.y,String(Math.max(0,d)),'#ff3a3a',20);shake(12,600);sfx('hurt');fx('burst',p.x,p.y,{r:2,color:'#ff2a2a',fill:1});log(`${m.d.name}의 ${what}! 즉사 확률 ${Math.round(K.c*100)}%(${K.why})를 버텨 냈습니다. 체력이 크게 깎였습니다.`,'c-warn');return;}
     log(`즉사 확률 ${Math.round(K.c*100)}% (${K.why})`,'c-warn');floatText(p.x,p.y-1,'즉사!','#ff3a3a',22);shake(14,700);fx('burst',p.x,p.y,{r:2,color:'#ff2a2a',fill:1});log(`${m.d.name}의 ${what}! 한 방에 쓰러졌습니다.`,'c-warn');p.hp=0;die(p);return;}
   const d=Math.round(p.maxHp*frac);p.hp-=d;p.lastCombat=NOW;p.hitT=NOW;floatText(p.x,p.y,String(d),'#ff3a3a',22);shake(12,600);sfx('hurt');fx('burst',p.x,p.y,{r:2,color:'#ff2a2a',fill:1});log(`${m.d.name}의 ${what}! 체력 ${Math.round(frac*100)}%를 잃었습니다.`,'c-warn');if(p.hp<=0)die(p);}
@@ -2640,7 +2640,7 @@ const GATE_GAP=10;function mapMinLv(id){const m=MAPS[id];if(!m)return 0;if(m.spe
 // 나보다 5레벨 이상 낮은 몬스터는 먼저 덤비지 않음. 내가 때리면 반격함 (20레벨 이상 차이는 아예 안 싸움)
 const GAP_PEACE=5;
 // 나보다 5레벨 이상 높은 몬스터는 은신 같은 숨는 기술을 꿰뚫어 보고 계속 공격함
-const GAP_SEE=5;const seesHidden=(m,c)=>m.lv-(c.lv||1)>=GAP_SEE;const skipCand=(m,c)=>{if(m.d.mid)return false;/* 중간보스는 레벨 차이와 상관없이 덤빔 */const g=(c.lv||1)-m.lv;return g>=GAP_IGNORE||(!m.d.boss&&g>=GAP_PEACE&&!m.aggro);};
+const GAP_SEE=5;const seesHidden=(m,c)=>(c.lv||1)<MAXLV&&m.lv-(c.lv||1)>=GAP_SEE;const skipCand=(m,c)=>{if(m.d.mid)return false;/* 중간보스는 레벨 차이와 상관없이 덤빔 */const g=(c.lv||1)-m.lv;return g>=GAP_IGNORE||(!m.d.boss&&g>=GAP_PEACE&&!m.aggro);};
 // 몬스터가 노릴 수 있는 사람들: 나 + 같은 사냥터의 다른 플레이어
 let CANDS=[];
 function buildCands(){CANDS=[];if(!P.dead)CANDS.push({x:P.x,y:P.y,me:1,st:hasBuff(P,'stealth'),lv:P.lv});if(NET.room)for(const r of NET.remote.values())if(r.mp===MAP.id&&!r.dd)CANDS.push({x:r.x,y:r.y,peer:r.peer,st:!!r.st,lv:r.lv||1});}
