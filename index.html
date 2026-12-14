@@ -1250,9 +1250,9 @@ const QUESTS=[];
 // 사냥터 몬스터 의뢰를 다 마치면 바로 이어서 그 사냥터 보스방 보스 의뢰 (보상: 장신구)
 const BOSS_AFTER={};GROUNDS.forEach(G=>{const last=Math.max(...G.spawns.map(sp=>QORDER.indexOf(sp.type)));(BOSS_AFTER[last]=BOSS_AFTER[last]||[]).push(G);});
 const QOLD=[];/* 예전(모으기 퀘스트 없던 때) 의뢰 순서: 저장된 번호를 새 번호로 옮길 때 씀 */
-QORDER.forEach((k,qi)=>{const d=MOBS[k],s=mobStats(d),n=d.lv<3?20:24;/* 처치 수 2배 */const where=MOB_WHERE[k];
-  QUESTS.push({key:'k:'+k,mob:k,n,gold:Math.round(s.gold*n*2),where,text:`${d.q} ${where}에서 ${d.name} ${n}마리를 처치해 주게.`});QOLD.push('k:'+k);
-  /* 모으기 의뢰: 그 몬스터의 전리품을 모아 오기 */if(d.c&&ITEMS[d.c]){const cn=Math.max(8,Math.round(n*.5));QUESTS.push({key:'c:'+k,mob:k,item:d.c,n:cn,gold:Math.round(s.gold*n*1.5),where,text:`이번엔 ${where}의 ${d.name}에게서 나오는 <b>${d.c}</b> ${cn}개를 모아 와 주게. 마을 살림에 꼭 필요하다네.`});}
+QORDER.forEach((k,qi)=>{const d=MOBS[k],s=mobStats(d),n=d.lv<3?8:10,gn=d.lv<3?20:24;/* 처치 10마리(보상 엽전은 예전 24마리 몫 그대로) */const where=MOB_WHERE[k];
+  QUESTS.push({key:'k:'+k,mob:k,n,gold:Math.round(s.gold*gn*2),where,text:`${d.q} ${where}에서 ${d.name} ${n}마리를 처치해 주게.`});QOLD.push('k:'+k);
+  /* 모으기 의뢰: 그 몬스터의 전리품을 모아 오기 */if(d.c&&ITEMS[d.c]){const cn=5;QUESTS.push({key:'c:'+k,mob:k,item:d.c,n:cn,gold:Math.round(s.gold*gn*1.5),where,text:`이번엔 ${where}의 ${d.name}에게서 나오는 <b>${d.c}</b> ${cn}개를 모아 와 주게. 마을 살림에 꼭 필요하다네.`});}
   (BOSS_AFTER[qi]||[]).forEach(G=>{QOLD.push('b:'+G.id);const b=MOBS[G.boss],bs=mobStats(b,CAVES);QUESTS.push({key:'b:'+G.id,mob:G.boss,n:1,boss:G.id,gold:Math.round(bs.gold*4),where:`${G.name} 5굴 돌문 너머 보스방`,text:`${G.name} 일대가 잠잠해졌으니 이제 우두머리 차례일세. ${G.name} 5굴 돌문 너머 보스방의 <b>${b.name}</b>을(를) 쓰러뜨려 주게.`});});});
 /* 초보 구간: 5레벨(직업 고르기) 전에는 촌장 처치 의뢰 마릿수 절반 */
 QUESTS.forEach(Q=>{if(Q.boss||Q.item)return;const n0=Q.n,t0=Q.text;
@@ -2034,7 +2034,7 @@ const SIDEQ3=[
  {g:'heaven',t:'새 얼굴들의 잔치',s:[['wood','c','cheonbyeong','마을에 새 식구가 늘었으니 잔치를 연다더군. 마당에 솟대를 세우려는데 천병의 갑편으로 감싸면 천 년은 가겠지.'],['fisher','k','wguard','잔칫상에 하늘 물고기를 올리려는데 백호 수호수가 길을 막아.'],['teacher','c','cheonnyeo','잔칫날이 다 되었네. 천녀의 깃으로 축시를 쓰겠네.'],['guard','r','cheonnyeo','잔치가 무사히 끝났소. 천녀의 구슬을 박아 마을을 지켜 준 그대에게 공로패를 만들어 주겠소.']]}];
 SIDEQ.forEach(C=>{C.k=0;C.id=C.g;});SIDEQ2.forEach(C=>{C.k=1;C.id=C.g+'#2';});SIDEQ3.forEach(C=>{C.k=2;C.id=C.g+'#3';});
 const SQSETS=[SIDEQ,SIDEQ2,SIDEQ3],SQK=['sq','sq2','sq3'],SQSETN=['연계 의뢰','사람들의 사정','새 얼굴들의 부탁'];
-const SQ_N={k:20,c:10,r:5},SQ_W=[.2,.25,.25,.3],SQ_MUL=1.2;
+const SQ_N={k:8,c:4,r:2},SQ_GN={k:20,c:10,r:5}/* 보상 엽전 계산용 */,SQ_W=[.2,.25,.25,.3],SQ_MUL=1.2;
 const sqChain=id=>SIDEQ.find(C=>C.id===id)||SIDEQ2.find(C=>C.id===id)||SIDEQ3.find(C=>C.id===id);
 const sqG=C=>GROUNDS.find(G=>G.id===C.g);
 function sqULv(C){return Math.max(JOB_LV,qoLv(sqG(C).spawns[0].type)-3);}
@@ -2053,7 +2053,7 @@ const skipBtn=p=>chiefBehind(p)?`<button class="b alt" data-quest="skip">지난 
 function chiefSkip(p){let n=0;while(chiefBehind(p)&&n<QUESTS.length){const i=p.quest.idx,Q=QUESTS[i];if(Q.item)p.items[Q.item]=(p.items[Q.item]||0)+Q.n;p.quest.count=Q.n;p.quest.active=true;if(!questReward(p)||p.quest.idx===i)break;n++;}
   if(n)log(`📜 레벨에 비해 지난 촌장 의뢰 ${n}개를 한꺼번에 마쳤습니다. 이제 지금 레벨에 맞는 의뢰부터 이어집니다.`,'c-ore');save();return n;}
 /* 앞줄이 다음 사냥터로 넘어가면 남은 옛 부탁을 정리: 연계 의뢰는 남은 보상의 절반을 받고 마침, 반복 의뢰는 지금 사냥터 몬스터로 바꿈 */
-function questForward(p){if(p.commoner||p.lv<JOB_LV)return;const g=frontG(p),F=QORDER[frontQi(p)],old=k=>{const i=QORDER.indexOf(k);return i>=0&&i<g;};
+function questForward(p){/* 예전에 맡은 많은 수도 줄여 줌 */if(p.errand&&p.errand.n>12)p.errand.n=12;if(p.order&&p.order.n>6)p.order.n=6;if(p.commoner||p.lv<JOB_LV)return;const g=frontG(p),F=QORDER[frontQi(p)],old=k=>{const i=QORDER.indexOf(k);return i>=0&&i<g;};
   for(const k of [0,1,2]){const q=p[SQK[k]],C=q&&sqChain(q.g);if(!C||qoG(sqG(C))>=g)continue;p[SQK[k]]=null;if(!q.a&&!q.s)continue;p.sqDone=[...(p.sqDone||[]),C.id];
     let ex=0,gd=0;if(q.s>0||q.c>0)for(let i=q.s;i<C.s.length;i++){const S=sqStep(C,i);ex+=S.exp/2;gd+=S.gold/2;}ex=Math.round(ex);gd=Math.round(gd);
     log(`${SQSETN[k]} 「${C.t}」: 남은 일은 마을 사람들이 마무리했습니다.${ex?` 경험치 +${ex.toLocaleString()}, 엽전 +${gd.toLocaleString()}냥`:''}`,'c-npc');if(ex){p.gold+=gd;gainExp(p,ex);}}
@@ -2061,7 +2061,7 @@ function questForward(p){if(p.commoner||p.lv<JOB_LV)return;const g=frontG(p),F=Q
   if(p.order&&old(p.order.mob)&&(p.items[p.order.item]||0)<p.order.n){p.order.mob=F;p.order.item=MOBS[F].c;log(`주모가 주문을 지금 사냥터로 바꿨습니다: ${p.order.item} ${p.order.n}개`,'c-npc');}}
 let SQ_EXP=null;function sqExpOf(C){if(!SQ_EXP){SQ_EXP={};GROUNDS.forEach(G=>{const sum=QUESTS.filter(Q=>Q.boss?Q.boss===G.id:G.spawns.some(sp=>sp.type===Q.mob)).reduce((a,Q)=>a+(Q.exp||0),0);SQ_EXP[G.id]=Math.max(200,Math.round(sum*SQ_MUL));});}return SQ_EXP[C.g];}
 function sqStep(C,i){const[npc,kind,mob,text]=C.s[i];const d=MOBS[mob],st=mobStats(d);const item=kind==='k'?null:kind==='c'?d.c:d.r;const n=SQ_N[kind];
-  return{npc,kind,mob,text,item,n,lv:st.lv,exp:Math.round(sqExpOf(C)*SQ_W[i]),gold:Math.round(st.gold*n*(kind==='r'?6:kind==='c'?2.5:2))};}
+  return{npc,kind,mob,text,item,n,lv:st.lv,exp:Math.round(sqExpOf(C)*SQ_W[i]),gold:Math.round(st.gold*SQ_GN[kind]*(kind==='r'?6:kind==='c'?2.5:2))};}
 /* 갈래마다 하나씩: 촌장 의뢰와 같은 사냥터의 이야기만. 촌장 의뢰가 끝났거나 한참 뒤처졌으면 앞줄부터 차례로 */
 function sqOffer(p,k){if(p.commoner||p[SQK[k]])return null;const done=p.sqDone||[],g=frontG(p),free=!QUESTS[p.quest.idx]||chiefBehind(p);let best=null;for(const C of SQSETS[k]){const i=qoG(sqG(C));if(done.includes(C.id)||i<g||(!free&&i>g)||p.lv<sqULv(C))continue;if(!best||i<qoG(sqG(best)))best=C;}return best;}
 function sqCur(p,k){const q=p[SQK[k]];if(q){const C=sqChain(q.g);if(C&&C.k===k)return{C,k,i:q.s,S:sqStep(C,q.s),q};}const C=sqOffer(p,k);return C?{C,k,i:0,S:sqStep(C,0),q:null}:null;}
@@ -2179,16 +2179,16 @@ function traderHtml(){const p=P;const mats=Object.keys(p.items).filter(k=>p.item
   const accRows=(p.accs||[]).map((e,i)=>{const a=accOf(p.cls,e.id);if(!a)return'';const nm=ACC_SLOTS.find(x=>x[0]===a.slot)[1];return`<div class="shoprow"><canvas class="accic" width="64" height="64" data-spr="${a.spr}"></canvas><div style="flex:1"><b class="g${a.t+2}">${a.n}${e.plus?' +'+e.plus:''}</b><small>${nm} · ${accTxt(accOfE(p.cls,e))}${accGemN(e)?` · 옥 ${accGemN(e)}개`:''}</small></div>${accSellBtn(i)}</div>`;}).join('');
   return`<h2>잡화상 황서방</h2><p class="sub">"고기, 가죽, 뿔... 뭐든 값을 쳐 주지. 승급 재료는 아껴 두는 게 좋을 걸세."</p>${rows}${accRows?`<h3>보관 중인 장신구</h3>${accRows}<p class="sub">끼고 있는 장신구는 팔 수 없습니다. 바꿔 낀 뒤 보관함에 들어간 것을 파세요.</p>`:''}
    <div class="btns"><button class="b" data-sellall ${total?'':'disabled'}>전리품 모두 팔기 (+${total.toLocaleString()}냥)</button><button class="b alt" data-close>닫기</button></div>${goldLine()}`;}
-function makeOrder(p){const k=pick(frontMobs(p)),d=MOBS[k];const n=ri(10,18);const s=mobStats(d);
-  return{item:d.c,mob:k,n,gold:Math.round(ITEMS[d.c].sell*n*2.2),exp:Math.round(expNeed(p.lv)*.08)};}/* 주모 주문: 한 레벨의 8% */
+function makeOrder(p){const k=pick(frontMobs(p)),d=MOBS[k];const n=ri(4,6);const s=mobStats(d);
+  return{item:d.c,mob:k,n,gold:Math.round(ITEMS[d.c].sell*n*6),exp:Math.round(expNeed(p.lv)*.08)};}/* 주모 주문: 한 레벨의 8% */
 // 주모 주문은 골라 맡음 (서로 다른 전리품)
 function makeOrderOffers(p){const out=[],seen=new Set();for(let t=0;t<30&&out.length<3;t++){const o=makeOrder(p);if(seen.has(o.item))continue;seen.add(o.item);out.push(o);}return out.sort((a,b)=>QORDER.indexOf(a.mob)-QORDER.indexOf(b.mob));}
 const orderOffers=p=>{if(!Array.isArray(p.orderOffers)||!p.orderOffers.length||p.orderOffersLv!==offKey(p)){p.orderOffers=makeOrderOffers(p);p.orderOffersLv=offKey(p);}return p.orderOffers;};
 function orderChoiceHtml(p){return`<div class="echoice">${orderOffers(p).map((o,i)=>{const h=p.items[o.item]||0;return`<div class="eopt"><div><b>${o.item}</b> ${o.n}개 <small>${MOBS[o.mob].name} Lv${MOBS[o.mob].lv} · ${mobWhere(o.mob)||''}${h?` · 가진 것 ${h}개`:''}</small><br><small>경험치 ${o.exp.toLocaleString()} · 엽전 ${o.gold.toLocaleString()}냥</small></div><button class="b" data-order="take" data-oi="${i}">맡기</button></div>`;}).join('')}</div>`;}
 // ---- 촌장 손녀 연이: 반복 심부름 (사냥) ----
 const mobLvAt=k=>mobStats(MOBS[k],(MAPS[MOB_MAP[k]]||{}).depth||1).lv;
-function makeErrand(p,k){if(!k)k=pick(frontMobs(p));const d=MOBS[k];const n=ri(24,40);const s=mobStats(d);
-  return{mob:k,n,count:0,gold:Math.round(s.gold*n*1.6+40*p.lv),exp:Math.round(expNeed(p.lv)*.07),lv:mobLvAt(k)};}
+function makeErrand(p,k){if(!k)k=pick(frontMobs(p));const d=MOBS[k];const n=ri(8,12);const s=mobStats(d);
+  return{mob:k,n,count:0,gold:Math.round(s.gold*n*5+40*p.lv),exp:Math.round(expNeed(p.lv)*.07),lv:mobLvAt(k)};}
 // 연이 심부름 후보: 촌장 의뢰가 가리키는 몬스터부터 그다음 몬스터까지 최대 3가지 (이전 몬스터는 안 나옴)
 function makeErrandOffers(p){return frontMobs(p).map(k=>makeErrand(p,k));}
 const errandOffers=p=>{if(!Array.isArray(p.errandOffers)||!p.errandOffers.length||p.errandOffersLv!==offKey(p)){p.errandOffers=makeErrandOffers(p);p.errandOffersLv=offKey(p);}return p.errandOffers;};
@@ -2323,7 +2323,7 @@ function specialCheck(){const m=MAP;if(!m||!m.special||m.cleared||!P||P.dead)ret
 /* ---- 만렙 일일 의뢰: 날마다 바뀜. 셋 다 하면 복주머니 ---- */
 const DAILY_MOBS=['cheonbyeong','wguard','cheonnyeo','magwi','btiger','skgeneral'].filter(k=>MOBS[k]);
 function dailyGet(p){const day=dayKey();if(!p.daily||p.daily.day!==day){const r=mulberry(+day.replace(/-/g,''));const mob=DAILY_MOBS[Math.floor(r()*DAILY_MOBS.length)];
-    p.daily={day,q:[{t:'kill',mob,n:150,c:0},{t:'tower',n:5+Math.floor(r()*6),c:0},{t:'raid',n:1,c:0}],got:[0,0,0],all:0};}return p.daily;}
+    p.daily={day,q:[{t:'kill',mob,n:60,c:0},{t:'tower',n:5+Math.floor(r()*6),c:0},{t:'raid',n:1,c:0}],got:[0,0,0],all:0};}const k0=p.daily.q&&p.daily.q[0];if(k0&&k0.t==='kill'&&k0.n>60){k0.n=60;k0.c=Math.min(k0.c,59);}return p.daily;}
 const dailyTxt=q=>q.t==='kill'?`${mobWhere(q.mob)}의 ${MOBS[q.mob].name} ${q.n}마리 처치`:q.t==='tower'?`천상탑 ${q.n}개 층 돌파`:`레이드 보스 ${q.n}번 쓰러뜨리기`;
 const DAILY_EXP=20000000;
 function dailyProg(p,t,mob){if(!p||p.lv<MAXLV)return;const D=dailyGet(p);D.q.forEach((q,i)=>{if(D.got[i]||q.t!==t||(t==='kill'&&q.mob!==mob))return;q.c++;if(q.c>=q.n){D.got[i]=1;p.exp+=DAILY_EXP;p.gold+=100000;sfx('rare');
@@ -3455,7 +3455,7 @@ function readBackup(raw){
   const out={v:4,sex:raw.sex==='f'?'f':'m',midKill,stGr,towerBest,towerD,raidD,daily,acc,bq,tut:Number.isInteger(raw.tut)&&raw.tut>=0&&raw.tut<=TUT.length?raw.tut:TUT.length,tutN:Number.isInteger(raw.tutN)&&raw.tutN>=0&&raw.tutN<100?raw.tutN:0,name:raw.name.trim(),cls:raw.cls,map,lv,exp,gold,hp:num(raw.hp),mp:num(raw.mp),x,y,wep:(()=>{try{return gear(raw.wep||{g:0,plus:0},1);}catch(e){return{g:0,plus:0};}})(),arm:(()=>{try{return gear(raw.arm||{g:0,plus:0});}catch(e){return{g:0,plus:0};}})(),items,order,quest};
   const softGear=(w,isW)=>{try{return gear(w,isW);}catch(e){return null;}};out.accs=accs;if(Array.isArray(raw.weps))out.weps=raw.weps.slice(0,12).map(w=>softGear(w,1)).filter(Boolean);if(Array.isArray(raw.arms))out.arms=raw.arms.slice(0,12).map(w=>softGear(w)).filter(Boolean);if(whole(raw.aq,(1<<(TOPG+1))-1))out.aq=raw.aq;if(whole(raw.wq,(1<<(TOPG+1))-1))out.wq=raw.wq;
   const errOk=e=>e&&Object.hasOwn(MOBS,e.mob)&&whole(e.n)&&e.n>0&&whole(e.count)&&e.count<=e.n&&whole(e.gold)&&whole(e.exp)?{mob:e.mob,n:e.n,count:e.count,gold:e.gold,exp:e.exp,lv:whole(e.lv)?e.lv:1}:null;
-  if(raw.errand)out.errand=errOk(raw.errand);[0,1,2].forEach(k=>{const sq=raw[SQK[k]],C=sq&&typeof sq==='object'&&typeof sq.g==='string'&&SQSETS[k].find(c=>c.id===sq.g);if(C&&whole(sq.s,C.s.length-1)&&whole(sq.c,SQ_N.k)&&typeof sq.a==='boolean')out[SQK[k]]={g:sq.g,s:sq.s,c:raw.sqv===2||!k?sq.c:0,a:sq.a};});if(Array.isArray(raw.sqDone))out.sqDone=[...new Set(raw.sqDone.filter(g=>typeof g==='string'&&sqChain(g)))];if(Array.isArray(raw.errandOffers)){const L=raw.errandOffers.slice(0,3).map(errOk).filter(Boolean);if(L.length)out.errandOffers=L;}if(whole(raw.errandN))out.errandN=raw.errandN;if(raw.qv===2||raw.qv===3)out.qv=raw.qv;if(raw.commoner===true)out.commoner=true;if(Number.isFinite(raw.ts))out.ts=raw.ts;if(whole(raw.qResume,QUESTS.length))out.qResume=raw.qResume;
+  if(raw.errand)out.errand=errOk(raw.errand);[0,1,2].forEach(k=>{const sq=raw[SQK[k]],C=sq&&typeof sq==='object'&&typeof sq.g==='string'&&SQSETS[k].find(c=>c.id===sq.g);if(C&&whole(sq.s,C.s.length-1)&&whole(sq.c)&&typeof sq.a==='boolean')out[SQK[k]]={g:sq.g,s:sq.s,c:raw.sqv===2||!k?Math.min(sq.c,SQ_N.k):0,a:sq.a};});if(Array.isArray(raw.sqDone))out.sqDone=[...new Set(raw.sqDone.filter(g=>typeof g==='string'&&sqChain(g)))];if(Array.isArray(raw.errandOffers)){const L=raw.errandOffers.slice(0,3).map(errOk).filter(Boolean);if(L.length)out.errandOffers=L;}if(whole(raw.errandN))out.errandN=raw.errandN;if(raw.qv===2||raw.qv===3)out.qv=raw.qv;if(raw.commoner===true)out.commoner=true;if(Number.isFinite(raw.ts))out.ts=raw.ts;if(whole(raw.qResume,QUESTS.length))out.qResume=raw.qResume;
   if(raw.grow){const skills={};let spent=0;if(raw.skills&&typeof raw.skills==='object')for(const[k,r]of Object.entries(raw.skills)){const i=+k;if(whole(i,SKN-1)&&SKILLS[raw.cls][i]&&whole(r,MAXRANK)&&r>0){skills[i]=r;spent+=r;}}
     const slots=Array.isArray(raw.slots)?raw.slots.slice(0,SLOTN).map(v=>whole(v,SKN-1)&&skills[v]?v:null):[];while(slots.length<SLOTN)slots.push(null);
     const stats=emptyStats();let sp=0;if(raw.stats&&typeof raw.stats==='object')for(const k of Object.keys(stats))if(whole(raw.stats[k])){stats[k]=raw.stats[k];sp+=raw.stats[k];}
