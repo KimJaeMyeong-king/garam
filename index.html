@@ -251,6 +251,60 @@ body.dragsk #bottom{position:relative;z-index:9999}
 #intro .isub span{display:block;text-wrap:balance}#intro .isub{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:max-content;max-width:min(900px,92vw);box-sizing:border-box;padding:.35em 1.1em;border-radius:10px;background:rgba(10,6,2,.55);text-align:center;z-index:5;word-break:keep-all;color:#fff3d6;font-family:var(--display);font-size:clamp(16px,2.6vw,26px);line-height:1.6;text-shadow:0 2px 6px #000,0 0 18px #000c;opacity:0;transition:opacity .9s;pointer-events:none}#intro .isub.on{opacity:1}.sexpick{display:inline-flex;gap:6px;margin-right:8px;vertical-align:middle}.sexpick .b{padding:6px 12px;font-size:14px}#selHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);white-space:normal!important;text-align:center;z-index:7;background:#1b130dd9;color:#ffe9b8;border:1px solid #d8a23a;border-radius:8px;padding:6px 12px;font-size:14px;pointer-events:none}#selHint b{color:#ff8a70}#qbig{position:absolute;top:8px;right:8px;z-index:6;width:min(300px,42vw);box-sizing:border-box;padding:8px 12px;cursor:pointer;background:linear-gradient(rgba(239,227,200,.95),rgba(217,201,166,.95));line-height:1.45}#qbig b{display:block;font-family:var(--display);font-size:16px;color:var(--red)}#qbig span{display:block;font-size:16px;font-weight:700;color:#3a2a14}#qbig em{font-style:normal;color:#b03a20;margin-left:6px}#qbig small{display:block;font-size:13px;color:#5a4628}#qbig small.qh{font-size:11.5px;color:#8a6a3a;margin-top:2px}#qbig .qb{height:8px;background:#0003;border-radius:4px;margin:4px 0;overflow:hidden}#qbig .qb i{display:block;height:100%;background:linear-gradient(90deg,#d8a23a,#b03a20)}.sysm{display:grid;gap:8px;margin:12px 0}.sysm .b{width:100%;text-align:left;padding:12px 16px;font-size:16px;display:flex;justify-content:space-between;align-items:center}.sysm .b small{opacity:.6;font-size:12px}
 #intro .istart{margin-top:28px;font-size:20px;padding:12px 28px}
 </style>
+<style id="mobLayout">
+/* 휴대폰 세로 화면: 게임 화면을 크게, 아래 패널은 얇게 */
+@media (max-width:640px) and (orientation:portrait){
+html body #bottom{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;padding:3px 4px calc(3px + env(safe-area-inset-bottom,0px))!important}
+html body #bottom>*,html body #bottom>#tut,html body #bottom>#rq,html body #bottom>#bar,html body #bottom>#menu,html body #bottom>#status{width:auto!important;max-width:none!important;margin:0!important;flex:none!important;align-self:stretch!important}
+html body #status{order:1;display:grid!important;grid-template-columns:auto 1fr 1fr;grid-template-areas:"nm hp mp" "rw ex ex";column-gap:5px;row-gap:2px;padding:3px 6px!important;font-size:10.5px!important}
+html body #status .nm{grid-area:nm;font-size:11.5px;white-space:nowrap;overflow:hidden;max-width:110px}
+html body #status .bar.hp{grid-area:hp}html body #status .bar.mp{grid-area:mp}html body #status .bar.ex{grid-area:ex}
+html body #status .bar{height:13px!important;margin:0!important}html body #status .bar span{font-size:9.5px!important;line-height:13px!important}
+html body #status .row{grid-area:rw;font-size:10px;white-space:nowrap;margin:0}html body #status #sQuest,html body #status .row.pts{display:none!important}
+html body #bottom>#tut{order:2;position:static!important;transform:none!important;font-size:11px!important;line-height:1.35;padding:3px 7px!important;max-height:54px;overflow:auto}
+html body #tut .tb{margin-bottom:1px}html body #tut .tb b{font-size:11px}
+html body #bar{order:3;display:flex!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;gap:3px!important;padding:2px!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+html body #bar .skgrid{display:flex!important;flex-wrap:nowrap!important;gap:3px!important;order:2}html body #bar>.slot{order:1}
+html body #bar .slot{width:36px!important;height:36px!important;flex:none!important}
+html body #bar .slot .ic{font-size:9.5px!important}html body #bar .slot .k{font-size:9px!important}
+html body #menu{order:4;display:flex!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto;gap:3px!important;scrollbar-width:none}
+html body #menu>*{flex:none!important;width:44px!important;min-width:0!important;height:28px!important}
+html body #menu .slot .ic{font-size:10.5px!important}html body #menu .slot .k{font-size:8.5px!important}
+html body #rq{order:5;display:flex!important;flex-direction:row!important;gap:4px!important;padding:2px 6px!important;font-size:10px!important}
+html body #rq[hidden]{display:none!important}html body #rq .r small{display:none}html body #rq b{font-size:10.5px!important}
+html body #mapbox{width:92px!important;opacity:.75}
+html body #qbig{width:min(200px,54vw)!important;padding:5px 8px!important;font-size:11px!important;line-height:1.3!important}
+html body #qbig b{font-size:12px!important}
+html body #log{top:auto!important;bottom:150px!important;left:6px!important;width:calc(100% - 12px)!important;max-height:66px;overflow:hidden;opacity:.85;display:flex!important;flex-direction:column;justify-content:flex-end;font-size:10.5px!important;line-height:1.3!important}
+html body #touch{width:120px!important;height:120px!important;bottom:12px!important}
+html body #atk{width:64px!important;height:64px!important;bottom:28px!important;right:14px!important}
+html body #bottom>#storyBox{order:6;font-size:10.5px!important;padding:2px 6px!important}html body #bottom>#storyBox:empty{display:none!important}
+}
+/* 휴대폰 가로 화면: 메뉴를 오른쪽 세로 줄로 */
+@media (max-height:520px) and (orientation:landscape){
+html body #wrap{grid-template-columns:minmax(0,1fr) 212px!important;grid-template-rows:minmax(0,1fr)!important}
+html body #stage{grid-column:1!important;grid-row:1!important;min-height:0}
+html body #bottom{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;overflow-y:auto;overflow-x:hidden;border-top:0!important;border-left:2px solid #4a2f1c;padding:3px calc(4px + env(safe-area-inset-right,0px)) 3px 4px!important}
+html body #bottom>*,html body #bottom>#tut,html body #bottom>#rq,html body #bottom>#bar,html body #bottom>#menu,html body #bottom>#status{width:auto!important;max-width:none!important;margin:0!important;flex:none!important;align-self:stretch!important}
+html body #status{order:1;display:grid!important;grid-template-columns:1fr 1fr;grid-template-areas:"nm rw" "hp mp" "ex ex";column-gap:4px;row-gap:2px;padding:3px 5px!important;font-size:10.5px!important}
+html body #status .nm{grid-area:nm;font-size:11px;white-space:nowrap;overflow:hidden}html body #status .bar.hp{grid-area:hp}html body #status .bar.mp{grid-area:mp}html body #status .bar.ex{grid-area:ex}
+html body #status .bar{height:12px!important;margin:0!important}html body #status .bar span{font-size:9px!important;line-height:12px!important}
+html body #status .row{grid-area:rw;font-size:10px;white-space:nowrap;margin:0;text-align:right}html body #status #sQuest,html body #status .row.pts{display:none!important}
+html body #bottom>#tut{order:2;position:static!important;transform:none!important;font-size:10.5px!important;line-height:1.3;padding:3px 6px!important;max-height:70px;overflow:auto}
+html body #bar{order:3;display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:2px!important;padding:2px!important}
+html body #bar .skgrid{display:flex!important;flex-wrap:wrap!important;gap:2px!important;order:2}html body #bar>.slot{order:1}
+html body #bar .slot{width:32px!important;height:30px!important;flex:none!important}html body #bar .slot .ic{font-size:9px!important}html body #bar .slot .k{font-size:8.5px!important}
+html body #menu{order:4;display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:2px!important}
+html body #menu>*{flex:none!important;width:48px!important;min-width:0!important;height:26px!important}html body #menu .slot .ic{font-size:10px!important}html body #menu .slot .k{font-size:8px!important}
+html body #rq{order:5;display:flex!important;flex-direction:column!important;gap:2px!important;padding:2px 6px!important;font-size:10px!important}html body #rq[hidden]{display:none!important}html body #rq .r small{display:none}
+html body #bottom>#storyBox{order:6;font-size:10px!important}html body #bottom>#storyBox:empty{display:none!important}
+html body #mapbox{width:84px!important;opacity:.75}
+html body #qbig{width:min(210px,34vw)!important;padding:4px 8px!important;font-size:10.5px!important;line-height:1.3!important}html body #qbig b{font-size:11.5px!important}
+html body #log{top:auto!important;bottom:8px!important;left:132px!important;width:calc(100% - 220px)!important;max-height:56px;overflow:hidden;display:flex!important;flex-direction:column;justify-content:flex-end;font-size:10.5px!important;line-height:1.3!important;opacity:.85}
+html body #touch{width:110px!important;height:110px!important;bottom:8px!important;left:max(8px,env(safe-area-inset-left,0px))!important}
+html body #atk{width:58px!important;height:58px!important;bottom:16px!important;right:12px!important}
+}
+</style>
 
 <div id="wrap">
   <div id="stage"><canvas id="cv" tabindex="-1" style="outline:none"></canvas><div id="focusHint" hidden style="position:absolute;left:50%;top:44%;transform:translateX(-50%);background:#000b;color:#ffe9a0;padding:8px 14px;border-radius:8px;font-size:14px;pointer-events:none;z-index:5">화면을 한 번 누르면 다시 조작할 수 있습니다</div><div id="buffs" aria-label="걸려 있는 효과"></div><div id="chatBox" hidden><input id="chatIn" maxlength="60" autocomplete="off" placeholder="말하기 — Enter 보내기 · Esc 닫기"></div>
