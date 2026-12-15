@@ -252,6 +252,8 @@ body.dragsk #bottom{position:relative;z-index:9999}
 #intro .istart{margin-top:28px;font-size:20px;padding:12px 28px}
 </style>
 <style id="mobLayout">
+.touchui #cv{touch-action:none;-webkit-user-select:none;user-select:none}#joy{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid #ffffff60;background:radial-gradient(circle,#0000,#0000004d);pointer-events:none;z-index:4;display:none}#joy.on{display:block}#joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:#ffe9b0b0;border:2px solid #fff9;box-shadow:0 2px 6px #0008}
+.touchui #atk{width:56px;height:56px;font-size:13px}
 /* 휴대폰 세로 화면: 게임 화면을 크게, 아래 패널은 얇게 */
 @media (max-width:640px) and (orientation:portrait){
 html body #bottom{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;padding:3px 4px calc(3px + env(safe-area-inset-bottom,0px))!important}
@@ -275,9 +277,9 @@ html body #rq[hidden]{display:none!important}html body #rq .r small{display:none
 html body #mapbox{width:92px!important;opacity:.75}
 html body #qbig{width:min(200px,54vw)!important;padding:5px 8px!important;font-size:11px!important;line-height:1.3!important}
 html body #qbig b{font-size:12px!important}
-html body #log{top:auto!important;bottom:150px!important;left:6px!important;width:calc(100% - 12px)!important;max-height:66px;overflow:hidden;opacity:.85;display:flex!important;flex-direction:column;justify-content:flex-end;font-size:10.5px!important;line-height:1.3!important}
+html body #log{top:auto!important;bottom:10px!important;left:6px!important;width:calc(100% - 80px)!important;max-height:66px;overflow:hidden;opacity:.85;display:flex!important;flex-direction:column;justify-content:flex-end;font-size:10.5px!important;line-height:1.3!important}
 html body #touch{width:120px!important;height:120px!important;bottom:12px!important}
-html body #atk{width:64px!important;height:64px!important;bottom:28px!important;right:14px!important}
+html body #atk{width:54px!important;height:54px!important;font-size:13px!important;bottom:16px!important;right:12px!important;opacity:.88}
 html body #bottom>#storyBox{order:6;font-size:10.5px!important;padding:2px 6px!important}html body #bottom>#storyBox:empty{display:none!important}
 }
 /* 휴대폰 가로 화면: 메뉴를 오른쪽 세로 줄로 */
@@ -300,9 +302,9 @@ html body #rq{order:5;display:flex!important;flex-direction:column!important;gap
 html body #bottom>#storyBox{order:6;font-size:10px!important}html body #bottom>#storyBox:empty{display:none!important}
 html body #mapbox{width:84px!important;opacity:.75}
 html body #qbig{width:min(210px,34vw)!important;padding:4px 8px!important;font-size:10.5px!important;line-height:1.3!important}html body #qbig b{font-size:11.5px!important}
-html body #log{top:auto!important;bottom:8px!important;left:132px!important;width:calc(100% - 220px)!important;max-height:56px;overflow:hidden;display:flex!important;flex-direction:column;justify-content:flex-end;font-size:10.5px!important;line-height:1.3!important;opacity:.85}
+html body #log{top:auto!important;bottom:8px!important;left:8px!important;width:calc(100% - 80px)!important;max-height:56px;overflow:hidden;display:flex!important;flex-direction:column;justify-content:flex-end;font-size:10.5px!important;line-height:1.3!important;opacity:.85}
 html body #touch{width:110px!important;height:110px!important;bottom:8px!important;left:max(8px,env(safe-area-inset-left,0px))!important}
-html body #atk{width:58px!important;height:58px!important;bottom:16px!important;right:12px!important}
+html body #atk{width:50px!important;height:50px!important;font-size:12px!important;bottom:12px!important;right:10px!important;opacity:.88}
 }
 </style>
 
@@ -701,7 +703,7 @@ const CLASSES={
   warrior:{name:'전사',desc:'두꺼운 체력과 방어로 버티는 근접 직업. 기술은 체력·힘이 높을수록 강하고, 모든 공격 기술이 체력을 크게 깎는 대신, 깎은 체력만큼 위력이 더해집니다. 필살기 혈풍참은 체력을 60%나 깎아 휘두릅니다. 기본 공격이 옆의 적까지 베어 여럿을 한꺼번에 상대하는 데 강합니다.',
     hp:[110,24],mp:[20,4],atk:[11,2.4],mag:[2,.4],def:[5,1.4],aspd:700,crit:.05,critMul:1.5,evade:0,move:170,mpRegen:1,phys:true,rate:{체력:5,공격:4,방어:5,속도:2,마력:1}},
   rogue:{name:'도적',desc:'빠른 손놀림과 높은 치명타·회피. 몸은 가벼운 만큼 맞으면 약합니다. 기술은 민첩·체력이 높을수록 강하고, 필살기 혈영섬은 체력을 깎아 찌릅니다. 적 하나와 맞붙는 1:1과 보스전에 가장 강합니다.',
-    hp:[83,16.7],mp:[30,6],atk:[8,1.75],mag:[2,.4],def:[2.2,.65],aspd:500,crit:.22,critMul:1.8,evade:.12,move:182,mpRegen:1,phys:true,rate:{체력:2,공격:5,방어:2,속도:5,마력:2}}/* 도적: 체력·방어를 낮춰 빠른 대신 약한 몸 */,
+    hp:[83,16.7],mp:[30,6],atk:[8,1.75],mag:[2,.4],def:[2.2,.65],aspd:500,crit:.22,critMul:1.8,evade:.2,move:182,mpRegen:1,phys:true,rate:{체력:2,공격:5,방어:2,속도:5,마력:2}}/* 도적: 체력·방어를 낮춰 빠른 대신 약한 몸 */,
   mage:{name:'주술사',desc:'7칸 밖에서 술법을 퍼붓는 원거리 직업. 필살기 멸천화는 마력을 모두 태워 터뜨립니다. 대신 몸이 약하고 발이 느려 붙잡히면 위험합니다. 혼자 사냥할 때 가장 강합니다.',
     hp:[55,9.3],mp:[90,16],atk:[4,.8],mag:[14,3],def:[1.4,.35],aspd:900,crit:.05,critMul:1.5,evade:0,move:150,mpRegen:1.6,phys:false,rate:{체력:1,공격:5,방어:1,속도:1,마력:5}}/* 주술사: 멀리서 강한 대신 체력·방어·속도가 낮음 */,
   priest:{name:'도사',desc:'부적으로 멀리서 싸우고 스스로를 치유·보호하는 지원형. 공격과 손이 느려 화력은 낮지만 오래 버팁니다. 받는 피해가 적어 쉽게 지지 않지만 쉽게 이기지도 못합니다.',
@@ -1754,7 +1756,7 @@ const bossWait=id=>{const t=P&&P.midKill&&P.midKill[id+'#b'];return t?Math.max(0
 function populate(m){if(m.populated)return;m.populated=true;for(const s of m.spawns)for(let i=0;i<s.n;i++){const mob=spawnMob(m,s.type,s.at);if(mob)m.mobs.push(mob);}
   /* 10분 안에 쓰러뜨린 중간보스는 아직 쉬는 중 */const w=midWait(m.id);if(w>0)m.mobs.forEach(o=>{if(o.d.mid){o.dead=true;o.deadT=NOW-1000;o.hp=0;o.respawnAt=NOW+w;}});
   const wb=bossWait(m.id);if(wb>0)m.mobs.forEach(o=>{if(o.d.boss&&!o.summoned){o.dead=true;o.deadT=NOW-1000;o.hp=0;o.respawnAt=NOW+wb;}});}
-function enterMap(id,x,y,quiet){if(MAP&&MAP.id!==id)MAP.cache=null;MAP=MAPS[id];P.map=id;tutEvent('map',id);P.mapSince=Date.now();if(!MAP.cache)prerender(MAP);populate(MAP);if(x==null||y==null){const sp=MAP.spawn||TOWN_SPAWN;x=sp[0];y=sp[1];}P.x=x;P.y=y;P.mv=null;P.target=null;MAP.mobs.forEach(m=>m.aggro=false);
+function enterMap(id,x,y,quiet){if(P)P._goal=null;if(MAP&&MAP.id!==id)MAP.cache=null;MAP=MAPS[id];P.map=id;tutEvent('map',id);P.mapSince=Date.now();if(!MAP.cache)prerender(MAP);populate(MAP);if(x==null||y==null){const sp=MAP.spawn||TOWN_SPAWN;x=sp[0];y=sp[1];}P.x=x;P.y=y;P.mv=null;P.target=null;MAP.mobs.forEach(m=>m.aggro=false);
   NET.isHost=false;NET.mirrorKey=null;NET.hostPeer=null;
   $('mapName').textContent=MAP.lv?`${MAP.name} · Lv${MAP.lv[0]}~${MAP.lv[1]}`:MAP.name;musSet(MAPTHEME[MAP.base||id]||'field');
   if(!quiet){log(`${MAP.name}에 들어섰습니다.`,'c-sys');sfx('portal');}
@@ -1861,7 +1863,7 @@ function hitMag(p,m,mult,color,extra,o){breakStealth(p);const m0=mult||1;if(SKCT
 // 나보다 레벨이 높은 몬스터: 6레벨부터 주는 피해가 줄고, 10레벨 이상 높으면 피해 25%만 들어가고 몬스터가 더 아프게 때림 (광렙 방지)
 const upGap=(p,m)=>(p.lv||1)>=MAXLV?0:(m.lv||1)-(p.lv||1);/* 99레벨은 레벨 차이 불이익 없음 */const upDmgMul=g=>g>=10?.25:g>5?1-.1*(g-5):1;
 /* 직업 밸런스(자동 사냥 시험으로 맞춤): 주는 피해 배수 *//* 초반 주술사·도사 보정: 낮은 레벨일수록 피해가 커지고 40레벨에서 없어짐 */let CASTER_EARLY=.9;const casterEarly=p=>(p.cls==='mage'||p.cls==='priest')?1+CASTER_EARLY*Math.max(0,Math.min(1,(40-p.lv)/25)):1;
-const CLS_DMG={warrior:1.3,rogue:.88,mage:1.12,priest:1.12};
+const CLS_DMG={warrior:1.3,rogue:1.25,mage:1.12,priest:1.12};
 function damageMob(p,m,d,color,crit){if(m.dead||!MAP.mobs.includes(m))return 0;if(p===P&&!p.commoner)d=Math.max(1,Math.round(d*(CLS_DMG[p.cls]||1)*casterEarly(p)));if(p===P&&earlyT(p)>0)d=Math.max(1,Math.round(d*(1+.5*earlyT(p))));/* 초보 보호: 주는 피해 최대 1.5배 */
   if(p===P){const g=upGap(p,m);if(g>5){d=Math.max(1,Math.round(d*upDmgMul(g)));if(g>=10&&NOW>(p.gapWarnT||0)){p.gapWarnT=NOW+15000;log(`${m.d.name}은(는) 나보다 ${g}레벨 높아 피해가 거의 들어가지 않습니다. 레벨을 올려서 오세요.`,'c-warn');}}}/* 백어택: 몬스터 등 뒤에서 때리면 피해 30% 증가 */if(p===P&&m.facing&&DIRS[m.facing]){const[fx0,fy0]=DIRS[m.facing];if((p.x-m.x)*fx0+(p.y-m.y)*fy0<0){d=Math.round(d*1.3);if(NOW-(m.baT||0)>600){m.baT=NOW;floatText(m.x,m.y-1.2,'백어택!','#ffb040',14);}}}
   /* 직업 역할: 전사=여럿과 싸울 때, 도적=1:1·보스, 주술사=혼자 사냥 */
@@ -2551,7 +2553,8 @@ const held=[];let attackHeld=false;
 function updatePlayer(){const p=P;if(p.dead)return;
   if(p.target&&(p.target.dead||!MAP.mobs.includes(p.target))){p.target=null;p.targetLocked=false;}if(!p.targetLocked&&!CLASSES[p.cls].phys)p.target=mobsNear(p.x,p.y,7).filter(m=>inCone(p,m)).sort(byDist(p))[0]||null;
   if(p.mv&&NOW-p.mv.t0>=p.mv.dur){p.mv=null;autoPickup();const po=MAP.portals.find(o=>p.x>=o.x&&p.x<o.x+o.w&&p.y>=o.y&&p.y<o.y+o.h);if(po&&NOW>=(p.portalLock||0)){const need=mapMinLv(po.to);if(need&&p.lv<MAXLV&&p.lv<need-GATE_GAP){const[dx,dy]=DIRS[p.facing];if(freeTile(MAP,p.x-dx,p.y-dy)){p.x-=dx;p.y-=dy;}held.length=0;p.portalLock=NOW+800;floatText(p.x,p.y-1,'입장 불가','#ff8a6a',14);sfx('evade');log(`${MAPS[po.to].name}은(는) 너무 위험합니다. 레벨 ${need-GATE_GAP} 이상만 들어갈 수 있습니다 (권장 Lv${need}).`,'c-warn');return;}if(po.tower){held.length=0;p.portalLock=NOW+800;towerGo((MAP.tower||0)+1,true);return;}held.length=0;NAV_HOLD=true;enterMap(po.to,po.tx,po.ty);p.portalLock=NOW+800;faceInward(p);return;}}
-  if(!p.mv&&(held.length||TAP_DIR)&&!uiOpen()&&!buffSum(p,'root')){const dir=held.length?held[held.length-1]:TAP_DIR;TAP_DIR=null;if(tryMove(p,dir,moveDur(p)))cancelRecall();}
+  if(!p.mv&&(held.length||TAP_DIR)&&!uiOpen()&&!buffSum(p,'root')){const dir=held.length?held[held.length-1]:TAP_DIR;TAP_DIR=null;p._goal=null;if(tryMove(p,dir,moveDur(p)))cancelRecall();}
+  else if(!p.mv&&p._goal&&!uiOpen()&&!buffSum(p,'root')){const g=p._goal,dx=g.x-p.x,dy=g.y-p.y;if(g.npc&&Math.abs(g.npc.x-p.x)+Math.abs(g.npc.y-p.y)<=2){p._goal=null;faceTo(p,g.npc);talk(g.npc);}else if(!dx&&!dy)p._goal=null;else{const ax=dx?(dx>0?'right':'left'):null,ay=dy?(dy>0?'down':'up'):null;const L=Math.abs(dx)>=Math.abs(dy)?[ax,ay]:[ay,ax];let ok=false;for(const d of L){if(d&&tryMove(p,d,moveDur(p))){ok=true;cancelRecall();break;}}if(!ok)p._goal=null;}}
   if(attackHeld)basicAttack();
   if(p.recallAt&&NOW>=p.recallAt){p.recallAt=0;p.recallCd=NOW+RECALL_CD;enterMap('town',...TOWN_SPAWN,true);log('마을로 돌아왔습니다.','c-sys');fx('recall',p.x,p.y,{});}
   if(!p.regenAt)p.regenAt=NOW+REGEN.tick;
@@ -3536,7 +3539,7 @@ function resetWorld(){for(const k in MAPS){MAPS[k].populated=false;MAPS[k].mobs=
 function startGame(data,mode){P=newPlayer(data.name,data.cls);Object.assign(P,data,{buffs:[],cds:Array(SKN).fill(0),mv:null,dead:false,target:null,nextAtk:0,recallAt:0,recallCd:0,potCd:0,_slot:BEGIN_SLOT,_mode:mode==='cloud'&&CAPS.cloud?'cloud':'guest'});clampPts(P);
   recalc(P);questMigrate(P);wepMigrate(P);if(!data.hp||data.hp<=0){P.hp=P.maxHp;P.mp=P.maxMp;}
   $('title').hidden=true;['status','mapbox','bar','menu'].forEach(i=>$(i).hidden=false);resize();
-  const touch=matchMedia('(pointer:coarse)').matches;$('touch').hidden=!touch;$('atk').hidden=!touch;$('wrap').classList.toggle('touchui',touch);
+  const touch=matchMedia('(pointer:coarse)').matches;$('touch').hidden=true;$('atk').hidden=!touch;$('wrap').classList.toggle('touchui',touch);
   buildBar();MAP=null;const mid=MAPS[data.map]?data.map:'town';const m=MAPS[mid];let x=data.x,y=data.y;if(x==null||x>=m.w||y>=m.h||SOLID.has(gt(m,x,y))){[x,y]=m.spawn;}
   running=true;enterMap(mid,x,y,true);
   if(P.tut!=null&&P.tut<TUT.length)log(`튜토리얼 ${P.tut+1}/${TUT.length}: ${TUT[P.tut].t} — 위쪽 안내를 따라 해 보세요.`,'c-npc');
@@ -3700,7 +3703,7 @@ setInterval(()=>{if(document.hidden&&NET.room)advanceGame(performance.now());},1
 try{$('bottom').insertBefore($('tut'),$('status'));$('bottom').insertBefore($('storyBox'),$('tut'));}catch(e){}
 $('storyBox').addEventListener('click',()=>{if(P&&running&&!uiOpen())showStoryBook();});
 const TUT=[
-  {t:'걸어 보기',d:'방향키나 W·A·S·D로 다섯 걸음 걸어 보세요. 땅을 눌러도 걸어갑니다.',ev:'step',n:5},
+  {t:'걸어 보기',d:'방향키나 W·A·S·D로 다섯 걸음 걸어 보세요. 휴대폰은 화면 아무 곳이나 누른 채 끌면 걷고, 땅을 톡 누르면 그곳까지 걸어갑니다.',ev:'step',n:5},
   {t:'촌장 만나기',d:'노란 화살표를 따라 촌장 앞에 서서 Space(또는 촌장을 클릭)로 말을 거세요.',ev:'chief',go:{map:'town',npc:'chief'}},
   {t:'첫 의뢰 받기',d:'촌장의 첫 의뢰를 [맡겠습니다]로 받으세요. 앞으로는 촌장 의뢰를 차례대로 하면 됩니다.',ev:'accept'},
   {t:'사냥터로',d:'화살표를 따라 마을 서쪽의 「너른들」 동굴 입구로 들어가세요.',ev:'map',arg:'field',go:{map:'field'}},
@@ -3858,10 +3861,24 @@ window.addEventListener('blur',()=>{held.length=0;attackHeld=false;setTimeout(()
 window.addEventListener('focus',()=>{$('focusHint').hidden=true;});
 document.addEventListener('pointerdown',()=>{$('focusHint').hidden=true;if(running&&!uiOpen())setTimeout(refocus,0);},true);
 document.addEventListener('fullscreenchange',()=>setTimeout(refocus,60));
-cv.addEventListener('pointerdown',e=>{audioInit();if(!running||uiOpen())return;const bounds=cv.getBoundingClientRect();const wx=(e.clientX-bounds.left)/ZOOM+camX,wy=(e.clientY-bounds.top)/ZOOM+camY;const tx=Math.floor(wx/TS),ty=Math.floor(wy/TS);
+// 화면을 누른 곳 처리: 몬스터면 대상 고정, 사람이면 말 걸기, 휴대폰에선 땅이면 그쪽으로 걷기
+function tapAt(cx,cy,walk){if(!running||uiOpen())return;const bounds=cv.getBoundingClientRect();const wx=(cx-bounds.left)/ZOOM+camX,wy=(cy-bounds.top)/ZOOM+camY;const tx=Math.floor(wx/TS),ty=Math.floor(wy/TS);
   let best=null,score=Infinity;for(const o of MAP.mobs){if(o.dead)continue;const[x,y]=rpos(o),size=o.d.boss?1.6:1;const dist=Math.hypot((wx-x*TS-16)/(22*size),(wy-y*TS-14)/(26*size));if(dist<=1.25&&dist<score){best=o;score=dist;}}
   if(best){P.target=best;P.targetLocked=true;faceTo(P,best);selHint();return;}
-  const n=MAP.npcs.find(o=>o.x===tx&&(o.y===ty||o.y===ty+1));if(n){if(Math.abs(n.x-P.x)+Math.abs(n.y-P.y)<=2){faceTo(P,n);talk(n);}else log(`${n.name}에게 가까이 가세요.`,'c-sys');}});
+  const n=MAP.npcs.find(o=>o.x===tx&&(o.y===ty||o.y===ty+1));if(n){if(Math.abs(n.x-P.x)+Math.abs(n.y-P.y)<=2){faceTo(P,n);talk(n);}else if(walk){P._goal={x:n.x,y:n.y+1,npc:n};}else log(`${n.name}에게 가까이 가세요.`,'c-sys');return;}
+  if(walk&&(tx!==P.x||ty!==P.y))P._goal={x:tx,y:ty};}
+const TOUCHUI=()=>$('wrap').classList.contains('touchui');
+// 휴대폰: 화면 아무 곳이나 누른 채 끌면 그 방향으로 걷는 조이스틱, 짧게 톡 누르면 대상 고르기·말 걸기·그곳으로 걷기
+let JOY=null;const JOY_R=46;
+function joyEl(){let j=$('joy');if(!j){j=document.createElement('div');j.id='joy';j.innerHTML='<i></i>';$('stage').appendChild(j);}return j;}
+function joySet(d){if(JOY.dir===d)return;if(JOY.dir){const i=held.indexOf(JOY.dir);if(i>=0)held.splice(i,1);}JOY.dir=d;if(d){if(!held.includes(d))held.push(d);if(P)P._goal=null;}}
+function joyEnd(e){if(!JOY||(e&&e.pointerId!==JOY.id))return;const j=JOY;joySet(null);JOY=null;joyEl().classList.remove('on');if(!j.moved&&e&&e.type==='pointerup'&&performance.now()-j.t<450)tapAt(j.x,j.y,true);}
+cv.addEventListener('pointerdown',e=>{audioInit();if(!running||uiOpen())return;
+  if(TOUCHUI()){e.preventDefault();if(JOY)return;JOY={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:false,dir:null};try{cv.setPointerCapture(e.pointerId);}catch(_){}const b=$('stage').getBoundingClientRect(),j=joyEl();j.style.left=(e.clientX-b.left)+'px';j.style.top=(e.clientY-b.top)+'px';j.firstChild.style.transform='translate(-50%,-50%)';return;}
+  tapAt(e.clientX,e.clientY,false);});
+cv.addEventListener('pointermove',e=>{if(!JOY||e.pointerId!==JOY.id)return;const dx=e.clientX-JOY.x,dy=e.clientY-JOY.y,dd=Math.hypot(dx,dy);if(!JOY.moved&&dd<14)return;if(!JOY.moved){JOY.moved=true;joyEl().classList.add('on');}
+  const k=Math.min(1,JOY_R/Math.max(dd,1));joyEl().firstChild.style.transform=`translate(calc(-50% + ${dx*k}px),calc(-50% + ${dy*k}px))`;joySet(dd<10?null:Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,joyEnd));
 document.querySelectorAll('#touch button').forEach(b=>{const d=b.dataset.d;const on=e=>{e.preventDefault();audioInit();if(!held.includes(d))held.push(d);};const off=e=>{e.preventDefault();const i=held.indexOf(d);if(i>=0)held.splice(i,1);};
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);});
 $('atk').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();attackHeld=true;basicAttack();});['pointerup','pointerleave','pointercancel'].forEach(t=>$('atk').addEventListener(t,()=>attackHeld=false));
