@@ -252,6 +252,8 @@ body.dragsk #bottom{position:relative;z-index:9999}
 #intro .istart{margin-top:28px;font-size:20px;padding:12px 28px}
 </style>
 <style id="mobLayout">
+/* 휴대폰: 창이 열리면 의뢰 카드·메뉴 줄이 창을 가리지 않게 숨김 */
+@media (max-width:640px),(max-height:520px){body:has(#dlg:not([hidden])) #qbig,body:has(#inv:not([hidden])) #qbig,body:has(#dlg:not([hidden])) #mapbox,body:has(#inv:not([hidden])) #mapbox,body:has(#dlg:not([hidden])) #menu,body:has(#inv:not([hidden])) #menu{visibility:hidden!important}}
 .touchui #cv{touch-action:none;-webkit-user-select:none;user-select:none}#joy{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid #ffffff60;background:radial-gradient(circle,#0000,#0000004d);pointer-events:none;z-index:4;display:none}#joy.on{display:block}#joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:#ffe9b0b0;border:2px solid #fff9;box-shadow:0 2px 6px #0008}
 .touchui #atk{width:56px;height:56px;font-size:13px}
 /* 휴대폰 세로 화면: 게임 화면을 크게, 아래 패널은 얇게 */
@@ -767,7 +769,7 @@ const gearName=(p,slot)=>{const e=p[slot];const nm=p.commoner&&e.g===0?(slot==='
 const ALL_R=9;
 const SKILLS0={
   warrior:[
-    {name:'강타',lv:1,mp:L=>4+.4*L,cd:2500,desc:'앞의 적을 200% 위력으로 내려칩니다.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p);fx('slash',t.x,t.y,{dir:p.facing,color:'#ffe0a8',big:1});sfx('swing');hitPhys(p,t,2.0);shake(3,120);return true;}},
+    {name:'강타',lv:1,mp:L=>4+.4*L,cd:3800,desc:'앞의 적을 200% 위력으로 내려칩니다.',run:p=>{const t=meleeTarget(p);if(!t)return noTarget();attackAnim(p);fx('slash',t.x,t.y,{dir:p.facing,color:'#ffe0a8',big:1});sfx('swing');hitPhys(p,t,2.0);shake(3,120);return true;}},
     {name:'회오리베기',lv:3,mp:L=>8+.6*L,cd:5000,desc:'주변 8칸의 모든 적을 130% 위력으로 벱니다.',run:p=>{p.spinT=NOW;fx('spin',p.x,p.y,{color:'#ffe2b0'});sfx('swing');mobsNear(p.x,p.y,1).forEach(m=>hitPhysA(p,m,1.3));return true;}},
     {name:'철갑기',lv:8,mp:L=>15+.5*L,cd:40000,desc:'20초간 방어 +60%, 공격 +20%.',run:p=>{addBuff(p,'철갑기',20000,{defMul:1.6,atkMul:1.2});fx('burst',p.x,p.y,{r:1,color:'#e8b04a'});sfx('buff');return true;}},
     {name:'돌진베기',lv:12,mp:L=>12+.6*L,cd:7000,desc:'앞쪽 4칸 안의 적에게 돌진해 180% 피해와 1초 기절.',run:p=>{const[dx,dy]=DIRS[p.facing];let t=null;for(let k=1;k<=4+trLine();k++){const x=p.x+dx*k,y=p.y+dy*k;if(SOLID.has(gt(MAP,x,y)))break;t=mobAt(x,y);if(t)break;}if(!t)return noTarget();
@@ -810,10 +812,10 @@ const SKILLS0={
     {name:'살기',lv:10,mp:L=>14+.4*L,cd:60000,desc:'25초간 도적 기술 위력 +25%, 치명타 +10%. (강화할수록 기술 위력 +1%씩 더)',run:p=>{addBuff(p,'살기',25000,{skMul:1.25+.01*((SKCTX&&SKCTX.r)||1),critAdd:.1});fx('burst',p.x,p.y,{r:1,color:'#c84060'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
   ],
   mage:[
-    {name:'화염구',lv:1,mp:L=>5+.6*L,cd:1100,desc:'7칸 안의 대상에게 마력 160% 불덩이.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('fire');proj(p,t,'#ff8a2a',()=>{hitMag(p,t,1.6,'#ffb36b');sparks(t.x,t.y,'#ffa040',10);});return true;}},
-    {name:'빙결창',lv:3,mp:L=>8+.6*L,cd:4000,desc:'마력 120% 피해와 4초간 이동·공격 둔화.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('ice');proj(p,t,'#9fe3ff',()=>{t.slowUntil=NOW+4000;hitMag(p,t,1.2,'#bfefff');sparks(t.x,t.y,'#c8f2ff',10);},'ice');return true;}},
+    {name:'화염구',lv:1,mp:L=>5+.6*L,cd:1400,desc:'7칸 안의 대상에게 마력 160% 불덩이.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('fire');proj(p,t,'#ff8a2a',()=>{hitMag(p,t,1.6,'#ffb36b');sparks(t.x,t.y,'#ffa040',10);});return true;}},
+    {name:'빙결창',lv:3,mp:L=>8+.6*L,cd:4000,desc:'7칸 안의 대상 하나에게 마력 240% 피해와 4초간 이동·공격 둔화.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('ice');proj(p,t,'#9fe3ff',()=>{t.slowUntil=NOW+4000;hitMag(p,t,2.4,'#bfefff');sparks(t.x,t.y,'#c8f2ff',10);},'ice');return true;}},
     {name:'뇌전',lv:8,mp:L=>16+.8*L,cd:7000,desc:'대상 주변 2칸에 벼락, 마력 140%.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);const cx=t.x,cy=t.y;sfx('thunder');shake(3,150);fx('bolt',cx,cy,{});fx('burst',cx,cy,{r:2,color:'#d9e6ff'});mobsNear(cx,cy,2).forEach(m=>hitMagA(p,m,1.4,'#e6ecff'));return true;}},
-    {name:'마력순환',lv:12,hpCost:.3,mp:L=>0,cd:1000,desc:'체력을 최대치의 30%만큼 써서 마력을 100% 가득 채웁니다. 재사용 1초. (강화할수록 드는 체력이 줄어 20단계 20%)',run:p=>{const v=p.maxMp-p.mp;if(v<1){log('마력이 가득합니다.','c-sys');return false;}p.mp=p.maxMp;floatText(p.x,p.y,'+'+Math.round(v)+' 마력','#8fb8ff',14);fx('burst',p.x,p.y,{r:1,color:'#7fb0ff'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
+    {name:'마력순환',lv:12,hpCost:.4,mp:L=>0,cd:1000,desc:'체력을 최대치의 40%만큼 크게 써서 마력을 100% 가득 채웁니다. 재사용 1초. (강화할수록 드는 체력이 줄어 20단계 30%)',run:p=>{const v=p.maxMp-p.mp;if(v<1){log('마력이 가득합니다.','c-sys');return false;}p.mp=p.maxMp;floatText(p.x,p.y,'+'+Math.round(v)+' 마력','#8fb8ff',14);fx('burst',p.x,p.y,{r:1,color:'#7fb0ff'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
     {name:'화룡진',lv:15,mp:L=>30+L,cd:15000,desc:'자신 주변 3칸을 불바다로, 마력 240%.',run:p=>{castAnim(p);sfx('fire');sfx('thunder');shake(4,200);fx('burst',p.x,p.y,{r:3,color:'#ff6a2a',fill:1});mobsNear(p.x,p.y,3).forEach(m=>{hitMagA(p,m,2.4,'#ffb36b');sparks(m.x,m.y,'#ff9040',6);});return true;}},
     {name:'유성우',lv:20,mp:L=>24+.8*L,cd:10000,desc:'대상 주변에 유성 세 개, 각각 1칸 범위 마력 150%.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);const bx=t.x,by=t.y;for(let i=0;i<3;i++){const x=bx+ri(-1,1),y=by+ri(-1,1);fx('meteor',x,y,{delay:i*180});later(i*180+330,()=>{sfx('fire');shake(3,120);fx('burst',x,y,{r:1,color:'#ff7a2a',fill:1});sparks(x,y,'#ffb050',14);mobsNear(x,y,1).forEach(m=>hitMagA(p,m,1.5,'#ffb36b'));});}return true;}},
     {name:'천벌화염',lv:28,ult:1,mp:L=>50+1.4*L,cd:30000,desc:`【전체 화면】 화면 안의 모든 적에게 하늘의 불, 마법 공격 350%. 마력·지혜가 높을수록 강해집니다.`,run:p=>{fx('flash',p.x,p.y,{color:'#ff7a2a'});castAnim(p);sfx('ult');sfx('fire');shake(8,600);fx('inferno',p.x,p.y,{});allMobs(p).forEach((m,i)=>later(150+i*30,()=>{if(!m.dead){fx('pillar',m.x,m.y,{color:'#ff7a2a'});sparks(m.x,m.y,'#ffb050',10);hitMagA(p,m,3.5,'#ffb36b',ultStat(p));}}));return true;}},
@@ -822,7 +824,7 @@ const SKILLS0={
       later(520,()=>{sfx('fire');sfx('thunder');shake(12,700);fx('inferno',cx,cy,{});fx('pillar',cx,cy,{color:'#ff5a1a'});fx('burst',cx,cy,{r:2,color:'#ff5a1a',fill:1});mobsNear(cx,cy,2).forEach(m=>{rawHit(p,m,(m===t?1:.6)*base*rand(.95,1.05),'#ffb36b',m===t);});});return true;}},
     {name:'화염폭풍',lv:40,preName:'천벌화염',mp:L=>30+.8*L,cd:8000,desc:'대상 주변 2칸에 불폭풍, 마법 공격 220%.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('fire');const cx=t.x,cy=t.y;fx('burst',cx,cy,{r:2,color:'#ff6a2a',fill:1});mobsNear(cx,cy,2).forEach(m=>{hitMagA(p,m,2.2,'#ffb36b');sparks(m.x,m.y,'#ff9040',6);});return true;}},
     {name:'빙하시대',lv:55,preName:'화염폭풍',mp:L=>35+.9*L,cd:12000,desc:'자신 주변 3칸을 얼려 마법 공격 180% 피해와 1.5초 빙결.',run:p=>{castAnim(p);sfx('ice');fx('burst',p.x,p.y,{r:3,color:'#bfefff',fill:1});mobsNear(p.x,p.y,3).forEach(m=>{freeze(m,1500);hitMagA(p,m,1.8,'#bfefff');});return true;}},
-    {name:'뇌신강림',lv:70,preName:'빙하시대',mp:L=>45+L,cd:15000,desc:'화면 안 무작위 적에게 벼락 8번, 각 마법 공격 200%.',run:p=>{const ms=allMobs(p);if(!ms.length)return noTarget();castAnim(p);for(let i=0;i<8;i++)later(i*110,()=>{const live=ms.filter(m=>!m.dead);if(!live.length)return;const m=pick(live);sfx('thunder');fx('bolt',m.x,m.y,{});hitMagA(p,m,2.0,'#e6ecff');});shake(6,900);return true;}},
+    {name:'뇌신강림',lv:70,preName:'빙하시대',mp:L=>45+L,cd:15000,desc:'화면 안 무작위 적에게 벼락 8번, 각 마법 공격 200%. 한 적에게는 2번까지 떨어집니다.',run:p=>{const ms=allMobs(p);if(!ms.length)return noTarget();castAnim(p);const hit=new Map();for(let i=0;i<8;i++)later(i*110,()=>{const live=ms.filter(m=>!m.dead&&(hit.get(m)||0)<2);if(!live.length)return;const m=pick(live);hit.set(m,(hit.get(m)||0)+1);sfx('thunder');fx('bolt',m.x,m.y,{});hitMagA(p,m,2.0,'#e6ecff');});shake(6,900);return true;}},
     {name:'천지개벽',lv:85,ult:1,preName:'뇌신강림',mp:L=>80+1.6*L,cd:40000,desc:'【전체 화면】 화면 안의 모든 적에게 하늘과 땅의 불, 마법 공격 450%. 마력·지혜가 높을수록 강해집니다.',run:p=>{castAnim(p);fx('flash',p.x,p.y,{color:'#ff5a1a'});sfx('ult');sfx('fire');shake(12,800);fx('inferno',p.x,p.y,{});allMobs(p).forEach((m,i)=>later(120+i*25,()=>{if(!m.dead){fx('pillar',m.x,m.y,{color:'#ff5a1a'});hitMag(p,m,4.5,'#ffb36b',ultStat(p),{area:1});}}));return true;}},
     {name:'주력증폭',lv:10,mp:L=>16+.5*L,cd:60000,desc:'25초간 주술 위력 +30%, 기술 마력 소모 −15%. (강화할수록 주술 위력 +1%씩 더)',run:p=>{addBuff(p,'주력증폭',25000,{skMul:1.3+.01*((SKCTX&&SKCTX.r)||1),mpMul:.85});fx('burst',p.x,p.y,{r:1,color:'#b070ff'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
   ],
@@ -830,7 +832,7 @@ const SKILLS0={
     {name:'치유',lv:1,mp:L=>6+.5*L,cd:2500,desc:'체력을 (마력×2.2+12)×강화 위력만큼 회복.',run:p=>{const v=Math.round((p.baseMag*2.2+12)*(SKCTX?SKCTX.pw:1));healP(p,v);fx('heal',p.x,p.y,{});sfx('heal');return true;}},
     {name:'부적술',lv:1,mp:L=>4+.4*L,cd:1200,desc:'7칸 안의 대상에게 마력 130% 부적을 날립니다.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('charm');proj(p,t,'#ffe066',()=>{hitMag(p,t,1.3,'#fff2a8');sparks(t.x,t.y,'#fff0a0',8);},'charm');return true;}},
     {name:'수호부',lv:8,mp:L=>18+.6*L,cd:30000,desc:'15초간 방어 +40%, 매초 최대 체력 2.5% 회복.',run:p=>{addBuff(p,'수호부',15000,{defMul:1.4,regen:.025});fx('burst',p.x,p.y,{r:1,color:'#ffe9a0'});sfx('buff');return true;}},
-    {name:'흡혼부',lv:12,mp:L=>9+.5*L,cd:3500,desc:'마력 150% 부적, 준 피해의 70%만큼 체력 회복.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('charm');proj(p,t,'#c08aff',()=>{const d=hitMag(p,t,1.5,'#e0c0ff');healP(p,Math.round(d*.7));sparks(t.x,t.y,'#d0a0ff',8);},'charm');return true;}},
+    {name:'흡혼부',lv:12,mp:L=>9+.5*L,cd:3500,desc:'마력 150% 부적, 준 피해의 50%만큼 체력 회복.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('charm');proj(p,t,'#c08aff',()=>{const d=hitMag(p,t,1.5,'#e0c0ff');healP(p,Math.round(d*.5));sparks(t.x,t.y,'#d0a0ff',8);},'charm');return true;}},
     {name:'천뢰부',lv:15,mp:L=>26+.9*L,cd:12000,desc:'대상 주변 2칸에 마력 200% 벼락과 1.5초 기절.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('thunder');shake(4,180);fx('bolt',t.x,t.y,{color:'#fff7a0'});fx('burst',t.x,t.y,{r:2,color:'#fff2a0'});mobsNear(t.x,t.y,2).forEach(m=>{m.stunUntil=NOW+1500;hitMagA(p,m,2.0,'#fff2a8');});return true;}},
     {name:'금강부',lv:20,mp:L=>22+.6*L,cd:35000,desc:'20초간 마력×6+50 만큼 피해를 막는 보호막.',run:p=>{const v=Math.round((p.baseMag*6+50)*(SKCTX?SKCTX.pw:1));addBuff(p,'금강부',20000,{shield:v});floatText(p.x,p.y,'보호막 '+v,'#ffe9a0');fx('burst',p.x,p.y,{r:1,color:'#ffd23a'});sfx('buff');return true;}},
     {name:'천신강림',lv:28,ult:1,mp:L=>45+1.2*L,cd:35000,desc:`【전체 화면】 화면 안의 모든 적에게 마법 공격 220% 벼락, 자신 체력 완전 회복. 마력·지혜·힘·민첩·운이 높을수록 강해집니다.`,run:p=>{fx('flash',p.x,p.y,{color:'#fff2a0'});castAnim(p);sfx('ult');sfx('thunder');shake(7,500);fx('inferno',p.x,p.y,{color:'#fff2a0'});healP(p,p.maxHp);fx('heal',p.x,p.y,{});allMobs(p).forEach((m,i)=>later(120+i*35,()=>{if(!m.dead){fx('bolt',m.x,m.y,{color:'#fff7a0'});hitMagA(p,m,2.2,'#fff2a8',ultStat(p));}}));return true;}},
@@ -842,7 +844,7 @@ const SKILLS0={
     {name:'팔괘진',lv:70,preName:'파사부',mp:L=>40+L,cd:45000,desc:'15초간 방어 +60%, 매초 체력 3% 재생.',run:p=>{addBuff(p,'팔괘진',15000,{defMul:1.6,regen:.03});fx('burst',p.x,p.y,{r:2,color:'#ffe9a0'});sfx('buff');return true;}},
     {name:'만신강림',lv:85,ult:1,preName:'팔괘진',mp:L=>70+1.5*L,cd:45000,desc:'【전체 화면】 화면 안의 모든 적에게 마법 공격 320% 신벌, 체력 완전 회복. 마력·지혜·힘·민첩·운이 높을수록 강해집니다.',run:p=>{castAnim(p);fx('flash',p.x,p.y,{color:'#fff2a0'});sfx('ult');sfx('thunder');shake(10,700);healP(p,p.maxHp);allMobs(p).forEach((m,i)=>later(100+i*25,()=>{if(!m.dead){fx('bolt',m.x,m.y,{color:'#fff7a0'});hitMag(p,m,3.2,'#fff2a8',ultStat(p),{area:1});}}));return true;}},
     {name:'신력부',lv:10,mp:L=>16+.5*L,cd:60000,desc:'25초간 도술 위력 +25%, 방어 +15%. (강화할수록 도술 위력 +1%씩 더)',run:p=>{addBuff(p,'신력부',25000,{skMul:1.25+.01*((SKCTX&&SKCTX.r)||1),defMul:1.15});fx('burst',p.x,p.y,{r:1,color:'#ffe066'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
-    {name:'정기전환',lv:12,hpCost:.3,mp:L=>0,cd:1000,desc:'체력을 최대치의 30%만큼 써서 마력을 100% 가득 채웁니다. 재사용 1초. (강화할수록 드는 체력이 줄어 20단계 20%)',run:p=>{const v=p.maxMp-p.mp;if(v<1){log('마력이 가득합니다.','c-sys');return false;}p.mp=p.maxMp;floatText(p.x,p.y,'+'+Math.round(v)+' 마력','#8fb8ff',14);fx('burst',p.x,p.y,{r:1,color:'#7fb0ff'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
+    {name:'정기전환',lv:12,hpCost:.4,mp:L=>0,cd:1000,desc:'체력을 최대치의 40%만큼 크게 써서 마력을 100% 가득 채웁니다. 재사용 1초. (강화할수록 드는 체력이 줄어 20단계 30%)',run:p=>{const v=p.maxMp-p.mp;if(v<1){log('마력이 가득합니다.','c-sys');return false;}p.mp=p.maxMp;floatText(p.x,p.y,'+'+Math.round(v)+' 마력','#8fb8ff',14);fx('burst',p.x,p.y,{r:1,color:'#7fb0ff'});fx('heal',p.x,p.y,{});sfx('buff');return true;}},
   ],
 };
 /* 스킬을 늦게 배우고 쿨타임을 길게: 낮은 레벨에 기술이 몰려 너무 쉽게 크던 것을 고침 */
@@ -851,10 +853,12 @@ for(const c in SKILLS0)for(const s of SKILLS0[c]){if(s.conv)continue;s.lv=SK_LVM
 const SKILLS=SKILLS0;
 /* 도사 30레벨 「봉혈부」: 강화 없이 배우기만 하는 기술. 결투장에서 상대 회복을 막음 */
 SKILLS.priest.push({name:'봉혈부',lv:30,fixed:1,mp:L=>18+.5*L,cd:12000,desc:'【강화 없음 · 배우기만 하면 됨】 7칸 안의 대상에게 마력 120% 부적을 붙여 8초간 피를 묶습니다. 몬스터는 그동안 받는 피해 +15%. 결투장에서는 상대의 체력·마력 회복을 막아, 오래 버틸수록 도사가 이깁니다.',run:p=>{const t=rangedTarget(p,7);if(!t)return noTarget();castAnim(p);sfx('charm');proj(p,t,'#c060ff',()=>{hitMag(p,t,1.2,'#e0b0ff');t.sealUntil=NOW+8000;floatText(t.x,t.y-1,'봉혈','#c080ff',14);});return true;}});
-/* 주술사·도사: 마력을 써서 체력을 채우는 기술 (재사용 거의 없음). 마력 100%어치 = 체력 18%라서, 체력→마력 기술(최소 20%)과 번갈아 써도 체력이 늘지 않음 */
-const mpToHp=(p,nm,col)=>{const use=Math.min(Math.floor(p.mp),Math.round(p.maxMp*.5));if(use<p.maxMp*.05){log('마력이 부족합니다.','c-warn');return false;}if(p.hp>=p.maxHp){log('체력이 가득합니다.','c-sys');return false;}p.mp-=use;const h=Math.max(1,Math.round(p.maxHp*.18*use/p.maxMp));healP(p,h);floatText(p.x,p.y-1,'-'+use+' 마력','#8fb8ff',11);fx('heal',p.x,p.y,{});fx('burst',p.x,p.y,{r:1,color:col});sfx('heal');return true;};
-SKILLS.mage.push({name:'생기전환',lv:12,fixed:1,mp:L=>0,cd:300,desc:'【강화 없음 · 배우기만 하면 됨】 마력을 최대치의 50%까지 써서, 쓴 만큼 체력을 채웁니다(마력 50% → 체력 9%). 재사용 대기 없음.',run:p=>mpToHp(p,'생기전환','#ff9a9a')});
-SKILLS.priest.push({name:'회혈부',lv:12,fixed:1,mp:L=>0,cd:300,desc:'【강화 없음 · 배우기만 하면 됨】 마력을 최대치의 50%까지 써서, 쓴 만큼 체력을 채웁니다(마력 50% → 체력 9%). 재사용 대기 없음.',run:p=>mpToHp(p,'회혈부','#ff9a9a')});
+/* 주술사·도사: 마력이 중심인 직업. 적은 마력(최대 마력의 20%)으로 많은 체력(최대 체력의 25%)을 채움. 마력 1%당 체력 1.25% — 무한 회복이 되지 않게 재사용 3초로 막음 */
+const M2H={use:.2,hp:.25,cd:3000};
+const mpToHp=(p,nm,col)=>{const use=Math.min(Math.floor(p.mp),Math.round(p.maxMp*M2H.use));if(use<p.maxMp*.05){log('마력이 부족합니다.','c-warn');return false;}if(p.hp>=p.maxHp){log('체력이 가득합니다.','c-sys');return false;}p.mp-=use;const h=Math.max(1,Math.round(p.maxHp*M2H.hp*use/(p.maxMp*M2H.use)));healP(p,h);floatText(p.x,p.y-1,'-'+use+' 마력','#8fb8ff',11);fx('heal',p.x,p.y,{});fx('burst',p.x,p.y,{r:1,color:col});sfx('heal');return true;};
+const M2H_D=`【강화 없음 · 배우기만 하면 됨】 최대 마력의 ${M2H.use*100}%만 써서 최대 체력의 ${M2H.hp*100}%를 채웁니다. 재사용 ${M2H.cd/1000}초.`;
+SKILLS.mage.push({name:'생기전환',lv:12,fixed:1,mp:L=>0,cd:M2H.cd,desc:M2H_D,run:p=>mpToHp(p,'생기전환','#ff9a9a')});
+SKILLS.priest.push({name:'회혈부',lv:12,fixed:1,mp:L=>0,cd:M2H.cd,desc:M2H_D,run:p=>mpToHp(p,'회혈부','#ff9a9a')});
 const SKN=16,SLOTN=20;/* 단축키 칸 20개: 1~0, 쉬프트+1~0 */
 const slotLbl=k=>(k>=10?'⇧':'')+((k%10)+1)%10;// 기술 최대 13개(전사·도적), 단축키 칸 10개(1~9, 0)
 for(const c in SKILLS)SKILLS[c].forEach(s=>{if(s.preName)s.pre=SKILLS[c].findIndex(x=>x.name===s.preName);});
@@ -912,7 +916,10 @@ function growTxt(name,r){return(SK_GROW[name]||[]).map(([k])=>GROW_TXT[k]?GROW_T
 const trOn=(t,r)=>false;/* 예전 종류별 특성은 기술별 특성(SK_GROW)으로 바뀜 */
 const trRad=()=>{if(!SKCTX||SKCTX.p!==P)return 0;let r=gHas('rad')?Math.floor(SKCTX.r/10):0;if(SKCTX.tr==='aoe'&&!SKCTX.sup){if(SKCTX.cls==='warrior')r+=Math.round(2*(SKCTX.t||0));else if(SKCTX.cls==='mage')r+=Math.floor(1.5*(SKCTX.t||0));}return r;};
 const trLine=()=>gHas('range')?Math.floor(SKCTX.r/4):0;
-/* 맞히기 전에 곱하는 배율 */function trMul(p,m){if(!SKCTX||p!==P)return 1;let k=1+gv('dmg')/100;k*=1+((ID_K[SKCTX.cls]||{})[SKCTX.tr]||0)*(SKCTX.t||0);if(SKCTX.ult)k*=buffMul(p,'ultMul');if(m.hp<m.maxHp*.4)k*=1+gv('exec')/100;return k;}
+/* 한 대상 기술이 범위·일직선·전체 화면 기술보다 (한 마리 기준) 더 아프게. 한 대상 몫은 50레벨까지 서서히 커짐. 필살기는 제외 */
+const TR_K={warrior:{single:2.2,line:.75,aoe:.72,screen:.65},rogue:{single:1,line:.9,aoe:.85,screen:.8},mage:{single:1.8,line:.85,aoe:.85,screen:.65},priest:{single:1.8,line:.85,aoe:.85,screen:.65}};
+const trK=(cls,tr,lv)=>{const k=(TR_K[cls]||{})[tr]||1;return tr==='single'?1+(k-1)*Math.min(1,lv/50):k;};
+/* 맞히기 전에 곱하는 배율 */function trMul(p,m){if(!SKCTX||p!==P)return 1;let k=1+gv('dmg')/100;if(!SKCTX.fin)k*=trK(SKCTX.cls,SKCTX.tr,p.lv);k*=1+((ID_K[SKCTX.cls]||{})[SKCTX.tr]||0)*(SKCTX.t||0);if(SKCTX.ult)k*=buffMul(p,'ultMul');if(m.hp<m.maxHp*.4)k*=1+gv('exec')/100;return k;}
 /* 맞힌 뒤 효과: 기술별 특성 */function skSpecial(p,m,d){if(!SKCTX||!d||p!==P||SKCTX.chain)return d;let v;
   if((v=gv('leech')))healP(p,d*v/100);
   if((v=gv('mpBack')))p.mp=Math.min(p.maxMp,p.mp+d*v/100);
@@ -930,7 +937,8 @@ const trLine=()=>gHas('range')?Math.floor(SKCTX.r/4):0;
   return d;}
 function spTxt(p,s){if(SUPPORT.has(s.name)||s.dump||s.conv||s.hpCost)return'';const tr=SK_TRAIT[s.name];const K=(SP_K[p.cls]||{})[tr];if(!K)return'';const res=CLASSES[p.cls].phys?'체력':'마력';const t=skT(s);const id=Math.round(((ID_K[p.cls]||{})[tr]||0)*t*100);
   const rad=tr==='aoe'?(p.cls==='warrior'?Math.round(2*t):p.cls==='mage'?Math.floor(1.5*t):0):0;
-  return`<br><b style="color:#b23a2b">${res} 소모 위력</b> 쓴 ${res} 1당 맞은 적마다 피해 +${K} × 기술 배율${t>0?`<br><b style="color:#7a4cc0">고급 기술</b> Lv${s.lv} 기술: 피해 +${id}%${rad?` · 범위 +${rad}칸`:''} · 고유 특성 효과 ×${(1+t).toFixed(2)}`:''}`;}
+  const fk=Math.round((trK(p.cls,tr,p.lv)-1)*100);
+  return`${tr==='single'&&fk>0?`<br><b style="color:#a05a00">한 대상 집중</b> 피해 +${fk}% (50레벨까지 커짐)`:''}<br><b style="color:#b23a2b">${res} 소모 위력</b> 쓴 ${res} 1당 맞은 적마다 피해 +${K} × 기술 배율${t>0?`<br><b style="color:#7a4cc0">고급 기술</b> Lv${s.lv} 기술: 피해 +${id}%${rad?` · 범위 +${rad}칸`:''} · 고유 특성 효과 ×${(1+t).toFixed(2)}`:''}`;}
 function milestoneTxt(p,i,r){const s=SKILLS[p.cls][i];if(s.fixed||!SK_GROW[s.name])return spTxt(p,s);const nx=Math.min(MAXRANK,Math.max(1,r+1));
   return`<br><b style="color:#b8860b">고유 특성</b> ${r?growTxt(s.name,r):'(배우면 생김)'}${r<MAXRANK?`<br><span style="opacity:.75">다음 단계: ${growTxt(s.name,nx)}</span>`:''}<br><span style="opacity:.75">20단계: ${growTxt(s.name,MAXRANK)} · 10단계 위력 +12% · 20단계 위력 +20%</span>${spTxt(p,s)}`;}
 /* 선행 기술 없음: 레벨만 되면 어떤 기술이든 배울 수 있음 (어떻게 찍느냐로 강함·조작이 달라짐) */const preOf=(p,i)=>null;
@@ -938,7 +946,7 @@ const skRank=(p,i)=>(p.skills&&p.skills[i])||0;
 const skMp=(p,i,r)=>{const s=SKILLS[p.cls][i];r=Math.max(1,r==null?skRank(p,i):r);return Math.round(s.mp(p.lv)*Math.max(.4,1-.03*(r-1))*(1-(p.awkMp||0))*(1-(p.intMp||0))*buffMul(p,'mpMul'));};
 const usesHp=p=>!!CLASSES[p.cls].phys;
 // 기술 소모: 전사는 체력(최대 체력의 11%, 전체기 17%)·도적은 체력(7%, 전체기 12%)과 적은 마력, 주술사·도사는 마력을 많이 씀(최대 마력의 8% 이상)
-function skCost(p,i,r){const s=SKILLS[p.cls][i];if(s.dump)return{t:s.dump,n:0,label:s.dump==='hp'?`현재 체력 ${s.pct*100}%`:'마력 전부'};if(s.conv)return{t:'mp',n:0};if(s.hpCost){const n=Math.max(1,Math.round(p.maxHp*Math.max(.2,s.hpCost-.005*((r==null?skRank(p,i):r)-1))));return{t:'hp',n,mp:0,label:`체력 ${n}`};}
+function skCost(p,i,r){const s=SKILLS[p.cls][i];if(s.dump)return{t:s.dump,n:0,label:s.dump==='hp'?`현재 체력 ${s.pct*100}%`:'마력 전부'};if(s.conv)return{t:'mp',n:0,label:'마력 최대 60%'};if(s.fixed&&s.cd===M2H.cd)return{t:'mp',n:0,label:`마력 최대 ${M2H.use*100}%`};if(s.hpCost){const n=Math.max(1,Math.round(p.maxHp*Math.max(.2,s.hpCost-.005*((r==null?skRank(p,i):r)-1))));return{t:'hp',n,mp:0,label:`체력 ${n}`};}
   const sup=SUPPORT.has(s.name),base=skMp(p,i,r);
   const t=skT(s),uf=s.ult?1.5:1;/* 일정량 + 최대치의 %: 고급 기술일수록 더 씀 */
   if(CLASSES[p.cls].phys&&!sup){const w=p.cls==='warrior';const n=Math.max(1,Math.round(((w?3:2)*p.lv+p.maxHp*(w?.08+.06*t:.05+.05*t))*uf)),mp=w?0:Math.max(0,Math.round(base*.2));return{t:'hp',n,mp,label:`체력 ${n}${mp?` · 마력 ${mp}`:''}`};}
